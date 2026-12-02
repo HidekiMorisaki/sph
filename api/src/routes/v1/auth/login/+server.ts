@@ -52,5 +52,5 @@ export async function POST({ request, cookies, getClientAddress }: import('./$ty
 		maxAge: SESSION_MAX_AGE_SECONDS
 	});
 
-	return success({ authenticated: true });
+	return success({ authenticated: true, passwordResetRequired: result.passwordResetRequired });
 }

@@ -11,6 +11,8 @@ SME Portal Hub (abbreviated as SPH) is a web-based system that enables small and
 > [!NOTE]
 > SPH is currently under active development. It can be installed and evaluated, but some functionality remains incomplete. Existing features may also change substantially in future updates.
 
+[What's new in v0.9.0](./CHANGELOG.md)
+
 ## Main features
 
 | Feature                                | Overview                                                                        |
@@ -18,6 +20,7 @@ SME Portal Hub (abbreviated as SPH) is a web-based system that enables small and
 | Employee analytics                     | Analyze employees using multiple metrics                                        |
 | Financial analytics                    | View charts showing published financial trends by branch and year               |
 | Employee management and access control | Manage employee information and role-based access control                       |
+| LDAP and shared sign-in                | [Use one employee credential for SPH and configured LDAP applications, and manage directory access in System Settings](docs/LDAP_Authentication.md) |
 | Project management                     | [Manage hierarchical tickets, ticket panels, Gantt views, time entries and history, with Markdown descriptions and comments](docs/Projects.md) |
 | Schedule and meeting invitations        | Manage personal and shared schedules, invitations, recurring events and changes to individual occurrences |
 | Notifications                          | Check unread notifications and open the related event, request or ticket        |
@@ -30,7 +33,7 @@ SME Portal Hub (abbreviated as SPH) is a web-based system that enables small and
 | Book management                        | Manage bibliographic records, physical copies, reservations, loans, and returns |
 | Master data management                 | Manage employee-related and other master data                                   |
 | My Page and widgets                     | [Arrange clocks, calculators, notes and other widgets; create custom widgets with the SDK](docs/Widget_SDK.md) |
-| Personal settings                      | Set time zone, display language, display currency, and more                     |
+| Personal settings                      | Set time zone, display language and currency, and [preview and save an account-specific theme](docs/Themes.md) |
 
 ## Installation instructions
 
@@ -50,7 +53,7 @@ fictional exchange rates so the trends can be explored without a live API reques
 ### 1. Prerequisites
 
 Git, Docker, and Docker Compose are required for installation. Install them beforehand and confirm that they work correctly.
-Local-only installation uses host port `3000` by default (changeable in the installer). HTTPS installation uses ports `80` and `443`; internal HTTP uses the selected web port. PostgreSQL listens on the host's loopback port `5432`. Confirm that the needed ports are free.
+Local-only installation uses host port `3000` by default. Internal HTTP uses the selected web port. A public HTTPS installation uses ports `80` and `443`, and internal HTTPS uses port `443`. The installer also checks loopback ports `5432` for PostgreSQL and `389` and `636` for LDAP and LDAPS. Confirm that the required ports are free.
 
 ### 2. Download
 
@@ -67,6 +70,8 @@ cd sph
 | macOS / Linux | Run `bash ./install.sh` in a terminal.                            |
 
 The installer supports English and Japanese. After selecting the display language, follow the interactive prompts to install the system. The installer builds and starts the system, then shows the URL and sign-in instructions.
+
+LDAP initialization sets up the shared credential store as part of installation. Access from LDAP applications is disabled by default. To enable it, configure directory access and certificate trust in [LDAP administration](docs/LDAP_Authentication.md). The web connection mode controls access to the SPH website.
 
 > [!NOTE]
 > At the "Sample data" prompt, select "2. Add" to automatically add sample data in the selected language. Use these samples to evaluate SPH.
@@ -211,12 +216,17 @@ Start the existing installation again:
 docker compose -f docker-compose.local.yml up -d
 ```
 
-Database data is stored in the named Docker volume `sph-db-data` and is retained by `docker compose -f docker-compose.local.yml down`. Do not add the `--volumes` option unless permanent data removal is intentional and a suitable backup exists.
+The PostgreSQL, LDAP and gateway named volumes are retained by `docker compose -f docker-compose.local.yml down`. Keep the volume selection recorded by the restore tool if you have recovered to new volumes. Do not add the `--volumes` option unless permanent data removal is intentional and a suitable backup exists.
 
-## Upgrading to the latest version
+<a id="upgrading-to-the-latest-version"></a>
 
-> [!NOTE]
-> Upgrading from older versions is currently unsupported. An easy update mechanism is planned for v1.0.0 and later.
+## Backup, update, and restore
+
+Run the maintenance commands from the installed Git checkout. Use `scripts/backup.ps1` or `scripts/backup.sh` for a standalone backup. With LDAP, the backup includes PostgreSQL, the LDAP directory, deployment settings, keys, and the corresponding Docker images. Store it with restricted access.
+
+For an installation on a supported update path, `scripts/update.ps1` or `scripts/update.sh` verifies a backup before updating from the configured Git upstream. The maintenance guide covers update prerequisites, the first update from a pre-LDAP installation, and recovery to new volumes. Read the guide before changing an existing installation.
+
+[Backup, update, and restore guide](docs/Backup_Update_and_Restore.md) · [Release history](CHANGELOG.md)
 
 ## Gallery
 
@@ -238,6 +248,12 @@ Database data is stored in the named Docker volume `sph-db-data` and is retained
 
 ### Projects — Gantt chart
 ![Project Gantt chart](./docs/gallery/ProjectGantt_en.png)
+
+### System Settings — LDAP
+![LDAP directory and connection settings](./docs/gallery/LdapSettings_en.png)
+
+### Personal settings — themes
+![Theme selection and preview in Personal settings](./docs/gallery/PersonalThemes_en.png)
 
 ## Acknowledgements
 

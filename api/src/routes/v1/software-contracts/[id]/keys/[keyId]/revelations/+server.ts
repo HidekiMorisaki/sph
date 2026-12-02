@@ -4,7 +4,7 @@ import { permissionOperations } from '#lib/server/auth/permissions.js';
 import { parseId } from '#lib/server/api/database.js';
 import { bodyObject, decryptLicenseKey, fieldsOnly } from '#lib/server/api/software.js';
 import { allowsSensitiveRequest } from '#lib/server/api/sensitive-transport.js';
-import { verifyPassword } from '#lib/server/auth/session.js';
+import { verifyEmployeePassword } from '#lib/server/auth/credential-provider.js';
 import { failure, success } from '#lib/server/api/response.js';
 import { getPrisma } from '#lib/server/prisma.js';
 
@@ -17,8 +17,8 @@ export async function POST({ locals, params, request, url }: import('./$types').
 	const body = bodyObject(await request.json().catch(() => null));
 	fieldsOnly(body, ['currentPassword']);
 	if (typeof body.currentPassword !== 'string' || body.currentPassword.length > 1024) return failure(401, 'REAUTHENTICATION_FAILED', 'The current password could not be verified.');
-	const employee = await getPrisma().employee.findFirst({ where: { id: actor.id, deletedAt: null, accountStatus: 'active' }, select: { passwordHash: true } });
-	if (!employee?.passwordHash || !(await verifyPassword(body.currentPassword, employee.passwordHash))) return failure(401, 'REAUTHENTICATION_FAILED', 'The current password could not be verified.');
+	try {if (!await verifyEmployeePassword(getPrisma(),actor.id,body.currentPassword)) return failure(401,'REAUTHENTICATION_FAILED','The current password could not be verified.');}
+	catch {return failure(503,'SERVICE_UNAVAILABLE','The common credential service is not ready.');}
 	const result = await getPrisma().$transaction(async tx => {
 		const key = await tx.softwareLicenseKey.findFirst({ where: { id: keyId, contractId, deletedAt: null, contract: { deletedAt: null, product: { deletedAt: null } } } });
 		if (!key) return null;

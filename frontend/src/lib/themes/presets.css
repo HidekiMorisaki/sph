@@ -1,0 +1,72 @@
+/* Bundled palettes share the default theme's layout and semantic state colors. */
+:root[data-ui-theme='slate'] {
+  --bg: #f1f3f5;
+  --surface: #ffffff;
+  --surface-secondary: #e9edf1;
+  --text: #202b38;
+  --text-secondary: #4d5c6c;
+  --muted: #596878;
+  --border: #cdd5de;
+  --border-light: #e0e5eb;
+  --sidebar: #263442;
+  --sidebarText: #c3ced9;
+  --sidebar-muted: #c3ced9;
+  --primary: #526d86;
+  --sph-color-accent: #526d86;
+  --sph-color-accent-hover: #405970;
+  --sph-color-sidebar-muted: #c3ced9;
+}
+:root[data-ui-theme='slate'][data-theme='dark'] {
+  --bg: #171d24;
+  --surface: #252e39;
+  --surface-secondary: #1d2630;
+  --text: #e8edf3;
+  --text-secondary: #c0cbd6;
+  --muted: #afbdcb;
+  --border: #44515f;
+  --border-light: #35414e;
+  --primary: #a7bfd5;
+  --sph-color-accent: #a7bfd5;
+  --sph-color-accent-hover: #c3d6e6;
+}
+:root[data-ui-theme='warm'] {
+  --bg: #f6f2ec;
+  --surface: #fffdf9;
+  --surface-secondary: #eee7dd;
+  --text: #342c27;
+  --text-secondary: #65564a;
+  --muted: #726153;
+  --border: #d9cdbf;
+  --border-light: #e8dfd4;
+  --sidebar: #352d2a;
+  --sidebarText: #d7c7b9;
+  --sidebar-muted: #d7c7b9;
+  --primary: #956044;
+  --sph-color-accent: #956044;
+  --sph-color-accent-hover: #794b34;
+  --sph-color-sidebar-muted: #d7c7b9;
+}
+:root[data-ui-theme='warm'][data-theme='dark'] {
+  --bg: #211d1b;
+  --surface: #302925;
+  --surface-secondary: #28221f;
+  --text: #f1e8df;
+  --text-secondary: #d2c2b4;
+  --muted: #c2af9e;
+  --border: #58493e;
+  --border-light: #453930;
+  --primary: #d9b093;
+  --sph-color-accent: #d9b093;
+  --sph-color-accent-hover: #ebc9af;
+}
+:root[data-ui-theme='slate'], :root[data-ui-theme='warm'] {
+  --sph-color-accent-badge: color-mix(in srgb, var(--primary) 11%, transparent);
+  --sph-color-accent-overlay-12: color-mix(in srgb, var(--primary) 12%, transparent);
+  --sph-color-accent-overlay-14: color-mix(in srgb, var(--primary) 14%, transparent);
+  --sph-color-accent-overlay-16: color-mix(in srgb, var(--primary) 16%, transparent);
+  --sph-color-accent-overlay-25: color-mix(in srgb, var(--primary) 25%, transparent);
+  --sph-color-accent-overlay-28: color-mix(in srgb, var(--primary) 28%, transparent);
+  --sph-color-accent-selection: color-mix(in srgb, var(--primary) 9%, transparent);
+  --sph-color-accent-selection-strong: color-mix(in srgb, var(--primary) 15%, transparent);
+  --sph-color-accent-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+}

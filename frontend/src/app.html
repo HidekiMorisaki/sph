@@ -1,13 +1,15 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-ui-theme="default">
+<html lang="en" data-theme="dark" data-ui-theme="slate">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<meta name="color-scheme" content="dark" />
 		<script>
 			try {
 				if (localStorage.getItem('theme') === 'light') {
 					document.documentElement.dataset.theme = 'light';
+					document.querySelector('meta[name="color-scheme"]').content = 'light';
 				}
 				if (localStorage.getItem('asset-sidebar-collapsed') === 'true') {
 					document.documentElement.dataset.assetSidebarCollapsed = 'true';

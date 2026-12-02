@@ -6,7 +6,7 @@ import { decryptPassword, isAssetCredentialType } from '#lib/server/api/it-asset
 import { parseId } from '#lib/server/api/database.js';
 import { failure, success } from '#lib/server/api/response.js';
 import { allowsSensitiveRequest } from '#lib/server/api/sensitive-transport.js';
-import { verifyPassword } from '#lib/server/auth/session.js';
+import { verifyEmployeePassword } from '#lib/server/auth/credential-provider.js';
 import { getPrisma } from '#lib/server/prisma.js';
 
 function reauthenticationFailed() {
@@ -23,8 +23,8 @@ export async function POST({ params, locals, request, url }: import('./$types').
 	const currentPassword = body?.currentPassword;
 	if (!type || typeof currentPassword !== 'string' || currentPassword.length > 1024) return reauthenticationFailed();
 	const prisma = getPrisma();
-	const employee = await prisma.employee.findFirst({ where: { id: actor.id, deletedAt: null, accountStatus: 'active' }, select: { passwordHash: true } });
-	if (!employee?.passwordHash || !(await verifyPassword(currentPassword, employee.passwordHash))) return reauthenticationFailed();
+	try {if (!await verifyEmployeePassword(prisma,actor.id,currentPassword)) return reauthenticationFailed();}
+	catch {return failure(503,'SERVICE_UNAVAILABLE','The common credential service is not ready.');}
 	const result = await prisma.$transaction(async tx => {
 		if (!await tx.itAsset.count({ where: { id: assetId, deletedAt: null, ...assetBranchWhere(branchId) } })) return null;
 		const credential = await tx.itAssetCredential.findFirst({ where: { assetId, credentialType: type, deletedAt: null } });

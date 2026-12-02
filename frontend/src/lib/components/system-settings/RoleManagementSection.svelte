@@ -67,7 +67,13 @@
 	let deleteError = $state('');
 	let removing = $state(false);
 	let hasUnsavedChanges = $derived((Boolean(selected) || isAdding) && initialSnapshot !== '' && formSnapshot({ name, notes }) !== initialSnapshot);
-	let permissionsChanged = $derived((Boolean(selected) || isAdding) && JSON.stringify(selectedScopes) !== JSON.stringify([...(selected?.editablePermissionScopes ?? [])].sort((a, b) => a.code.localeCompare(b.code))));
+	let permissionsChanged = $derived.by(() => {
+		if (!selected && !isAdding) return false;
+		const scopes = selected?.editablePermissionScopes ?? [];
+		const byCode = (a: PermissionScope, b: PermissionScope) => a.code.localeCompare(b.code);
+		const sortedScopes = typeof scopes.toSorted === 'function' ? scopes.toSorted(byCode) : [...scopes].sort(byCode);
+		return JSON.stringify(selectedScopes) !== JSON.stringify(sortedScopes);
+	});
 	let defaultEditablePermissionCodes = $derived((selected?.defaultPermissionCodes ?? []).filter((code) => editingPermissions.some((permission) => permission.code === code && !permission.derived)));
 	const defaultScope = (code: string): 'global' | 'own_branch' => selected?.isBranchAdministrator && permissions.find(permission => permission.code === code)?.allowOwnBranch ? 'own_branch' : 'global';
 	let atDefaultPermissions = $derived(JSON.stringify(selectedScopes) === JSON.stringify(defaultEditablePermissionCodes.map((code) => ({ code, scopeType: defaultScope(code) })).sort((a, b) => a.code.localeCompare(b.code))));

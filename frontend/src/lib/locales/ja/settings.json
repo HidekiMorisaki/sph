@@ -87,6 +87,7 @@
 	"socialFailed": "ソーシャルリンクを保存できませんでした。",
 	"socialConnectionFailed": "ソーシャルリンクを保存できませんでした。接続を確認してお試しください。",
 	"passwordChanged": "パスワードを変更しました。ログイン画面に移動します…",
+	"commonAuthenticationPasswordReset": "LDAP認証を有効にするため、以下の条件を満たす新しいパスワードへ変更してください。変更後に再度ログインすると、共通認証への移行が完了します。",
 	"passwordFailed": "パスワードを変更できませんでした。",
 	"passwordConnectionFailed": "パスワードを変更できませんでした。接続を確認してお試しください。",
 	"firstNameRequired": "名を入力してください。",

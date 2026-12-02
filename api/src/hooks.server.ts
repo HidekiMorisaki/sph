@@ -11,8 +11,10 @@ import { startSystemMetrics } from '#lib/server/system-metrics.js';
 import { isEmployeeMasterResource } from '#lib/server/api/employee-masters.js';
 import { isItAssetMasterResource } from '#lib/server/api/it-asset-masters.js';
 import { startEmployeeDeletions } from '#lib/server/api/employee-offboarding.js';
+import { startLdapMaintenance } from '#lib/server/ldap/maintenance.js';
+import { startLdapPasswordService } from '#lib/server/ldap/password-service.js';
 
-export const init = () => { startSystemMetrics(); startEmployeeDeletions(); };
+export const init = async () => { await startLdapPasswordService(); startLdapMaintenance(); startSystemMetrics(); startEmployeeDeletions(); };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -31,7 +33,10 @@ function apiErrorBody(value: unknown, status: number): Record<string, unknown> |
 
 const handleRequest: Handle = async ({ event, resolve }) => {
 	if (event.url.pathname.startsWith('//')) return failure(400, 'INVALID_REQUEST', 'Invalid request path.');
-	if (event.url.pathname.startsWith('/v1/') && !SAFE_METHODS.has(event.request.method)) {
+	// This exact machine-only resource verifies a signed, bounded request and a
+	// durable single-use nonce. Browser session credentials cannot authorize it.
+	const ldapMachineResource = event.route.id === '/v1/ldap-authorizations' && event.request.method === 'POST';
+	if (event.url.pathname.startsWith('/v1/') && !SAFE_METHODS.has(event.request.method) && !ldapMachineResource) {
 		const origin = event.request.headers.get('origin');
 		if (origin !== event.url.origin) {
 			return failure(403, 'INVALID_ORIGIN', 'The request origin is not allowed.');

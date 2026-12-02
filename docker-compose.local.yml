@@ -7,6 +7,73 @@ x-logging: &logging
     max-file: "3"
 
 services:
+  ldap-initialization:
+    build:
+      context: .
+      dockerfile: ldap/Dockerfile
+      target: initialization
+    pull_policy: build
+    container_name: sph-ldap-initialization
+    hostname: localhost
+    environment:
+      TZ: Asia/Tokyo
+      SPH_LDAP_BASE_DN: ${LDAP_BASE_DN:-dc=sph,dc=local}
+      SPH_LDAP_HOSTNAME: ${LDAP_HOSTNAME:-localhost}
+    volumes:
+      - ldap_authority:/var/lib/sph-ldap-authority
+      - ldap_engine_configuration:/run/sph-ldap-engine
+      - ldap_api_configuration:/run/sph-ldap-api
+      - ldap_data:/var/lib/sph-ldap
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges
+    network_mode: none
+    restart: "no"
+    logging: *logging
+
+  ldap:
+    build:
+      context: .
+      dockerfile: ldap/Dockerfile
+      target: engine
+    pull_policy: build
+    container_name: sph-ldap
+    hostname: ldap
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Tokyo
+      SPH_LDAP_CONFIGURATION_FILE: /run/sph-ldap-engine/runtime.json
+      SPH_LDAP_KERBEROS_PROFILE_FILE: /run/sph-ldap-engine/kerberos.json
+      SPH_LDAP_LIMITS_FILE: /run/sph-ldap-engine/limits.json
+      SPH_LDAP_EXTERNAL_CERTIFICATES_FILE: /run/sph-ldap-engine/external-certificates.json
+    volumes:
+      - ldap_engine_configuration:/run/sph-ldap-engine:ro
+      - ldap_data:/var/lib/sph-ldap
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /run/sph-ldap:rw,noexec,nosuid,mode=0700,uid=65534,gid=65534,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
+    ports:
+      - "${LDAP_PUBLISH:-127.0.0.1:${LDAP_PORT:-389}:1389}"
+      - "${LDAPS_PUBLISH:-127.0.0.1:${LDAPS_PORT:-636}:1636}"
+    networks:
+      - app-network
+    depends_on:
+      ldap-initialization:
+        condition: service_completed_successfully
+    logging: *logging
+
   db:
     build:
       context: ./db
@@ -43,11 +110,16 @@ services:
     environment:
       TZ: Asia/Tokyo
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      SPH_LDAP_API_CONFIGURATION_FILE: /run/sph-ldap-api/configuration.json
+    volumes:
+      - ldap_api_configuration:/run/sph-ldap-api:ro
     command: ["node", "scripts/migrate-and-initialize.mjs"]
     networks:
       - app-network
     depends_on:
       db:
+        condition: service_healthy
+      ldap:
         condition: service_healthy
     restart: "no"
     logging: *logging
@@ -60,6 +132,7 @@ services:
     pull_policy: build
     container_name: sph-api
     restart: unless-stopped
+    stop_grace_period: 45s
     env_file:
       - .env
     environment:
@@ -71,15 +144,19 @@ services:
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: "1"
       ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      SPH_LDAP_API_CONFIGURATION_FILE: /run/sph-ldap-api/configuration.json
     expose:
       - "3000"
     volumes:
       - db_data:/monitor/database:ro
+      - ldap_api_configuration:/run/sph-ldap-api:ro
     networks:
       - app-network
     depends_on:
       migration:
         condition: service_completed_successfully
+      ldap:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/v1/readiness || exit 1"]
       interval: 10s
@@ -139,16 +216,24 @@ services:
     logging: *logging
 
 volumes:
+  ldap_authority:
+    name: sph-ldap-authority${SPH_RECOVERY_VOLUME_SUFFIX:-}
+  ldap_engine_configuration:
+    name: sph-ldap-engine-configuration${SPH_RECOVERY_VOLUME_SUFFIX:-}
+  ldap_api_configuration:
+    name: sph-ldap-api-configuration${SPH_RECOVERY_VOLUME_SUFFIX:-}
+  ldap_data:
+    name: sph-ldap-data${SPH_RECOVERY_VOLUME_SUFFIX:-}
   db_data:
-    name: sph-db-data
+    name: sph-db-data${SPH_RECOVERY_VOLUME_SUFFIX:-}
   api_node_modules:
     name: sph-api-node-modules
   frontend_node_modules:
     name: sph-frontend-node-modules
   gateway_data:
-    name: sph-gateway-data
+    name: sph-gateway-data${SPH_RECOVERY_VOLUME_SUFFIX:-}
   gateway_config:
-    name: sph-gateway-config
+    name: sph-gateway-config${SPH_RECOVERY_VOLUME_SUFFIX:-}
 
 networks:
   app-network:

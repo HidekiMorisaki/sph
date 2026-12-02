@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { containDialogTab, isTopDialog } from '#lib/dialog-focus.js';
  import IconActionButton from '#lib/components/IconActionButton.svelte';
  import ModalActionButton from '#lib/components/ModalActionButton.svelte';
  import type { Snippet } from 'svelte';
@@ -70,6 +71,7 @@
 	} = $props();
 
 	let workforceContext = $state<RecordContext | null>(null);
+	let departureReturnFocus: HTMLElement | null = null;
  let departureOpen=$state(false);
 	let skillsEditor = $state<EmployeeWorkforceSection>();
 	let participationEditor = $state<EmployeeWorkforceSection>();
@@ -169,7 +171,7 @@
 		missingFields = [...pickerFields.filter((field) => !form[field as keyof Form]), ...(!form.roleIds.length ? ['roleIds'] : [])];
 		if (missingFields.length) { focusFormField(missingFields[0]); return; }
 		if (form.postalCode.trim() && !validPostalCode(form.countryCode, form.postalCode)) { fieldErrors.postalCode = 'postal_invalid'; focusFormField('postalCode'); return; }
-		if(employee && form.retiredAt && form.retiredAt!==iso(employee.retiredAt) && !departureConfirmation){departureOpen=true;return;}
+		if(employee && form.retiredAt && form.retiredAt!==iso(employee.retiredAt) && !departureConfirmation){departureReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;departureOpen=true;return;}
 		const endpoint = mode === 'admin-edit' && employee ? `/v1/employees/${employee.id}` : '/v1/employees';
 		saving = true;
 		try {
@@ -186,13 +188,14 @@
 			const saved = await apiData<SavedEmployee>(response);
 			await onSaved(saved);
 			onClose();
-			void tick().then(() => returnFocus?.focus());
+			void tick().then(() => { if (!document.activeElement?.closest('dialog[open]')) returnFocus?.focus(); });
 		} catch { formError = 'saveConnectionFailed'; }
 		finally { saving = false; }
 	}
 	function windowKeydown(event: KeyboardEvent) {
-		if(!dialogElement?.checkVisibility())return;
-		if (departureOpen || workforceContext || event.defaultPrevented || confirmingDiscard || event.key !== 'Escape') return;
+		if (departureOpen || workforceContext || event.defaultPrevented || confirmingDiscard || !isTopDialog(dialogElement)) return;
+		containDialogTab(event, dialogElement);
+		if (event.key !== 'Escape') return;
 		if (activeDateField) { const field = activeDateField; activeDateField = null; void tick().then(() => focusFormField(field)); return; }
 		if (mode === 'create' && hasDraftChanges && !saving) confirmingDiscard = true;
 		else requestClose();
@@ -218,7 +221,7 @@
 {/snippet}
 
 <div hidden={Boolean(workforceContext)||departureOpen} inert={Boolean(workforceContext)||departureOpen}><ModalBackdrop>
-	<dialog bind:this={dialogElement} class="employee-dialog app-modal" open aria-modal="true" aria-labelledby="employee-form-title">
+	<dialog bind:this={dialogElement} tabindex="-1" class="employee-dialog app-modal" open aria-modal="true" aria-labelledby="employee-form-title">
 		<header><h2 id="employee-form-title">{mode === 'create' ? text.add : text.edit}</h2><IconActionButton class="app-modal-close" type="button" aria-label={text.closeForm} disabled={saving} onclick={requestClose} data-button-scope="button-c8a55f4239"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
 		<form class="employee-form app-modal-form" novalidate onsubmit={(event) => { event.preventDefault(); void save(); }}>
 			<div class="app-modal-form-body">{#if deleteError}<StatusNotice message={deleteError} tone="error" onDismiss={()=>deleteError=''} />{/if}<FormTabs label={text.edit} kind="employee">
@@ -237,8 +240,9 @@
 					<PostalLookup countryCode={form.countryCode} postalCode={form.postalCode} language={$localization.displayLanguage} onSelect={selectAddress} />
 					{@render textInput(addressText.region, 'prefecture', addressText.regionExample, 64)}{@render textInput(text.city, 'city', text.examples.city, 128)}{@render textInput(text.streetAddress, 'streetAddress', text.examples.streetAddress, 255)}{@render textInput(text.buildingName, 'buildingName', text.examples.buildingName, 255)}{@render textInput(text.mobilePhone, 'mobilePhone', text.examples.mobilePhone, 32, false, 'tel', '[+0-9][0-9 ()-]{6,31}')}{@render textInput(text.email, 'email', text.examples.email, 254, true, 'email')}
 				</FormSection>
-</fieldset></div><div data-form-panel="employment">{#if employee?.deletionScheduledOn}<p>{text.departure.scheduled}: {employee.deletionScheduledOn.slice(0,10)}</p>{/if}<fieldset class="editor-fields" disabled={mode!=='create'&&!canEditEmployee}>
+</fieldset></div><div data-form-panel="employment"><fieldset class="editor-fields" disabled={mode!=='create'&&!canEditEmployee}>
 <FormSection title={text.employment} framed>
+                        {#if employee?.deletionScheduledOn}<p class="wide">{text.departure.scheduled}: {employee.deletionScheduledOn.slice(0,10)}</p>{/if}
 						{@render dateInput(text.hiredAt, 'hiredAt', form.hiredAt, false, true)}<SearchMultiSelect label={text.departments} field="departmentIds" values={form.departmentIds} options={(masters.departments ?? []).map((item) => ({ value: String(item.id), label: item.name }))} error={fieldError('departmentIds')} onOpen={() => activeDateField = null} onChange={chooseDepartments} />{@render formSelect(text.primaryDepartmentId, 'primaryDepartmentId', [{ value: '', label: '-' }, ...selectedDepartmentOptions], false, !form.departmentIds.length)}{@render formSelect(text.groupId, 'groupId', [{ value: '', label: '-' }, ...availableGroups.map((item) => ({ value: String(item.id), label: item.name }))], false, !form.primaryDepartmentId)}<SearchMultiSelect label={text.positions} field="positionIds" values={form.positionIds} options={(masters.positions ?? []).map((item) => ({ value: String(item.id), label: item.name }))} error={fieldError('positionIds') || fieldError('primaryPositionId')} onOpen={() => activeDateField = null} onChange={choosePositions} />{@render formSelect(text.employmentTypeId, 'employmentTypeId', [{ value: '', label: '-' }, ...(masters['employment-types'] ?? []).map((item) => ({ value: String(item.id), label: item.name }))], true)}{@render formSelect(text.branchId, 'branchId', [{ value: '', label: '-' }, ...(masters.branches ?? []).map((item) => ({ value: String(item.id), label: item.name }))], true)}{@render dateInput(text.retiredAt, 'retiredAt', form.retiredAt, true)}
 					</FormSection>
 <FormSection title={text.additional} framed>
@@ -257,7 +261,7 @@
 	</dialog>
 </ModalBackdrop></div>
 {#snippet emptyHistory()}{/snippet}
-{#if departureOpen && employee}<EmployeeDepartureModal {employee} mode="retire" retirementOn={form.retiredAt} onClose={()=>departureOpen=false} onRetireConfirm={save} errorMessage={typeof formError==='object'&&formError?employeeSaveError(formError.code,formError.status,$localization.displayLanguage):''}/>{/if}
+{#if departureOpen && employee}<EmployeeDepartureModal {employee} mode="retire" retirementOn={form.retiredAt} onClose={()=>{departureOpen=false;void tick().then(()=>departureReturnFocus?.focus());}} onRetireConfirm={save} errorMessage={typeof formError==='object'&&formError?employeeSaveError(formError.code,formError.status,$localization.displayLanguage):''}/>{/if}
 {#if workforceContext && employee}<WorkforceRecordModal employeeId={employee.id} context={workforceContext} onClose={() => workforceContext = null} onSaved={async () => { await skillsEditor?.refresh(); await participationEditor?.refresh(); }} />{/if}
 {#if confirmingDiscard}<DiscardChangesDialog onContinue={() => confirmingDiscard = false} onDiscard={closeImmediately} />{/if}
 

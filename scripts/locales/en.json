@@ -88,7 +88,7 @@
 	"progress.stopped": "[{1}/7] {2}",
 	"error.dockerConnection": "The docker info command failed: Docker could not be accessed. Check that Docker Desktop or the Docker daemon is running, the Docker context points to the intended server, and your account has access.",
 	"error.compose": "Docker responded, but docker compose version failed. Install or repair Docker Compose v2 and confirm that docker compose version works in this terminal.",
-	"error.pull": "Could not download the node:22-alpine setup image. The underlying cause could not be determined safely. Check registry connectivity, proxy settings and Docker disk space; retry docker pull node:22-alpine.",
+	"error.pull": "Could not download the pinned setup image listed in scripts/setup-image.txt. Check registry connectivity, proxy settings and Docker disk space, then retry.",
 	"error.settings": "Could not read the saved installation settings. Check that .env exists, its APP_ORIGIN and HTTP_PORT are valid, and Docker can read the installation folder. Do not share secret values.",
 	"error.build": "Service image build failed. The underlying cause could not be determined safely. Check network access, Docker disk space and the complete release files.",
 	"error.start": "Database initialization or service startup failed, or services did not become healthy within 300 seconds. Check the migration job and service status, HTTP port conflicts and Docker resources. The underlying cause could not be determined safely.",

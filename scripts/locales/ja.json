@@ -88,7 +88,7 @@
 	"progress.stopped": "[{1}/7] {2}",
 	"error.dockerConnection": "docker infoが失敗し、Dockerにアクセスできませんでした。Docker DesktopまたはDockerデーモンの起動状態、Docker contextの接続先、操作権限を確認してください。",
 	"error.compose": "Dockerにはアクセスできましたが、docker compose versionが失敗しました。Docker Compose v2を導入または修復し、このターミナルでdocker compose versionが成功することを確認してください。",
-	"error.pull": "設定用イメージnode:22-alpineの取得に失敗しました。詳細な原因は安全に特定できませんでした。レジストリへの接続、プロキシ設定、Dockerの空き容量を確認し、docker pull node:22-alpineを再実行してください。",
+	"error.pull": "scripts/setup-image.txt で固定した設定用イメージの取得に失敗しました。レジストリへの接続、プロキシ設定、Dockerの空き容量を確認してから再試行してください。",
 	"error.settings": "保存した設定を読み取れませんでした。.envの存在、APP_ORIGINとHTTP_PORTの設定形式、Dockerからインストール先への読み取り権限を確認してください。秘密情報は共有しないでください。",
 	"error.build": "サービスイメージのビルドに失敗しました。詳細な原因は安全に特定できませんでした。ネットワーク接続、Dockerの空き容量、リリースファイルの不足を確認してください。",
 	"error.start": "データベース初期化・サービス起動が失敗したか、300秒以内に正常状態になりませんでした。migrationジョブとサービスの状態、HTTPポートの競合、Dockerのリソースを確認してください。詳細な原因は安全に特定できませんでした。",

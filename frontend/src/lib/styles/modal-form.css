@@ -91,3 +91,25 @@ html[data-theme='dark'] .app-modal .form-select-trigger.unselected{color:var(--s
 .app-modal .form-select-options button:hover{background:var(--surface-hover,var(--surface-secondary))!important;outline:0}
 .app-modal .form-select-options button.selected{background:var(--sph-color-accent)!important;color:var(--sph-color-on-emphasis)!important}
 @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.app-modal{transform:none}.app-modal>header{cursor:default;touch-action:auto;user-select:auto}.app-detail-body{padding:var(--sph-space-24px) var(--sph-space-16px) var(--sph-space-20px)}.app-detail-grid{grid-template-columns:1fr}.app-modal-form-body,.app-form-section-grid--2,.app-form-section-grid--3{grid-template-columns:1fr}.app-modal-form-body{padding:var(--sph-space-16px)}.app-form-section--framed{padding:var(--sph-space-16px)}.app-modal-footer{padding:var(--sph-space-12px) var(--sph-space-16px)}}
+
+.app-modal {
+	--app-modal-card-spacing:var(--sph-space-24px);
+}
+@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse) {
+	.app-modal { --app-modal-card-spacing:var(--sph-space-20px); }
+}
+
+/* Hidden tabs retain the same row gap while the shared tabs measure them. */
+.app-modal :is(.app-detail-body,.app-modal-form-body)[data-modal-card-spacing='body'] {
+	padding-block:var(--app-modal-card-spacing);
+	row-gap:var(--app-modal-card-spacing);
+}
+.app-modal [data-modal-card-spacing='stack']:not([hidden]) {
+	display:grid;
+}
+.app-modal :is(.app-detail-body,.app-modal-form-body) [data-modal-card-spacing]:is([data-modal-card-spacing='stack'],[data-modal-card-spacing='tabs']) {
+	row-gap:var(--app-modal-card-spacing);
+}
+.app-modal [data-modal-card-spacing]:is([data-modal-card-spacing='body'],[data-modal-card-spacing='stack']) > .status-notice {
+	margin-block:0;
+}

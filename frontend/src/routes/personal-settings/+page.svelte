@@ -1,6 +1,8 @@
 <script lang="ts">
  import ModalActionButton from '#lib/components/ModalActionButton.svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount, onDestroy, tick, untrack } from 'svelte';
+	import { beforeNavigate } from '$app/navigation';
+	import { themes, DEFAULT_THEME_ID, setThemeId, normalizeAppearance, type ThemeId } from '#lib/themes/appearance.js';
 	import { apiData } from '#lib/api.js';
 	import AssetManagementShell from '#lib/components/AssetManagementShell.svelte';
 	import AvatarEditor from '#lib/components/AvatarEditor.svelte';
@@ -27,8 +29,7 @@
 	type ProfileForm = Omit<EmployeeProfile, 'id' | 'birthDate'> & { birthDate: string };
 	type ProfileField = keyof ProfileForm;
 	type SocialLinkValues = Record<SocialLinkPlatform, string>;
-	type SettingsSection = 'profile' | 'social-links' | 'localization' | 'password';
-	const settingsSections: SettingsSection[] = ['profile', 'social-links', 'localization', 'password'];
+	type PersonalSettings = LocalizationSettings & { themeId: ThemeId };
 	const bloodTypes = ['A', 'B', 'AB', 'O'].map((value) => ({ value, label: value }));
 	const languageOptions = displayLanguageOptions();
 	const fallbackTimeZones = ['Asia/Tokyo', 'UTC', 'America/Los_Angeles', 'America/New_York', 'Europe/London', 'Europe/Paris'];
@@ -61,9 +62,50 @@
 	let confirmation = $state('');
 	let passwordSaving = $state(false);
 	let passwordMessage = $state('');
+	let migrationPasswordResetRequired = $state(false);
 	let passwordErrors = $state<Record<string, string>>({});
 	let currentPasswordInput = $state<HTMLInputElement>();
 	let activeSection = $state('profile');
+	let savedLocalization = $state<LocalizationSettings>({ ...DEFAULT_LOCALIZATION });
+	let savedTheme = $state<ThemeId>(DEFAULT_THEME_ID);
+	let selectedTheme = $state<ThemeId>(DEFAULT_THEME_ID);
+	let appearanceSaving = $state(false);
+	let appearanceMessage = $state('');
+	let appearanceFailed = $state(false);
+	let preferencesLoaded = false;
+	const appearanceText = $derived($appliedLocalization.displayLanguage === 'ja'
+		? { title: '外観', theme: 'テーマ', themes: { slate: 'デフォルト', default: 'ダーク2026', warm: '暖色2026' }, save: '保存', cancel: 'キャンセル', saved: 'テーマを保存しました。', failed: 'テーマを保存できませんでした。もう一度お試しください。' }
+		: { title: 'Appearance', theme: 'Theme', themes: { slate: 'Default', default: 'Dark2026', warm: 'Warm2026' }, save: 'Save', cancel: 'Cancel', saved: 'Theme saved.', failed: 'Unable to save the theme. Please try again.' });
+	function cancelTheme() {
+		if (!preferencesLoaded) return;
+		selectedTheme = savedTheme;
+		setThemeId(savedTheme);
+		appearanceMessage = '';
+	}
+	function previewTheme(value: string) {
+		selectedTheme = normalizeAppearance({ themeId: value }).themeId;
+		setThemeId(selectedTheme);
+		appearanceMessage = '';
+	}
+	$effect(() => { if (activeSection !== 'appearance') untrack(cancelTheme); });
+	beforeNavigate(({ cancel }) => { if (appearanceSaving) cancel(); });
+	onDestroy(cancelTheme);
+	async function saveAppearance() {
+		if (appearanceSaving) return;
+		appearanceSaving = true;
+		appearanceMessage = '';
+		appearanceFailed = false;
+		try {
+			const response = await fetch('/v1/personal-settings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...savedLocalization, themeId: selectedTheme }) });
+			if (!response.ok) throw new Error('Theme save failed');
+			const saved = await apiData<PersonalSettings>(response);
+			savedTheme = normalizeAppearance(saved).themeId;
+			selectedTheme = savedTheme;
+			setThemeId(savedTheme);
+			appearanceMessage = appearanceText.saved;
+		} catch { appearanceFailed = true; appearanceMessage = appearanceText.failed; }
+		finally { appearanceSaving = false; }
+	}
 
 	const passwordRules = $derived([
 		{ text: text.ruleLength, met: newPassword.length >= 12 },
@@ -95,7 +137,13 @@
 			if (!profileResponse.ok || !settingsResponse.ok || !socialLinksResponse.ok) throw new Error();
 			const savedProfile = await apiData<EmployeeProfile>(profileResponse);
 			profile = profileForm(savedProfile);
-			localization = await apiData<LocalizationSettings>(settingsResponse);
+			const settings = await apiData<PersonalSettings>(settingsResponse);
+			localization = { timeZone: settings.timeZone, displayLanguage: settings.displayLanguage, displayCurrency: settings.displayCurrency };
+			savedLocalization = { ...localization };
+			savedTheme = normalizeAppearance(settings).themeId;
+			selectedTheme = savedTheme;
+			preferencesLoaded = true;
+			setThemeId(savedTheme);
 			const savedLinks = await apiData<EmployeeSocialLink[]>(socialLinksResponse);
 			socialLinks = { ...blankSocialLinks(), ...Object.fromEntries(savedLinks.map(({ platform, url }) => [platform, url])) };
 			await applyLocalization(localization);
@@ -141,7 +189,10 @@
 		try {
 			const response = await fetch('/v1/personal-settings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(localization) });
 			if (!response.ok) { const body = await response.json().catch(() => null) as ApiErrorPayload | null; localizationErrors = setApiErrors(body); localizationMessage = settingsSaveError(body?.error?.code, response.status, 'localizationFailed'); return; }
-			localization = await apiData<LocalizationSettings>(response); await applyLocalization(localization); localizationMessage = 'localizationSaved';
+			const saved = await apiData<PersonalSettings>(response);
+			localization = { timeZone: saved.timeZone, displayLanguage: saved.displayLanguage, displayCurrency: saved.displayCurrency };
+			savedLocalization = { ...localization };
+			await applyLocalization(localization); localizationMessage = 'localizationSaved';
 		} catch { localizationMessage = 'localizationConnectionFailed'; }
 		finally { localizationSaving = false; }
 	}
@@ -186,6 +237,7 @@
 
 	function clearPasswordError(field: string) { if (passwordErrors[field]) { const next = { ...passwordErrors }; delete next[field]; passwordErrors = next; } passwordMessage = ''; }
 	async function changePassword() {
+		if (passwordSaving) return;
 		passwordMessage = ''; passwordErrors = {};
 		if (!currentPassword) passwordErrors.currentPassword = 'currentPasswordRequired';
 		if (!passwordRules.every((rule) => rule.met)) passwordErrors.newPassword = 'passwordRequirementsUnmet';
@@ -201,6 +253,12 @@
 	}
 
 	onMount(() => {
+		const location = new URL(window.location.href);
+		migrationPasswordResetRequired = location.searchParams.get('credential-reset') === 'required';
+		if (migrationPasswordResetRequired) {
+			location.searchParams.delete('credential-reset');
+			window.history.replaceState(window.history.state, '', location);
+		}
 		void load();
 	});
 </script>
@@ -213,7 +271,7 @@
 		{:else if loadError}{#if !loadErrorDismissed}<StatusNotice message={fieldError(loadError)} tone="error" onDismiss={() => loadErrorDismissed = true} />{/if}
 		{:else}
 			<div class="settings-layout">
-				<PageTabs bind:active={activeSection} label={text.sections} idPrefix="personal-setting" panelPrefix="" storageKey="personal-settings-tab" tabs={[{id:'profile',label:text.profile},{id:'social-links',label:text.socialLinks},{id:'localization',label:text.localization},{id:'password',label:text.password}]} />
+				<div inert={appearanceSaving}><PageTabs bind:active={activeSection} label={text.sections} idPrefix="personal-setting" panelPrefix="" storageKey="personal-settings-tab" tabs={[{id:'profile',label:text.profile},{id:'social-links',label:text.socialLinks},{id:'localization',label:text.localization},{id:'appearance',label:appearanceText.title},{id:'password',label:text.password}]} /></div>
 				<div class="settings-content">
 					<div id="profile" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-profile-tab" hidden={activeSection !== 'profile'} tabindex="0">
 						<header><div><h2 id="profile-title">{text.profile}</h2><p>{text.profileDescription}</p></div></header>
@@ -266,9 +324,20 @@
 						</div><footer><ModalActionButton class="app-primary-action" type="submit" disabled={localizationSaving} variant="primary" data-button-scope="button-c83417162b">{localizationSaving ? text.saving : text.saveLocalization}</ModalActionButton></footer></form>
 					</div>
 
+					<div id="appearance" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-appearance-tab" hidden={activeSection !== 'appearance'} tabindex="0">
+						<header><h2>{appearanceText.title}</h2></header>
+						{#if appearanceMessage}<StatusNotice message={appearanceMessage} tone={appearanceFailed ? 'error' : 'success'} onDismiss={() => appearanceMessage = ''} />{/if}
+						<form onsubmit={(event) => { event.preventDefault(); void saveAppearance(); }}>
+							<div class="form-body"><fieldset disabled={appearanceSaving} class="theme-options"><legend>{appearanceText.theme}</legend>
+								{#each themes as theme}<label class="theme-option"><input type="radio" name="themeId" value={theme.id} checked={selectedTheme === theme.id} onchange={() => previewTheme(theme.id)} /><span>{appearanceText.themes[theme.id]}</span></label>{/each}
+							</fieldset></div>
+							<footer class="appearance-actions"><ModalActionButton variant="secondary" disabled={appearanceSaving} onclick={cancelTheme}>{appearanceText.cancel}</ModalActionButton><ModalActionButton type="submit" disabled={appearanceSaving || selectedTheme === savedTheme}>{appearanceSaving ? text.saving : appearanceText.save}</ModalActionButton></footer>
+						</form>
+					</div>
 					<div id="password" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-password-tab" hidden={activeSection !== 'password'} tabindex="0">
 						<header><div><h2 id="password-title">{text.password}</h2><p>{text.passwordDescription}</p></div></header>
 						<form novalidate onsubmit={(event) => { event.preventDefault(); void changePassword(); }}><div class="form-body password-grid">
+							{#if migrationPasswordResetRequired}<StatusNotice message={text.commonAuthenticationPasswordReset} tone="info" onDismiss={() => migrationPasswordResetRequired = false} />{/if}
 							{#if passwordMessage}<StatusNotice message={fieldError(passwordMessage)} tone={passwordMessage === 'passwordChanged' ? 'success' : 'error'} onDismiss={() => passwordMessage = ''} />{/if}
 							<label><span>{text.currentPassword} <i>*</i></span><input bind:this={currentPasswordInput} name="currentPassword" bind:value={currentPassword} type="password" autocomplete="current-password" aria-invalid={!!passwordErrors.currentPassword} aria-describedby={passwordErrors.currentPassword ? 'currentPassword-error' : undefined} oninput={() => clearPasswordError('currentPassword')} />{#if passwordErrors.currentPassword}<small id="currentPassword-error">{fieldError(passwordErrors.currentPassword)}</small>{/if}</label>
 							<label><span>{text.newPassword} <i>*</i></span><input name="newPassword" bind:value={newPassword} type="password" autocomplete="new-password" aria-invalid={!!passwordErrors.newPassword} aria-describedby="password-requirements newPassword-error" oninput={() => clearPasswordError('newPassword')} />{#if passwordErrors.newPassword}<small id="newPassword-error">{fieldError(passwordErrors.newPassword)}</small>{/if}</label>
@@ -283,6 +352,7 @@
 </AssetManagementShell>
 
 <style>
+	.theme-options{display:flex;flex-wrap:wrap;gap:var(--sph-space-16px);margin:0;padding:0;border:0}.theme-options legend{margin-bottom:var(--sph-space-12px);font-size:var(--font-size-body);font-weight:var(--sph-weight-500)}.theme-options .theme-option{display:flex;align-items:center;width:auto;min-height:44px;gap:var(--sph-space-8px);cursor:pointer}.theme-options .theme-option input{width:18px;height:18px;accent-color:var(--sph-color-accent)}.settings-card footer.appearance-actions{gap:var(--sph-space-12px)}
 	.settings-page{width:100%}.settings-layout{min-width:0}.settings-content{display:flex;min-width:0;flex-direction:column;gap:var(--sph-space-20px);isolation:isolate;container:settings-content / inline-size}.settings-card{position:relative;scroll-margin-top:72px;background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--shadow)}.localization-card{z-index:2}.settings-card>header{padding:var(--sph-space-14px) var(--sph-space-16px);border-bottom:1px solid var(--border-light);border-radius:var(--sph-radius-6px) var(--sph-radius-6px) 0 0}.settings-card h2,.settings-card p{margin:0}.settings-card h2{font-size:var(--font-size-section)}.settings-card header p{margin-top:var(--sph-space-4px);color:var(--muted);font-size:var(--font-size-support)}.form-body{display:grid;gap:var(--sph-space-16px);padding:var(--sph-space-16px);background:var(--bg)}.form-body :global(.app-form-section-grid){grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sph-space-14px)}.form-body label{display:grid;width:100%;max-width:480px;gap:var(--sph-space-6px);min-width:0;color:var(--text);font-size:var(--font-size-support);font-weight:var(--sph-weight-500)}.form-body label span i{color:var(--danger);font-style:normal}.form-body input{width:100%;max-width:480px;height:36px;padding:0 var(--sph-space-12px);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--sph-radius-4px);font-size:var(--font-size-body)}.form-body :global(.form-select-field),.form-body :global(.custom-date){width:100%;max-width:480px}.form-body :global(.form-select-options){visibility:hidden}.form-body input::placeholder{color:var(--sph-color-placeholder-light)}.form-body input:hover{border-color:var(--text-secondary)}.form-body input:focus{outline:0;border-color:var(--sph-color-accent);box-shadow:var(--sph-shadow-focus)}.form-body input[aria-invalid='true']{border-color:var(--danger);box-shadow:var(--sph-shadow-invalid-border)}.form-body label small{color:var(--danger);font-size:var(--font-size-support);font-weight:var(--sph-weight-400);line-height:var(--sph-leading-1-6)}.form-body label .field-hint{color:var(--muted)}.form-body label .field-error{font-weight:var(--sph-weight-500)}.wide{grid-column:auto}.compact-grid,.social-links-grid,.password-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.social-link-label{display:flex;align-items:center;gap:var(--sph-space-7px)}.social-link-label :global(.social-link-icon){color:var(--text-secondary)}.password-grid{align-items:start}.settings-card footer{display:flex;justify-content:flex-end;padding:var(--sph-space-14px) var(--sph-space-16px);background:var(--surface);border-top:1px solid var(--border-light);border-radius:0 0 var(--sph-radius-6px) var(--sph-radius-6px)}.password-requirements{grid-row:auto;grid-column:auto;padding:var(--sph-space-12px);background:var(--surface-secondary);border:1px solid var(--border);border-radius:var(--sph-radius-5px)}.password-requirements strong{font-size:var(--font-size-support)}.password-requirements ul{display:grid;gap:var(--sph-space-6px);margin:var(--sph-space-9px) 0 0;padding:0;list-style:none}.password-requirements li{display:flex;gap:var(--sph-space-7px);color:var(--muted);font-size:var(--font-size-support)}.password-requirements li.met{color:var(--sph-color-success-text)}.page-state{padding:var(--sph-space-24px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 	.settings-card footer :global(.app-primary-action[data-button-scope="button-c83417162b"]){width:100%}
 	.password-requirements{display:grid;grid-template-columns:1fr;grid-column:1/-1;align-items:start;gap:var(--sph-space-6px);padding:0;background:transparent;border:0;border-radius:0}.password-requirements strong{font-weight:var(--sph-weight-500)}.password-requirements ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sph-space-6px) var(--sph-space-16px);margin:0;padding:var(--sph-space-10px) var(--sph-space-12px);background:var(--surface-secondary);border:1px solid var(--border);border-radius:var(--sph-radius-5px)}.password-requirements li{align-items:center}

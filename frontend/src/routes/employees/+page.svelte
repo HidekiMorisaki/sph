@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { containDialogTab, isTopDialog } from '#lib/dialog-focus.js';
  import CopyIconButton from '#lib/components/CopyIconButton.svelte';
  import ActionButton from '#lib/components/ActionButton.svelte';
  import IconActionButton from '#lib/components/IconActionButton.svelte';
@@ -66,6 +67,7 @@
 	let invitationWarningDismissed = $state(false);
 	let message = $state<'created' | 'updated' | 'removed' | 'deleteFailed' | 'exportFailed' | ''>('');
  let deletingEmployee=$state<Employee|null>(null);
+ let deletionReturnFocus: HTMLElement | null = null;
 	let masters = $state<Record<string, EmployeeMaster[]>>({});
 	let roles = $state<EmployeeRole[]>([]);
 	let canManageAdministration = $state(false);
@@ -242,11 +244,18 @@
 	}
 	async function remove(item: Employee) {
 		if (!canManageEmployees || item.employmentStatus === 'deleted') return;
+  deletionReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   deletingEmployee=item;
 	}
+	function closeDeletion() {
+		deletingEmployee = null;
+		const opener = deletionReturnFocus;
+		deletionReturnFocus = null;
+		void tick().then(() => (opener?.isConnected ? opener : detailReturnFocus?.isConnected ? detailReturnFocus : document.querySelector<HTMLButtonElement>('.master-header-actions .app-add-icon'))?.focus({ preventScroll: true }));
+	}
 	function windowKeydown(event: KeyboardEvent) {
-		if(deletingEmployee)return;
-		if (event.defaultPrevented) return;
+		if (deletingEmployee || event.defaultPrevented || !isTopDialog(invitationDialogElement)) return;
+		containDialogTab(event, invitationDialogElement);
 		if (event.key !== 'Escape') return;
 		if (invitation) { event.preventDefault(); closeInvitation(); }
 	}
@@ -265,7 +274,7 @@
 </script>
 
 <svelte:window onkeydown={windowKeydown} />
-{#if deletingEmployee}<EmployeeDepartureModal employee={deletingEmployee} mode="delete" onClose={()=>deletingEmployee=null} onComplete={async()=>{formOpen=false;detailBeforeEdit=null;closeDetail();message='updated';await employeeList?.refresh();}}/>{/if}
+{#if deletingEmployee}<EmployeeDepartureModal employee={deletingEmployee} mode="delete" onClose={closeDeletion} onComplete={async()=>{formOpen=false;detailBeforeEdit=null;closeDetail();message='updated';await employeeList?.refresh();}}/>{/if}
 {#snippet employeeCell(item: Employee)}<div class="employee-cell"><span class="avatar" aria-hidden="true">{#if item.avatar}<img src={item.avatar} alt="" />{:else}{monogram(item)}{/if}</span><div><div class="employee-name"><strong>{fullName(item)}</strong>{#if item.employmentStatus === 'retired'}<span class="employee-status retired">{text.retired}</span>{:else if item.employmentStatus === 'deleted'}<span class="employee-status deleted">{text.deleted}</span>{/if}</div><small>{item.employeeCode}</small></div></div>{/snippet}
 {#snippet mobileEmployee(item: Employee)}
  <div class="mobile-employee">{@render employeeCell(item)}<p>{[item.departments.map(department => department.name).join('・'), item.branch?.name].filter(Boolean).join(' / ')}</p></div>
@@ -304,7 +313,7 @@
 	{#if formOpen}<div hidden={Boolean(invitation)||Boolean(deletingEmployee)} inert={Boolean(invitation)||Boolean(deletingEmployee)}><EmployeeFormModal canEditEmployee={!editing || (editing.allowedOperations?.update ?? allowedOperation('employees.update',editing.branchId))} deleteError={message==='deleteFailed'?text.deleteFailed:''} onDelete={editing && (editing.allowedOperations?.delete ?? allowedOperation('employees.delete', editing.branchId)) && editing.employmentStatus!=='deleted' ? () => void remove(editing!) : undefined} mode={formMode} employee={editing} {masters} {roles} {canManageSystemSettings} {canAssignEmployeeRoles} {canManageTeamMemberships} {teamOptions} {teamsReady} returnFocus={formReturnFocus} onClose={closeForm} onSaved={formSaved} /></div>{/if}
 
 	{#if detailOpen && detailEmployee}<div hidden={Boolean(invitation)||Boolean(deletingEmployee)} inert={Boolean(invitation)||Boolean(deletingEmployee)}><EmployeeDetailModal footer={detailEmployee && (detailEmployee.allowedOperations?.invite ?? (allowedOperation('employees.invite', detailEmployee.branchId) && (canManageSystemSettings || !detailEmployee.roles.some(role => role.isSystemManagement)))) && canInviteEmployees && (canManageSystemSettings || detailEmployee.roles.some((role) => role.isGeneralUser)) && detailEmployee.canIssueInvitation ? invitationAction : undefined} employee={detailEmployee} bind:activeTab={employeeDetailTab} bind:activeHistoryTab={employeeHistoryTab} onUpdated={updated => { detailEmployee = updated; void employeeList?.refresh(); }} returnFocus={detailReturnFocus} onEdit={detailEmployee.employmentStatus !== 'deleted' && ((detailEmployee.allowedOperations?.update ?? (allowedOperation('employees.update', detailEmployee.branchId) && (canManageSystemSettings || !detailEmployee.roles.some(role => role.isSystemManagement)))) || detailEmployee.id === currentUserId || canEditEmployeeRelations(detailEmployee) || (detailEmployee.allowedOperations?.delete ?? allowedOperation('employees.delete',detailEmployee.branchId))) ? () => { const item = detailEmployee!; const row = detailReturnFocus; detailBeforeEdit = item; closeDetail(); edit(item, row); } : undefined} onDelete={(detailEmployee.allowedOperations?.delete ?? (allowedOperation('employees.delete', detailEmployee.branchId) && (canManageSystemSettings || !detailEmployee.roles.some(role => role.isSystemManagement)))) && detailEmployee.employmentStatus !== 'deleted' ? () => void remove(detailEmployee!) : undefined} onClose={closeDetail} /></div>{/if}
-	{#if invitation}<ModalBackdrop><dialog bind:this={invitationDialogElement} class="employee-dialog invitation-dialog app-modal app-modal--invitation" open aria-modal="true" aria-labelledby="invitation-title"><header><h2 id="invitation-title">{text.invitationTitle}</h2><IconActionButton class="modal-close app-modal-close" type="button" aria-label={text.closeInvitation} onclick={closeInvitation} data-button-scope="button-0800aa9666"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header><div class="invitation-body"><p>{formatLocaleTemplate(text.invitationDescription, formatTimestamp(invitation.expiresAt, $localization))}</p><p>{formatLocaleTemplate(text.invitationValidity, invitation.validityMinutes)}</p><p>{formatLocaleTemplate(text.invitationExpiry, formatTimestamp(invitation.expiresAt, $localization))}</p><EmailAddressActions email={invitation.email} subject={invitationEmailSubject($localization)} /><div class="invitation-link-field"><label for="employee-invitation-url">{text.invitationUrl}</label><div class="invitation-link-actions"><input id="employee-invitation-url" aria-label={text.invitationUrl} readonly value={invitation.url} onclick={(event) => event.currentTarget.select()} /><CopyIconButton label={text.copyLink} onclick={() => void copyInvitation()}/></div></div>{#if !invitationWarningDismissed}<StatusNotice message={text.invitationWarning} tone="warning" onDismiss={() => invitationWarningDismissed = true} />{/if}{#if copyMessage}<StatusNotice message={text[copyMessage]} tone={copyMessage === 'linkCopyFailed' ? 'error' : 'success'} onDismiss={() => copyMessage = ''} />{/if}</div></dialog></ModalBackdrop>{/if}
+	{#if invitation}<ModalBackdrop><dialog bind:this={invitationDialogElement} tabindex="-1" class="employee-dialog invitation-dialog app-modal app-modal--invitation" open aria-modal="true" aria-labelledby="invitation-title"><header><h2 id="invitation-title">{text.invitationTitle}</h2><IconActionButton class="modal-close app-modal-close" type="button" aria-label={text.closeInvitation} onclick={closeInvitation} data-button-scope="button-0800aa9666"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header><div class="invitation-body"><p>{formatLocaleTemplate(text.invitationDescription, formatTimestamp(invitation.expiresAt, $localization))}</p><p>{formatLocaleTemplate(text.invitationValidity, invitation.validityMinutes)}</p><p>{formatLocaleTemplate(text.invitationExpiry, formatTimestamp(invitation.expiresAt, $localization))}</p><EmailAddressActions email={invitation.email} subject={invitationEmailSubject($localization)} /><div class="invitation-link-field"><label for="employee-invitation-url">{text.invitationUrl}</label><div class="invitation-link-actions"><input id="employee-invitation-url" aria-label={text.invitationUrl} readonly value={invitation.url} onclick={(event) => event.currentTarget.select()} /><CopyIconButton label={text.copyLink} onclick={() => void copyInvitation()}/></div></div>{#if !invitationWarningDismissed}<StatusNotice message={text.invitationWarning} tone="warning" onDismiss={() => invitationWarningDismissed = true} />{/if}{#if copyMessage}<StatusNotice message={text[copyMessage]} tone={copyMessage === 'linkCopyFailed' ? 'error' : 'success'} onDismiss={() => copyMessage = ''} />{/if}</div></dialog></ModalBackdrop>{/if}
 </AssetManagementShell>
 
 <style>

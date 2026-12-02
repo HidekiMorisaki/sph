@@ -1,4 +1,5 @@
 <script lang="ts">
+ import LdapSettingsSection from '#lib/components/system-settings/LdapSettingsSection.svelte';
  import AccountInvitationSettingsSection from '#lib/components/system-settings/AccountInvitationSettingsSection.svelte';
  import IconActionButton from '#lib/components/IconActionButton.svelte';
  import WorkflowSettings from "#lib/components/workflow/WorkflowSettings.svelte";
@@ -195,7 +196,7 @@
 		{:else}
 			{#each notices as message, index}<StatusNotice {message} tone={noticeIsError ? 'error' : 'success'} onDismiss={() => notices = notices.filter((_, noticeIndex) => noticeIndex !== index)} />{/each}
 			<div class="settings-layout">
-				<PageTabs embedded bind:active={activeSection} label={text.sections} idPrefix="system-setting" panelPrefix="" storageKey="system-settings-tab" tabs={[{id:'workflows',label:$localization.displayLanguage==='ja'?'ワークフロー':'Workflows'},{id:'widgets',label:$localization.displayLanguage==='ja'?'ウィジェット':'Widgets'},{id:'roles',label:text.roles},{id:'external-links',label:text.links},{id:'master-management',label:text.masterManagementTab},{id:'financial',label:text.financialTab},...(canOperate(sessionUser,'rooms.update')?[{id:'room-booking',label:bookingText.bookingSettings}]:[]),{id:'other',label:text.otherTab}]} />
+				<PageTabs embedded bind:active={activeSection} label={text.sections} idPrefix="system-setting" panelPrefix="" storageKey="system-settings-tab" tabs={[{id:'workflows',label:$localization.displayLanguage==='ja'?'ワークフロー':'Workflows'},{id:'widgets',label:$localization.displayLanguage==='ja'?'ウィジェット':'Widgets'},{id:'roles',label:text.roles},{id:'external-links',label:text.links},{id:'master-management',label:text.masterManagementTab},{id:'financial',label:text.financialTab},...(canOperate(sessionUser,'system.ldap.read')?[{id:'ldap',label:'LDAP'}]:[]),...(canOperate(sessionUser,'rooms.update')?[{id:'room-booking',label:bookingText.bookingSettings}]:[]),{id:'other',label:text.otherTab}]} />
 				<div class="settings-content">
 
  <div id="workflows" class="settings-card" role="tabpanel" aria-labelledby="system-setting-workflows-tab" hidden={activeSection!=='workflows'} tabindex="0">{#if workflowsOpened}<WorkflowSettings/>{/if}</div>
@@ -207,6 +208,7 @@
 					</div>
 					<div id="master-management" class="settings-card" role="tabpanel" aria-labelledby="system-setting-master-management-tab" hidden={activeSection!=='master-management'} tabindex="0">{#if masterOpened&&sessionUser}<MasterManagementSection user={sessionUser}/>{/if}</div>
  <div id="financial" class="settings-card" role="tabpanel" aria-labelledby="system-setting-financial-tab" hidden={activeSection!=='financial'} tabindex="0">{#if financialOpened}<FinancialManagementSection/>{/if}</div>
+ <div id="ldap" class="settings-card" role="tabpanel" aria-labelledby="system-setting-ldap-tab" hidden={activeSection!=='ldap'} tabindex="0">{#if activeSection==='ldap'&&sessionUser&&canOperate(sessionUser,'system.ldap.read')}<LdapSettingsSection user={sessionUser}/>{/if}</div>
  <div id="other" class="settings-card" role="tabpanel" aria-labelledby="system-setting-other-tab" hidden={activeSection!=='other'} tabindex="0">{#if activeSection==='other'}<AccountInvitationSettingsSection canUpdate={canOperate(sessionUser,'system.invitations.update')}/>{/if}</div>
 				</div>
 			</div>

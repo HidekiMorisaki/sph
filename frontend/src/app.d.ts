@@ -4,6 +4,7 @@ declare global {
 	namespace App {
 		// interface Error {}
 		interface Locals {
+			themeId?: import('#lib/themes/appearance.js').ThemeId;
 			canManageDevelopment?: boolean;
 			displayLanguage?: 'en' | 'ja';
 			initialLocalization?: import('#lib/localization.js').LocalizationSettings;

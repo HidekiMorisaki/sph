@@ -24,6 +24,9 @@ licenses/caddy/security-updates-2026-11-14.txt -text -whitespace
 licenses/build-native/* -text -whitespace
 licenses/build-native/README.md text eol=lf
 licenses/build-native/manifest.json text eol=lf
+licenses/ldap/** -text -whitespace
+licenses/ldap/README.md text eol=lf
+licenses/ldap/manifest.json text eol=lf
 
 # These generated collections retain original upstream legal text, including whitespace.
 api/licenses/npm-THIRD_PARTY_NOTICES.txt -whitespace

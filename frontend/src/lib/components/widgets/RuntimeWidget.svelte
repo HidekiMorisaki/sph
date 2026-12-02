@@ -1,6 +1,7 @@
 <script lang="ts">
  import ActionButton from '#lib/components/ActionButton.svelte';
  import {COMPACT_CONTENT_QUERY} from '#lib/responsive-layout.js';
+ import {DEFAULT_THEME_ID} from '#lib/themes/appearance.js';
  import {previewValues} from '#lib/widget-record-values.js';
  import {onMount,untrack} from 'svelte';import {localization} from '#lib/localization.js';import {apiData} from '#lib/api.js';
  import sandboxScript from '#lib/widget-sandbox.js.txt?raw';import RuntimeWidget from './RuntimeWidget.svelte';import type {WidgetDefinition,WidgetValues,WidgetRecord} from '#lib/widgets.js';
@@ -14,7 +15,7 @@
  const calculator=$derived(['sph.calculator','sph.programmer_calculator'].includes(definition.id));
  const fillsHeight=$derived(!expanded&&(preview&&fixedPreview||(definition.id==='sph.world_clock'||calculator&&!compact||['sph.personal_note','sph.stopwatch','sph.timer','sph.unit_converter'].includes(definition.id))&&(!preview||sizedViewport)));
  onMount(()=>{sizedViewport=!!frame?.closest('.preview-stage,.sized-preview-stage');const query=matchMedia(COMPACT_CONTENT_QUERY);const update=()=>compact=query.matches;update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);});
- const context=()=>{const hostTheme=document.documentElement.dataset.theme??'light';const computed=getComputedStyle(document.documentElement);const tokens=Object.fromEntries(['--text','--surface','--surface-secondary','--border','--muted','--danger','--bg','--action-primary-background','--action-primary-background-hover','--action-primary-button-border','--action-primary-text'].map(key=>[key,computed.getPropertyValue(key).trim()]));return JSON.parse(JSON.stringify({language:language??$localization.displayLanguage,timeZone:$localization.timeZone,theme:theme??hostTheme,hostTheme,tokens,themeId:document.documentElement.dataset.uiTheme??'default',themeTokens:Object.fromEntries(themeTokenNames.map(key=>[key,computed.getPropertyValue(key).trim()])),configuration,size,expanded,preview,width:(frame?.clientWidth??320)/scale,height:(frame?.clientHeight??240)/scale,compact,verticalAlign:definition.id==='sph.world_clock'&&(!preview||sizedViewport)?'center':fillsHeight?'stretch':'start',scale}));};
+ const context=()=>{const hostTheme=document.documentElement.dataset.theme??'light';const computed=getComputedStyle(document.documentElement);const tokens=Object.fromEntries(['--text','--surface','--surface-secondary','--border','--muted','--danger','--bg','--action-primary-background','--action-primary-background-hover','--action-primary-button-border','--action-primary-text'].map(key=>[key,computed.getPropertyValue(key).trim()]));return JSON.parse(JSON.stringify({language:language??$localization.displayLanguage,timeZone:$localization.timeZone,theme:theme??hostTheme,hostTheme,tokens,themeId:document.documentElement.dataset.uiTheme??DEFAULT_THEME_ID,themeTokens:Object.fromEntries(themeTokenNames.map(key=>[key,computed.getPropertyValue(key).trim()])),configuration,size,expanded,preview,width:(frame?.clientWidth??320)/scale,height:(frame?.clientHeight??240)/scale,compact,verticalAlign:definition.id==='sph.world_clock'&&(!preview||sizedViewport)?'center':fillsHeight?'stretch':'start',scale}));};
  const recordInput=()=>JSON.stringify(records.length?records:definition.storage?.initialRecords??[]);
  let recordSnapshot='';
 

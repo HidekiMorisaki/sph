@@ -16,6 +16,7 @@ export type AuthenticatedUser = {
 	timeZone: string;
 	displayLanguage: DisplayLanguage;
 	displayCurrency: DisplayCurrency;
+	themeId: import('./appearance').ThemeId;
 };
 
 export type AuthenticatedSession = {

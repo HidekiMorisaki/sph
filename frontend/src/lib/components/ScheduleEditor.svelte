@@ -1,4 +1,5 @@
 <script lang="ts">
+ import { randomIdentifier } from '#lib/random-identifier.js';
  import ActionButton from '#lib/components/ActionButton.svelte';
  import { untrack,tick } from 'svelte';
  import FormTabs from './FormTabs.svelte';
@@ -24,7 +25,7 @@
  let {user,item=null,source=null,initial,onSaved,onClose,returnFocus=null}:{user:SessionUser;item?:ScheduleItem|null;source?:ScheduleItem|null;initial:ScheduleDraft;onSaved:(key:string)=>void|Promise<void>;onClose:()=>void;returnFocus?:HTMLElement|null}=$props();
  let text=$derived(scheduleText[$localization.displayLanguage]);
  let draft=$state<ScheduleDraft>(untrack(()=>structuredClone($state.snapshot(initial))));
- const original=untrack(()=>JSON.stringify(initial)),idempotencyKey=crypto.randomUUID();
+ const original=untrack(()=>JSON.stringify(initial)),idempotencyKey=randomIdentifier();
  let saving=$state(false),error=$state(''),discard=$state(false),scope=$state<'single'|'following'|'all'>('single'),preserve=$state(true);
  let names=$state<Record<number,string>>(untrack(()=>Object.fromEntries((source??item)?.participants?.map(p=>[p.employeeId,p.name])??[])));
  let roomNames=$state<Record<number,string>>(untrack(()=>Object.fromEntries((source??item)?.resources?.map(r=>[r.id,r.name])??[])));

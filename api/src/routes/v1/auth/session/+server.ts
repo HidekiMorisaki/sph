@@ -20,7 +20,8 @@ export function GET({ locals }: import('./$types').RequestEvent) {
 			capabilities: capabilitiesFor(locals.user),
 			timeZone: locals.user.timeZone,
 			displayLanguage: locals.user.displayLanguage,
-			displayCurrency: locals.user.displayCurrency
+			displayCurrency: locals.user.displayCurrency,
+			themeId: locals.user.themeId
 		}
 	});
 }

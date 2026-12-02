@@ -13,3 +13,5 @@ api/scripts/generated-book-sources/
 .sph-preflight-*/
 
 vendor/npm/generated/
+
+/api/scripts/generated/

@@ -1,10 +1,14 @@
 @import './lib/themes/default.css';
+@import './lib/themes/presets.css';
 @import './lib/styles/action-menu.css';
 @import './lib/styles/primary-action.css';
 @import './lib/styles/add-button.css';
 @import './lib/styles/page-size-picker.css';
 @import './lib/styles/modal-form.css';
 @import './lib/styles/status-switch.css';
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
 /* Neutral hover fill shared by light and dark themes. */
 :root{--surface-hover:color-mix(in srgb,var(--text) 12%,var(--surface))}

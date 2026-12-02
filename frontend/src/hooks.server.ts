@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import * as env from '$app/env/private';
+import { DEFAULT_THEME_ID } from '#lib/themes/appearance.js';
 import { DEFAULT_LOCALIZATION } from '#lib/localization.js';
 import { loginUrl } from '#lib/login-redirect.js';
 import { readInitialSession } from '#lib/server/initial-localization.js';
@@ -26,12 +27,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 			} });
 		}
 		event.locals.canManageDevelopment = preferences?.canManageSystemSettings === true;
+		event.locals.themeId = preferences?.themeId ?? DEFAULT_THEME_ID;
 		event.locals.initialLocalization = preferences ? { timeZone: preferences.timeZone, displayLanguage: preferences.displayLanguage, displayCurrency: preferences.displayCurrency } : { ...DEFAULT_LOCALIZATION };
 		event.locals.displayLanguage = event.locals.initialLocalization.displayLanguage;
 	}
 	const preloads = createHtmlPreloads();
 	return resolve(event, {
 		preload: preloads.preload,
-		transformPageChunk: ({ html }) => preloads.transform(html.replace('<html lang="en"', `<html lang="${event.locals.displayLanguage ?? 'en'}"`))
+		transformPageChunk: ({ html }) => preloads.transform(html.replace('<html lang="en"', `<html lang="${event.locals.displayLanguage ?? 'en'}"`).replace('data-ui-theme="slate"', `data-ui-theme="${event.locals.themeId ?? DEFAULT_THEME_ID}"`))
 	});
 };

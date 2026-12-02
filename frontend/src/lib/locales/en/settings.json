@@ -87,6 +87,7 @@
 	"socialFailed": "Unable to save social links.",
 	"socialConnectionFailed": "Unable to save social links. Check your connection and try again.",
 	"passwordChanged": "Password changed. Redirecting to sign in…",
+	"commonAuthenticationPasswordReset": "To enable LDAP authentication, choose a new password that meets the requirements below. Sign in again after changing it to complete the migration.",
 	"passwordFailed": "Unable to change your password.",
 	"passwordConnectionFailed": "Unable to change your password. Check your connection and try again.",
 	"firstNameRequired": "First name is required.",

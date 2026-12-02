@@ -9,10 +9,17 @@ param(
 Push-Location $script:RepositoryRoot
 $containerArchive = $null
 $destructiveRestoreStarted = $false
+$maintenanceLock = $null
 try {
-	Assert-MaintenancePrerequisites
 	$backupDirectory = (Resolve-Path -LiteralPath $BackupPath -ErrorAction Stop).Path
 	if (-not (Test-Path -LiteralPath $backupDirectory -PathType Container)) { throw 'BackupPath must identify a backup directory.' }
+	$maintenanceLock = Enter-SphMaintenance
+	if (Test-Path -LiteralPath (Join-Path $backupDirectory 'checkpoint/manifest.json') -PathType Leaf) {
+		Restore-SphLdapCheckpoint -BackupDirectory $backupDirectory -ConfirmDatabaseName $ConfirmDatabaseName
+		return
+	}
+	Assert-MaintenancePrerequisites
+	if (Test-SphLdapCheckpointInstallation) { throw 'This installation uses an LDAP checkpoint. Restore PostgreSQL and the LDAP credential store together.' }
 	$manifestPath = Join-Path $backupDirectory 'manifest.json'
 	if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'The backup manifest is missing.' }
 	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -25,11 +32,12 @@ try {
 	if ($credentialKeyFingerprint -and ($credentialKeyFingerprint -notmatch '^[0-9a-f]{64}$' -or $credentialKeyFingerprint -cne (Get-CredentialEncryptionKeyFingerprint))) { throw 'The configured IT asset credential encryption key does not match this backup.' }
 	$archivePath = Join-Path $backupDirectory $manifest.archiveFile
 	if (-not (Test-Path -LiteralPath $archivePath -PathType Leaf)) { throw 'The backup archive is missing.' }
-	$actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+	$actualHash = Get-SphFileSha256 -Path $archivePath
 	if ($actualHash -ne $manifest.sha256) { throw 'The backup archive checksum does not match its manifest.' }
 
 	Assert-DatabaseReady
 	$identity = Get-DatabaseIdentity
+	Assert-LegacyDatabase -Identity $identity
 	if ($manifest.databaseName -ne $identity.Database) { throw 'The backup database name does not match the configured target database.' }
 	$confirmation = if ($ConfirmDatabaseName) { "RESTORE $ConfirmDatabaseName" } else { Read-Host "This replaces all data in $($identity.Database). Type RESTORE $($identity.Database) to continue" }
 	if ($confirmation -cne "RESTORE $($identity.Database)") { throw 'Restore confirmation did not match. No data was changed.' }
@@ -65,5 +73,6 @@ try {
 	if ($containerArchive) {
 		try { Invoke-Compose -Arguments @('exec', '-T', 'db', 'sh', '-c', "rm -f $containerArchive") } catch { }
 	}
+	if ($maintenanceLock) { Remove-Item -LiteralPath $maintenanceLock }
 	Pop-Location
 }

@@ -74,7 +74,7 @@ installer_template() {
 		'error.permissions') printf '%s' 'Could not secure the permissions of a configuration file. Check folder ownership, write permissions and security software.' ;;
 		'error.ports') printf '%s' 'Docker could not allocate the required host ports ({1}). Check for another service, reserved ports or an unavailable host IP. Stop the conflicting service or choose another web port. Preserve .env if it was saved.' ;;
 		'error.preflight') printf '%s' 'Required pre-installation checks failed. Resolve the issues above and run the installer again. Existing settings and data have been preserved.' ;;
-		'error.pull') printf '%s' 'Could not download the node:22-alpine setup image. The underlying cause could not be determined safely. Check registry connectivity, proxy settings and Docker disk space; retry docker pull node:22-alpine.' ;;
+		'error.pull') printf '%s' 'Could not download the pinned setup image listed in scripts/setup-image.txt. Check registry connectivity, proxy settings and Docker disk space, then retry.' ;;
 		'error.refreshApi') printf '%s' 'Could not recreate the API service without initial setup credentials, or it did not become healthy within 300 seconds. Check API and database service status.' ;;
 		'error.refreshDb') printf '%s' 'Could not recreate the database service without initial setup credentials, or it did not become healthy within 300 seconds. Check database service status and Docker resources; keep database storage.' ;;
 		'error.releaseFiles') printf '%s' 'Required release files are missing or unreadable. Extract the complete release into a readable folder and run it there.' ;;

@@ -325,6 +325,199 @@
       ],
       "modifiedAt": "2026-11-14",
       "modifications": "Metadata-only exclusion of Lightning CSS before installation. Vite executable source is unchanged. Use the officially supported PostCSS transformer and esbuild CSS minifier; source-map and CSS minification capabilities are retained. Lifecycle/development scripts and unused maps are omitted."
+    },
+    {
+      "name": "ldapts",
+      "version": "9.2.0",
+      "source": "https://registry.npmjs.org/ldapts/-/ldapts-9.2.0.tgz",
+      "integrity": "sha512-5mDg3OT5fDP9DUXga9dCLW8cMW24OTOKT4pv/Qj+f2zCV3qxb+gkZLCzMAqzVTOANoycidKkYpPvkclUQU2aXw==",
+      "directory": "ldapts-9.2.0",
+      "projects": [
+        "api"
+      ],
+      "sharedHelpers": false,
+      "modifiedAt": "2026-11-16",
+      "modifications": "Replaced MessageParser event declarations with strict mapped Node.js event tuples and an explicit constructor type assertion. The strict-event-emitter-types dependency, whose original grant was not located, is excluded before installation. Executable JavaScript is unchanged. Original MIT license and copyrights are retained.",
+      "files": [
+        {
+          "path": "src/MessageParser.ts",
+          "originalSha256": "751ae2bffc0c50eb55979bfd31b1c39e522d6ab903fcf77c4d98c5b7f9ef4d04",
+          "modifiedSha256": "6168050df9b3b3e184a8fa5cd4f17dfa9e6c06405db5cb9cf8628cf77105ffc1",
+          "edits": [
+            {
+              "start": 45,
+              "end": 115,
+              "sha256": "1c16a1b6e3dd69c0238007bb687315450f45f1552b9e1b663bd90a3b45cadfcd",
+              "after": ""
+            },
+            {
+              "start": 796,
+              "end": 878,
+              "sha256": "38669ebc9d2fd7b5a3f504392e1d3da8dab96e6ebf61bfe773e6bae8da5ac6cb",
+              "after": "type MessageParserArguments = { [Event in keyof MessageParserEvents]: Parameters<MessageParserEvents[Event]> };\ntype MessageParserEmitter = Omit<EventEmitter<MessageParserArguments>, 'on' | 'once' | 'addListener' | 'prependListener' | 'prependOnceListener' | 'removeListener' | 'off' | 'emit'> & {\n  on<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  once<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  addListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  prependListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  prependOnceListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  removeListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  off<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  emit<Event extends keyof MessageParserEvents>(event: Event, ...arguments_: MessageParserArguments[Event]): boolean;\n};"
+            },
+            {
+              "start": 880,
+              "end": 951,
+              "sha256": "fb06eaa51ffefa425e715f747fef51ba92751898f7a7aff3361def258854c132",
+              "after": "const TypedEventEmitter = EventEmitter as unknown as new () => MessageParserEmitter;"
+            }
+          ]
+        },
+        {
+          "path": "dist/index.d.cts",
+          "originalSha256": "e0cc86bc2dd9c710daf3dea58d85dd1202d5e6e24e33218e7e0cdedb12ce1f1e",
+          "modifiedSha256": "d968a9e6bf20bea8b0367bce065d879a06308c46596d69068475faaafe31746f",
+          "edits": [
+            {
+              "start": 110,
+              "end": 175,
+              "sha256": "afc61d27c420ea808db6f2280a2720e7ea6e748301708d2c3c1b5fae542ed04b",
+              "after": ""
+            },
+            {
+              "start": 54855,
+              "end": 54937,
+              "sha256": "38669ebc9d2fd7b5a3f504392e1d3da8dab96e6ebf61bfe773e6bae8da5ac6cb",
+              "after": "type MessageParserArguments = { [Event in keyof MessageParserEvents]: Parameters<MessageParserEvents[Event]> };\ntype MessageParserEmitter = Omit<EventEmitter<MessageParserArguments>, 'on' | 'once' | 'addListener' | 'prependListener' | 'prependOnceListener' | 'removeListener' | 'off' | 'emit'> & {\n  on<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  once<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  addListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  prependListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  prependOnceListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  removeListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  off<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  emit<Event extends keyof MessageParserEvents>(event: Event, ...arguments_: MessageParserArguments[Event]): boolean;\n};"
+            }
+          ]
+        },
+        {
+          "path": "dist/index.d.mts",
+          "originalSha256": "e0cc86bc2dd9c710daf3dea58d85dd1202d5e6e24e33218e7e0cdedb12ce1f1e",
+          "modifiedSha256": "d968a9e6bf20bea8b0367bce065d879a06308c46596d69068475faaafe31746f",
+          "edits": [
+            {
+              "start": 110,
+              "end": 175,
+              "sha256": "afc61d27c420ea808db6f2280a2720e7ea6e748301708d2c3c1b5fae542ed04b",
+              "after": ""
+            },
+            {
+              "start": 54855,
+              "end": 54937,
+              "sha256": "38669ebc9d2fd7b5a3f504392e1d3da8dab96e6ebf61bfe773e6bae8da5ac6cb",
+              "after": "type MessageParserArguments = { [Event in keyof MessageParserEvents]: Parameters<MessageParserEvents[Event]> };\ntype MessageParserEmitter = Omit<EventEmitter<MessageParserArguments>, 'on' | 'once' | 'addListener' | 'prependListener' | 'prependOnceListener' | 'removeListener' | 'off' | 'emit'> & {\n  on<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  once<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  addListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  prependListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  prependOnceListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  removeListener<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  off<Event extends keyof MessageParserEvents>(event: Event, listener: MessageParserEvents[Event]): MessageParserEmitter;\n  emit<Event extends keyof MessageParserEvents>(event: Event, ...arguments_: MessageParserArguments[Event]): boolean;\n};"
+            }
+          ]
+        }
+      ],
+      "originalFiles": {
+        "LICENSE": "401092c9637d17daacf5b4a33b5498de28664b2b0820565ba66f42c454a9da42",
+        "dist/index.cjs": "addd5d000792577dff58be59a3314e8efe570689989df6c3f085c8d28efd3f1c",
+        "README.md": "f18cbec6cec30db904945b2e2a96411eb916b0458a700a11a348b4bcd3335ba1",
+        "dist/index.mjs": "765f01697902043b3a5d2209f46496c3691ccefa2afe32f48cbb1e1b8bbbbb53",
+        "src/messages/AbandonRequest.ts": "52389d81c01a0f8e8c464e782f890b633dcab35ee7f90cc5c38fe24c41befa9f",
+        "src/messages/AddRequest.ts": "3952e70f3fc951b098c31b55974a36e9b735367de22a169661695ce29628cebf",
+        "src/messages/AddResponse.ts": "1a22fa074305db069894c05ec1a127ea4284513f197bb160259821d6a373c4cc",
+        "src/errors/resultCodeErrors/AdminLimitExceededError.ts": "1d764d29931332d6e5e9b68437122cad376fc90ada1bb95be839dfed19675f69",
+        "src/errors/resultCodeErrors/AffectsMultipleDSAsError.ts": "7c22922a8a21d1add2f18db861bd969b1620af6644a39815bc8b6855fcbfea13",
+        "src/errors/resultCodeErrors/AliasDerefProblemError.ts": "472711ce233d39c67a719b2487edc35dd1d452c988de369e5d9c085466ed69a1",
+        "src/errors/resultCodeErrors/AliasProblemError.ts": "45ebe421b6313b586aabc32f7510d3793cba57a7895600d57130c910b55e880a",
+        "src/errors/resultCodeErrors/AlreadyExistsError.ts": "a61bc62023022e1b9e0713fcecba60aebf239fc789ccaab68a6e28b1a4295d29",
+        "src/filters/AndFilter.ts": "336d978f4133565972ca5b84faf8c419bb6e2011ca6f6c83e675dd6bd763d127",
+        "src/filters/ApproximateFilter.ts": "fc07e456e25e12d06e46abd2aa17162ee54f357227982c112f645b84563b71e7",
+        "src/Attribute.ts": "4bd55f0a9113685cf0b5b4847f13256442c31b2a41c60797e320ad5bcd4eb8f9",
+        "src/errors/resultCodeErrors/AuthMethodNotSupportedError.ts": "ba3116427eaf2e3e234ddd71a7bf0a437b68d68007331212cdf8641427eb2380",
+        "src/ber/Ber.ts": "7c98280e484907ead9684cc5a8acd1361f0b3193af80dc2c7a4523401476dcf5",
+        "src/ber/BerReader.ts": "299bc13c2a2a0ddd4a9d9951034a2ae8efa20e7e43814dc7da097c0ad81664bc",
+        "src/ber/BerWriter.ts": "eda19751a124623f8da3a34a66f13e5eee81fdda4f8fb3241a73dafcd4c53c0d",
+        "src/messages/BindRequest.ts": "8879973da42deb72468dd4a8eb2d2d845ec8d3fb8e885be3baeb44bb30b7a38a",
+        "src/messages/BindResponse.ts": "dd36e76d87484bfecd8861726683bb0d9780fbc1bbc1a5a84568f8e1f70046be",
+        "src/errors/resultCodeErrors/BusyError.ts": "6b8a80319324ee67647ebd422f755ebfee54441d2f42393edab131ffb36c2cc8",
+        "src/Change.ts": "943d3958b5c14752c096337e830252b24a37b8af67f7812b9a350908ece58878",
+        "src/Client.ts": "b3ee5f26f7cce4852011f9fb745f09ec2253ce7122571d74c2d85f8850fbb3c6",
+        "src/messages/CompareRequest.ts": "c59fb6b8207e5852b02cb93799df3ab0e13aef115adaef6dd24980db326bbd2f",
+        "src/messages/CompareResponse.ts": "cdaeb0dc3a7c3109754408c5dfad65801ab489d660bff8510be7691179d8a8a1",
+        "src/errors/resultCodeErrors/ConfidentialityRequiredError.ts": "0852fba50efa34dc8bb57f5de5a8c44b643f0842744fd5b43be0e98b91e096b4",
+        "src/errors/resultCodeErrors/ConstraintViolationError.ts": "4cea3dfa00d4edd93aa741d3bc2d1896ede62fd81f986e43560b0188a6fde3c8",
+        "src/controls/Control.ts": "4f5d1c35ffc18556bef0beefc858f3b180d82266a2a0282c82597a9f751d9c87",
+        "src/ControlParser.ts": "fe58add28ec716ad80af56f07a42e8e742db89f7ccf4e4c279b866ee4e3b6ff3",
+        "src/messages/DeleteRequest.ts": "e0aed646d36d0358efb19f07048618e867dbd380677d4a578df6e9737a3f6716",
+        "src/messages/DeleteResponse.ts": "cd571d9dc8b0a1fb1086f1efe07e24a32e612f93636a0e9fcc974cf1b8d0a290",
+        "src/dn/DN.ts": "3a670052e3709d066aef6f8057c15b5eae64cd474a756bc8daeb388d4e40b4e7",
+        "src/controls/EntryChangeNotificationControl.ts": "b253d132d6292304e43b0395faa65ab611daff29688e9164407d564e0327391d",
+        "src/filters/EqualityFilter.ts": "5d7a1a2617295c6d436ab94e89e9f38cb670316a591a66c6f9947b4b69657107",
+        "src/filters/escapeFilter.ts": "d78cb664aa243a717d644efd008adbebcb3473a6bc9633fc0f43577ba995d30b",
+        "src/messages/ExtendedRequest.ts": "0b745f21bd0b1829b82b3aac771aa94eb136c35ac5a70d4b5a92dab465901c20",
+        "src/messages/ExtendedResponse.ts": "1dfc24286647d2795f77f3c5dc625e65875c50ea2de7cc1f597cec7c8a5db427",
+        "src/filters/ExtensibleFilter.ts": "964936f09a9f8a201397f19ab7a7c6d86c852f08de99cfabaebc177dc8f55a42",
+        "src/filters/Filter.ts": "aed7685fc889a5d1e352d61f4dc8f7b0547d0c9e639ea450c6d2eeb08172876d",
+        "src/FilterParser.ts": "fec9642197467e40d1efecf101ed3de13410abd61a5f87cbccb892e2cacdbea1",
+        "src/filters/GreaterThanEqualsFilter.ts": "8f384d89a71e1edbdb1113d4f6ea05fe91103f2f7b1bf474860662ddbc999f25",
+        "src/errors/resultCodeErrors/InappropriateAuthError.ts": "bf703a38f0fb13626bce9fc98b9dc401c60343e93ec28279279480ac61630b9c",
+        "src/errors/resultCodeErrors/InappropriateMatchingError.ts": "2c58450f55c12e4734d239bc53c9b67f0db42b721fb09efe68fe015d689b5951",
+        "src/ber/index.ts": "34656a37bb394efa20bd203ba6d3449ac2e1022124cac1b356fe02358c391684",
+        "src/controls/index.ts": "4718e37707e1abc02e24798d654ae21280acded54fd46cdd6ff80bc681a16540",
+        "src/dn/index.ts": "e7bbcd5a5ecbff135309536c714045197a4c28c51983a23565225c467f79c388",
+        "src/errors/index.ts": "296966e7e62c9f55dab5d2c79aefab7e222b4af7e9311d6cb66d0aac59ceca8f",
+        "src/errors/resultCodeErrors/index.ts": "b6d09dfe04e0c20e84b5873d8c380bd5f09a47815c87589870a5e0a14e1f047c",
+        "src/filters/index.ts": "9079b6433dbf672ee8a8336f029560f7d7d490f9f302447c95f112e78eb042b3",
+        "src/index.ts": "b696810240d348926ff528df40b24fd789b719d48de9499c86569c83d0836b9a",
+        "src/messages/index.ts": "700954fc5b31512936700d88e5eee4061c2ec0fabddb8aebdc760c29e25128ca",
+        "src/errors/resultCodeErrors/InsufficientAccessError.ts": "f207e8cd137071ecabdf86e6656480790388293a6f3df2104e6ddc401d90b5bc",
+        "src/ber/InvalidAsn1Error.ts": "29716515fc9b432544895647f81bad233676f783330dcf163833aef21ba9ef73",
+        "src/errors/resultCodeErrors/InvalidCredentialsError.ts": "0c9bbd03eb5b5473510056f1164c56b061b5d1fbd3f5324ffb9b0ffff85882f1",
+        "src/errors/resultCodeErrors/InvalidDNSyntaxError.ts": "48116cded2de6481444a725528b846002172ef4642a5b245565327aab9cd5303",
+        "src/errors/resultCodeErrors/InvalidSyntaxError.ts": "af1dcc1f07ca084189c04a2b8d0f34f6217f5fba6f82b776f6dfec1d4ef7848c",
+        "src/errors/resultCodeErrors/IsLeafError.ts": "f36e1af410ce5b43d63722f6f0b274d02b6df61fe3104163ff3d05968baf7ac1",
+        "src/filters/LessThanEqualsFilter.ts": "b8d202173bc7a0ca3d4e12f69f0b97859259d45982a5c083e7a5548c8795b51e",
+        "src/errors/resultCodeErrors/LoopDetectError.ts": "265d266d15d1a827dbd47199247af122105ba485576a7283e7f7f2610acbae8a",
+        "src/messages/Message.ts": "363d941510a61ee3fa792f1258fb94181e287e172fbed1690fdf2abf4f9cf1ec",
+        "src/errors/MessageParserError.ts": "b5b3f4bfa7aa00a5b75d46d651ac16d477a4b999be79b996127f7d56a0b8d1d8",
+        "src/messages/MessageResponse.ts": "8cf0c05d1849129db24fa0e87b768b2a91c2578d14d727d9bd08a48f94e45c07",
+        "src/MessageResponseStatus.ts": "35f6d463c458dff92777eeabb114c5fcc658a59365412934b89953e0defcf6cc",
+        "src/messages/ModifyDNRequest.ts": "382d51a9e2b8d8d72dca20dac20bdf90c1cf0191cfbc3e34c3b244a785b513ca",
+        "src/messages/ModifyDNResponse.ts": "ee166e4902c412bc8838e320055b7b5d439213972dd7782b6684503cbc2ef776",
+        "src/messages/ModifyRequest.ts": "02de8b9d788f2b86548ad0af847464a0d40bc5254ea32489da8c031e7ee50374",
+        "src/messages/ModifyResponse.ts": "596897509cb463bb113e8d26d7b684fc965f31df23d0d73a8ddcbad929b41c3e",
+        "src/errors/resultCodeErrors/MoreResultsToReturnError.ts": "268929a01f9cad9e9ae14e8463fd856263a83ae3e3355dbd4754d5478ed54029",
+        "src/errors/resultCodeErrors/NamingViolationError.ts": "08d11820b188301726c657131f707a4a443407864649defc6f0eee6b2e9ef169",
+        "src/errors/resultCodeErrors/NoObjectClassModsError.ts": "59bd31d261dfb9bb8dfe817b5a92a8dd776bb436de5165720ca4800d6077b87e",
+        "src/errors/resultCodeErrors/NoResultError.ts": "0b8a18a5ab1e4942b3c026a0f6ae55ace0c904da23c5ed511732fc89de4d6bf1",
+        "src/errors/resultCodeErrors/NoSuchAttributeError.ts": "9138e506b4617a45af42c2362d5787bce017c361aa7185b810dad7882aa03fe2",
+        "src/errors/resultCodeErrors/NoSuchObjectError.ts": "d63921165c33dbd534ebbec4c6fe3b12ff0876654c7e6695632ae1563d99922c",
+        "src/errors/resultCodeErrors/NotAllowedOnNonLeafError.ts": "1caf405e68ec98d7af9c1f55e4cd7a97203b8f17e345b7d5a4995c91f71bddef",
+        "src/errors/resultCodeErrors/NotAllowedOnRDNError.ts": "86850fe77edd05c5f0dc1c836e054872b0af61967cc4cee1d276a361596b31e6",
+        "src/filters/NotFilter.ts": "68a5eb76c77f0d66bb0890cb80f2a6bd97d3b164869691f46105c19f03133528",
+        "src/errors/resultCodeErrors/ObjectClassViolationError.ts": "1d4ca868366b0cfb3a9c0bb511312efc5f1108b42fa1478c94b1fa69559934e8",
+        "src/errors/resultCodeErrors/OperationsError.ts": "e6df4f72e614cb5480808d02d10f1b7631a30b68acc7b7734f136e2f699e6f7f",
+        "src/filters/OrFilter.ts": "4d40099ba24d13448578167edf4b9610b5d9e39beff3577746bb5cc0a1220f16",
+        "src/controls/PagedResultsControl.ts": "c1d8f5c1f746fc62cc7148e3b10ef455915269d67bafd73138190c6d58f8483c",
+        "src/controls/PasswordPolicyControl.ts": "47f47cb21c2bbb429f7638cfc442f4802296eea2bbba3bebdf75e293a5cf0386",
+        "src/controls/PersistentSearchControl.ts": "f78bd819d0068f1fcb9dedaeceda4f095a1cca441a2c50c5feac13aab04e5952",
+        "src/PostalAddress.ts": "af941a9391c1816b3d08b6b1b18df6650120bd67bec2441c9ee0592281f49676",
+        "src/filters/PresenceFilter.ts": "edf64cbb3f35276ca1231ab97af2ad180f9071c8fb80cbd29a98a6a6e1ef59c0",
+        "src/errors/resultCodeErrors/ProtocolError.ts": "981808d04b2420beff8f191b08ba3418cc02f3b2524cbafe815a42607671c800",
+        "src/ProtocolOperation.ts": "698c862d6437ed4fcfcf0fb1e7f05457c74ec5fe498810b0431089166b65e733",
+        "src/dn/RDN.ts": "c140744bcb06d544823dd17b2c9f013b90dcf4cfa3bab1c5867e7966639a1bdb",
+        "src/errors/resultCodeErrors/ResultCodeError.ts": "026b59a618fbdb88ffd7ecd7cb4c12f94965cdb800bf353b8c11db63cbd6c84b",
+        "src/errors/resultCodeErrors/ResultsTooLargeError.ts": "d5fe635de77eb4e762bbc2767bca78e2b198c1cbbfaafbf4469ceb875c8dfb94",
+        "src/errors/resultCodeErrors/SaslBindInProgressError.ts": "20298fe983313c8563bbe93c09a0bb6c0c96c0185a287d00b6ad54e4ef1d6d7c",
+        "src/messages/SearchEntry.ts": "03f8a1eb1006f38d5f979ad87e4464ab6b20f48e77f2671ccc555e747048238d",
+        "src/SearchFilter.ts": "df392be5cf163673753da133b0b995339f014b1514d88ffc910f19ee2b842ae8",
+        "src/messages/SearchReference.ts": "dc64729660043b8edd2794c47f11f0c721ab9ff3ae7bcc5aceeefb09ad4aee4a",
+        "src/messages/SearchRequest.ts": "175883a19dab0b4ac5b60c4cf46d8f361a8812becf17932d10eaa87349ea1443",
+        "src/messages/SearchResponse.ts": "3a4e2b2a4e2c7c74219bd0dae6a5d45f76e081501ce68a156ac7b8c02e8e8709",
+        "src/controls/ServerSideSortingRequestControl.ts": "42ddda828ab091ced453b0ad420eac8b7ee307eba64c2382660f359ad55093ab",
+        "src/errors/resultCodeErrors/SizeLimitExceededError.ts": "d0820dbda1c3954727a05d08138aa1edcb20c3b997c2b70970fec5a8f4d846e7",
+        "src/StatusCodeParser.ts": "f0bc2b4ba47f50050bed7faa4e971af9f9a74fcbf2ffd40cddeca28fedb33eb0",
+        "src/errors/resultCodeErrors/StrongAuthRequiredError.ts": "17b7904e65d41638da33e3d017a6e0e0f735825e1dff3d5a89c9521ef4f850f5",
+        "src/filters/SubstringFilter.ts": "37dc5d4dd4788556ec82f1f582473420f4d4e0e9f3ff31d5766a30bd05903268",
+        "src/errors/resultCodeErrors/TimeLimitExceededError.ts": "d0021d6f5e592dcacd0ede100d4975dd3f6c434745d30629ec0d372fcf65dd08",
+        "src/errors/resultCodeErrors/TLSNotSupportedError.ts": "f728d293bdccc11bce1003d86290de0f5aa307e7e86d9eab08c4dff42c0fd26b",
+        "src/errors/resultCodeErrors/TypeOrValueExistsError.ts": "144bbd802379e774fb6a1e99cef28f1dd298c8d5e443e1dacdffbe7fb19a90a4",
+        "src/errors/resultCodeErrors/UnavailableCriticalExtensionError.ts": "d64d45f3f7b1d2c64813d5eb697ffdbdbe6eda6802f6ba5eb9c7597eaa3136ee",
+        "src/errors/resultCodeErrors/UnavailableError.ts": "333c8c6910822da33a514e883d541bc44a8889692487b8112b030bd55c24ee5a",
+        "src/messages/UnbindRequest.ts": "201182b0e2fb315104b6e25e096c24f908190f1621bbbb18d6a3fcccf0718bd8",
+        "src/errors/resultCodeErrors/UndefinedTypeError.ts": "dc1e084983eb76f94d4f06d02b4c3d3c0d029a5598d513a43e986dfb1bf85e6f",
+        "src/errors/resultCodeErrors/UnknownStatusCodeError.ts": "64ac94a8d856f5f7e0cd6b00d782ed4234d5e8fe470ef74c94e056cf87bccc7b",
+        "src/errors/resultCodeErrors/UnwillingToPerformError.ts": "4ee3e3d1adc62e7a4f70ab3a09e8cbd818aa3c5e416765ecdd2b19afc8427f74"
+      },
+      "removedDependencies": [
+        "strict-event-emitter-types"
+      ]
     }
   ]
 }

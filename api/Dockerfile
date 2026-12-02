@@ -1,5 +1,5 @@
 FROM node:22.23.5-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS development
-RUN apk add --no-cache 'zlib>=1.4-r0' \
+RUN apk add --no-cache 'zlib>=1.4-r0' 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx
 
@@ -13,6 +13,8 @@ COPY vendor/npm/ /vendor/npm/
 RUN node /vendor/npm/prepare.mjs
 RUN node /vendor/npm/install.mjs
 COPY api/ .
+COPY ldap/mutual-tls-service.mjs /ldap/mutual-tls-service.mjs
+COPY ldap/api-environment.mjs /ldap/api-environment.mjs
 COPY VERSION release-metadata.json ./
 COPY docs/licenses/pngjs-7.0.0-LICENSE docs/licenses/jpeg-js-0.4.4-LICENSE docs/licenses/jpeg-js-0.4.4-README.md docs/licenses/Apache-2.0-LICENSE ./licenses/
 RUN node /vendor/npm/run.mjs prepare
@@ -27,7 +29,7 @@ RUN rm -rf /vendor /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/c
 CMD ["node", "scripts/migrate-and-initialize.mjs"]
 
 FROM node:22.23.5-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS production
-RUN apk add --no-cache 'zlib>=1.4-r0' \
+RUN apk add --no-cache 'zlib>=1.4-r0' 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx
 
@@ -52,7 +54,9 @@ COPY --from=build /app/src/lib/server/generated ./src/lib/server/generated
 COPY --from=build /app/VERSION ./VERSION
 COPY --from=build /app/release-metadata.json ./release-metadata.json
 COPY --from=build /app/licenses ./licenses
+COPY ldap/api-environment.mjs /ldap/api-environment.mjs
+COPY api/scripts/start-production.mjs ./scripts/start-production.mjs
 COPY docs/licenses/pngjs-7.0.0-LICENSE ./licenses/
 COPY docs/licenses/jpeg-js-0.4.4-LICENSE docs/licenses/jpeg-js-0.4.4-README.md docs/licenses/Apache-2.0-LICENSE ./licenses/
 EXPOSE 3000
-CMD ["node", "build"]
+CMD ["node", "scripts/start-production.mjs"]

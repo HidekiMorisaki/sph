@@ -27,5 +27,6 @@
 	"Enter a URL.": "urlRequired",
 	"One or more fields are invalid.": "validation",
 	"An employee already uses this value.": "conflict",
-	"Invalid request.": "invalidRequest"
+	"Invalid request.": "invalidRequest",
+	"Select a supported theme.": "invalidField"
 }

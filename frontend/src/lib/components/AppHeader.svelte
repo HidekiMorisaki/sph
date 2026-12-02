@@ -41,8 +41,8 @@
 		</button>
 		<nav class="crumb" aria-label={navigationText.breadcrumb}>
 			{#each breadcrumbs as breadcrumb, index}
-				{#if breadcrumb.href}<a href={breadcrumb.href}>{breadcrumb.label}</a>{:else}<span>{breadcrumb.label}</span>{/if}
-				{#if index < breadcrumbs.length - 1}<b aria-hidden="true">›</b>{/if}
+				{#if breadcrumb.href && index < breadcrumbs.length - 1}<a class="crumb-ancestor" href={breadcrumb.href}>{breadcrumb.label}</a>{:else}<span class:crumb-ancestor={index < breadcrumbs.length - 1} aria-current={index === breadcrumbs.length - 1 ? 'page' : undefined}>{breadcrumb.label}</span>{/if}
+				{#if index < breadcrumbs.length - 1}<b class="crumb-ancestor" aria-hidden="true">›</b>{/if}
 			{/each}
 		</nav>
 	</div>
@@ -83,5 +83,5 @@
 	.app-header.collapsed .menu svg{transform:rotate(180deg)}
 	:global(html[data-asset-sidebar-collapsed='true']) .app-header{left:64px}
 	:global(html[data-asset-sidebar-collapsed='true']) .menu svg{transform:rotate(180deg)}
-	@media (max-width:760px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.app-header,.app-header.collapsed,:global(html[data-asset-sidebar-collapsed='true']) .app-header{left:0;padding:0 var(--sph-space-16px)}.crumb{font-size:var(--font-size-support)}}
+	@media (max-width:760px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.app-header,.app-header.collapsed,:global(html[data-asset-sidebar-collapsed='true']) .app-header{left:0;padding:0 var(--sph-space-16px)}.head-left{gap:var(--sph-space-8px)}.crumb{font-size:var(--font-size-support)}.crumb-ancestor{display:none}}
 </style>

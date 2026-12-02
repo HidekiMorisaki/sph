@@ -5,7 +5,7 @@ export function timelineDays(date:string,view:'day'|'week',firstDay:number,zone:
  let start=DateTime.fromISO(date,{zone}).startOf('day');
  if(view==='week')start=start.minus({days:(start.weekday%7-firstDay+7)%7});
  return Array.from({length:view==='week'?7:1},(_,index)=>{
-  const day=start.plus({days:index}),end=day.plus({days:1});
+  const day=start.plus({days:index}).startOf('day'),end=day.plus({days:1}).startOf('day');
   // Use actual instants: DST days can contain 23 or 25 hours.
   const hours=end.diff(day,'hours').hours;
   return {date:day.toISODate()!,start:day.toMillis(),end:end.toMillis(),hours,

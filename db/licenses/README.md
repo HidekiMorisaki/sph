@@ -10,24 +10,17 @@ retained in `gosu-1.19.txt`. The build checks module integrity and verifies the
 version and privilege change to nobody. The original database entry point is
 preserved.
 
-libxml2 retains ABI 2.13.9 and Alpine's legacy/zlib/lzma options. The build keeps
-Alpine's CVE-2026-6732 parser fix and applies official commit
-`d1686f91dbda141a752200419d35639fd6b38340` for CVE-2026-86140. Both patched C
-source hashes are checked before compilation. Only the rebuilt shared library
-is copied into the database image. Source URLs/archive and patch digests are in
-`security-rebuild-sources.json`; original MIT text and dict.c/list.c exceptions
-are in `libxml2-2.13.9.txt`. The committed patches mark the source modification;
-no source grant or copyright has been replaced with an SPDX label.
+The image installs Alpine 3.24's libxml2 2.13.9-r5 or a later signed package.
+The Alpine security database records the CVE-2026-6732 and CVE-2026-86140 fixes
+at revisions r2 and r4. Original MIT text and dict.c/list.c copyright notices
+are retained in `libxml2-2.13.9.txt`.
 
-The original libxml2 package version remains visible to package scanners.
-Docker Scout 1.27.0 also retains an old-base gosu/Go record at the same file path
-alongside the replacement binary. Runtime verification must compare the actual
-binary hashes and Go version with the specific image digest. Do not suppress
-unrelated findings. The XML boundary harness must pass the patched source and
-fail against the original source; PostgreSQL XML/xpath and a complete private
-backup restore must pass before normal-local container recreation.
+Package scanners can use the installed libxml2 package revision. Runtime
+verification compares the actual gosu binary and Go version with the image
+digest. Exercise PostgreSQL XML validation and XPath and verify a complete
+private checkpoint restore before normal-local container recreation.
 
 The additional runtime originals and exact source hashes are recorded in
 `runtime-manifest.json`. zlib is 1.4, krb5-libs 1.22.3 and libxslt 1.1.43-r4.
-The full common review and redistribution boundary are in
-`../../licenses/runtime/README.md`. No unavailable OpenSSL update is claimed.
+The Alpine OpenSSL libraries start at 3.5.9-r1. The full common review and
+redistribution boundary are in `../../licenses/runtime/README.md`.

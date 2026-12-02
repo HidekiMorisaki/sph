@@ -7,9 +7,16 @@ SPH_TEMP_ARCHIVE=""
 SPH_VERIFY_DATABASE=""
 SPH_INCOMPLETE_BACKUP=""
 SPH_CREATED_BACKUP=""
+SPH_MAINTENANCE_LOCK=""
+SPH_RECOVERY_COMPOSE_OVERRIDE=""
+
+# shellcheck source=ldap-checkpoint.sh
+source "$SPH_REPOSITORY_ROOT/scripts/ldap-checkpoint.sh"
 
 sph_compose() {
-	docker compose -f "$SPH_REPOSITORY_ROOT/docker-compose.local.yml" "$@"
+	local files=(-f "$SPH_REPOSITORY_ROOT/docker-compose.local.yml")
+	if [[ -n "$SPH_RECOVERY_COMPOSE_OVERRIDE" ]]; then files+=(-f "$SPH_RECOVERY_COMPOSE_OVERRIDE"); fi
+	docker compose "${files[@]}" "$@"
 }
 
 sph_cleanup() {
@@ -24,10 +31,21 @@ sph_cleanup() {
 		rm -f -- "$SPH_INCOMPLETE_BACKUP/database.dump" "$SPH_INCOMPLETE_BACKUP/manifest.json"
 		rmdir -- "$SPH_INCOMPLETE_BACKUP" 2>/dev/null || true
 	fi
+	if [[ -n "$SPH_MAINTENANCE_LOCK" ]]; then rmdir -- "$SPH_MAINTENANCE_LOCK"; fi
 	return "$exit_code"
 }
 
 trap sph_cleanup EXIT
+
+enter_sph_maintenance() {
+	local lock="$SPH_REPOSITORY_ROOT/.runtime/maintenance.lock"
+	mkdir -p -- "$SPH_REPOSITORY_ROOT/.runtime"
+	if ! mkdir -- "$lock"; then
+		echo 'Another SPH maintenance operation is active. Check .runtime/maintenance.lock.' >&2
+		return 1
+	fi
+	SPH_MAINTENANCE_LOCK="$lock"
+}
 
 assert_maintenance_prerequisites() {
 	command -v git >/dev/null 2>&1 || { echo 'git is required.' >&2; return 1; }
@@ -96,6 +114,12 @@ database_scalar() {
 	sph_compose exec -T db psql --no-psqlrc --tuples-only --no-align --set ON_ERROR_STOP=1 --username "$user" --dbname "$database" --command "$sql" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
 }
 
+assert_legacy_database() {
+	local ldap_schema
+	ldap_schema="$(database_scalar "$SPH_DATABASE_NAME" "$SPH_DATABASE_USER" "SELECT to_regclass('public.ldap_settings') IS NOT NULL;")"
+	[[ "$ldap_schema" == f ]] || { echo 'The database contains LDAP state. PostgreSQL and the LDAP credential store require an LDAP checkpoint.' >&2; return 1; }
+}
+
 resolve_backup_root() {
 	local requested=${1:-"$(dirname "$SPH_REPOSITORY_ROOT")/sph-backups"}
 	mkdir -p -- "$requested"
@@ -119,11 +143,19 @@ json_escape() {
 
 new_sph_full_backup() {
 	local requested_root=${1:-}
+	local ldap_status=0
+	has_sph_ldap_installation || ldap_status=$?
+	if (( ldap_status == 0 )); then
+		SPH_CREATED_BACKUP="$(new_sph_ldap_checkpoint "$requested_root")"
+		return
+	fi
+	if (( ldap_status != 1 )); then return 1; fi
 	local version commit timestamp backup_id backup_directory archive_path manifest_path
 	local container_id source_tables target_tables source_migrations target_migrations server_version archive_hash credential_key_fingerprint
 
 	assert_database_ready
 	get_database_identity
+	assert_legacy_database
 	resolve_backup_root "$requested_root"
 	version="$(tr -d '\r\n' < "$SPH_REPOSITORY_ROOT/VERSION")"
 	commit="$(git -C "$SPH_REPOSITORY_ROOT" rev-parse HEAD)"
@@ -188,10 +220,11 @@ wait_migration_succeeded() {
 assert_running_version() {
 	local timeout_seconds=${1:-180}
 	local expected_version response
+	wait_compose_service_healthy gateway
 	local deadline=$((SECONDS + timeout_seconds))
-	expected_version="$(tr -d '\r\n' < "$SPH_REPOSITORY_ROOT/VERSION")"
+	expected_version=${2:-"$(tr -d '\r\n' < "$SPH_REPOSITORY_ROOT/VERSION")"}
 	while (( SECONDS < deadline )); do
-		response="$(sph_compose exec -T gateway wget -qO- http://127.0.0.1/v1/health 2>/dev/null || true)"
+		response="$(sph_compose exec -T api wget -qO- http://127.0.0.1:3000/v1/health 2>/dev/null || true)"
 		if [[ "$response" == *'"status":"success"'* && "$response" == *'"healthy":true'* && "$response" == *"\"version\":\"$expected_version\""* ]]; then
 			return 0
 		fi

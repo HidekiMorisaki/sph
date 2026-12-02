@@ -75,16 +75,29 @@ export async function deleteEmployeeRecord(tx:Prisma.TransactionClient,id:number
  await recordEmployeeChange(tx,id,actorId,'delete',before,null);await writeAuditLog(tx,actorId,'delete','employee',id);
 }
 let running:Promise<void>|undefined;
-export function processDueEmployeeDeletions(){
+export function processDueEmployeeDeletions(continueBatch = () => true){
  if(running)return running;
  running=(async()=>{
   const due=await getPrisma().employee.findMany({where:{deletedAt:null,deletionScheduledOn:{lte:businessDate()}},select:{id:true},orderBy:{id:'asc'},take:100});
-  for(const {id} of due)try{await getPrisma().$transaction(async tx=>{
-   await lockSystemAdministrators(tx);await tx.$queryRaw`SELECT id FROM employees WHERE id=${id} FOR UPDATE`;
-   const employee=await tx.employee.findFirst({where:{id,deletedAt:null,deletionScheduledOn:{lte:businessDate()}},select:{deletionRequestedById:true}});
-   if(employee?.deletionRequestedById)await deleteEmployeeRecord(tx,id,employee.deletionRequestedById);
-  },{timeout:30000});}catch{console.warn('A scheduled employee deletion could not be completed; it will be retried.');}
+  for(const {id} of due){
+   if(!continueBatch())break;
+   try{await getPrisma().$transaction(async tx=>{
+    await lockSystemAdministrators(tx);await tx.$queryRaw`SELECT id FROM employees WHERE id=${id} FOR UPDATE`;
+    const employee=await tx.employee.findFirst({where:{id,deletedAt:null,deletionScheduledOn:{lte:businessDate()}},select:{deletionRequestedById:true}});
+    if(employee?.deletionRequestedById)await deleteEmployeeRecord(tx,id,employee.deletionRequestedById);
+   },{timeout:30000});}catch{console.warn('A scheduled employee deletion could not be completed; it will be retried.');}
+  }
  })().finally(()=>{running=undefined;});return running;
 }
 let started=false;
-export function startEmployeeDeletions(){if(started)return;started=true;const run=()=>void processDueEmployeeDeletions().catch(()=>console.warn('Scheduled employee deletion check failed; it will be retried.'));run();setInterval(run,10000).unref();}
+export function startEmployeeDeletions(){
+ if(started)return;
+ started=true;
+ let stopping=false;
+ const run=()=>void processDueEmployeeDeletions(()=>!stopping).catch(()=>console.warn('Scheduled employee deletion check failed; it will be retried.'));
+ const timer=setInterval(run,10000).unref();
+ const stop=()=>{stopping=true;clearInterval(timer);};
+ process.once('SIGTERM',stop);
+ process.once('SIGINT',stop);
+ run();
+}

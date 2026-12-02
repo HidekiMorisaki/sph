@@ -15,6 +15,13 @@ The officially supported esbuild CSS minifier is selected after Kit configuratio
 for both SSR and client environments; CSS remains minified. See
 [`licenses/build-native`](../../licenses/build-native/) for native-tool originals.
 The obsolete CommonJS plugin from adapter-node 5 is no longer installed.
+
+The API LDAP client uses ldapts 9.2.0 with its original MIT grant. Its
+strict-event-emitter-types 2.0.0 dependency declares ISC but supplies no grant
+text in the npm archive or corresponding upstream commit. Before installation,
+the MessageParser declarations use Node's standard generic EventEmitter with
+the same message/error payload signatures. Original executable JavaScript is
+hash-checked without changes. The excluded dependency is absent from the lock.
 Svelte source imports and its bundled CommonJS compiler use SPH's ESTree-role
 and UTF-16 location helpers. The checker bundle's reference helper is replaced too. `is-reference` and
 `locate-character` are not installed. The unused helper in the compiler bundle

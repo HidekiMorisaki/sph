@@ -17,7 +17,7 @@
 	import { breadcrumbsForPath } from '#lib/components/sidebarNavigation.js';
 	import { applyLocalization, initializeLocalization, LOCALIZATION_CONTEXT, localization } from '#lib/localization.js';
 	import '../app.css';
-	import { initializeAppearance } from '#lib/themes/appearance.js';
+	import { initializeAppearance, setThemeId, DEFAULT_THEME_ID } from '#lib/themes/appearance.js';
 
 	let { children, data } = $props();
 	onMount(initializeAppearance);
@@ -30,6 +30,7 @@
 	function setSidebarUser(current: SessionUser | null) {
 		const employeeId = current?.id ?? null;
 		if (employeeId !== sidebarOwner) {
+			setThemeId(current?.themeId ?? DEFAULT_THEME_ID);
 			sidebarGroups = employeeId === null ? {} : readSidebarGroups(employeeId);
 			sidebarOwner = employeeId;
 		}
@@ -54,7 +55,7 @@
 	let overdueNotice = $state('');
 	let noticeCheckRunning = false;
 	let navigationDestination: URL | null = null;
-	let showShell = $derived(page.url.pathname !== '/account-setup' && (page.url.pathname !== '/' || user !== null));
+	let showShell = $derived(page.url.pathname !== '/account-setup' && page.url.pathname !== '/');
 	setContext('asset-shell-title', (value: string) => { title = value; });
 	async function toggleSidebar() {
   if(matchMedia(COMPACT_NAVIGATION_QUERY).matches){mobileMenuOpen=true;await tick();mobileMenu?.showModal();return;}
@@ -154,6 +155,7 @@
 </svelte:head>
 
 <div class:shell={showShell} class:collapsed>
+	{#if showShell}<a class="skip-link" href="#sph-main" onclick={(event) => { event.preventDefault(); document.getElementById('sph-main')?.focus(); }}>{$localization.displayLanguage === 'ja' ? '本文へ移動' : 'Skip to main content'}</a>{/if}
 	{#if showShell}<div class="desktop-navigation"><AppSidebar {collapsed} {user} groupExpansion={sidebarGroups} onToggleGroup={toggleSidebarGroup} currentPath={page.url.pathname} /></div>
  {#if mobileMenuOpen}<dialog bind:this={mobileMenu} class="mobile-navigation" aria-label={localeMessages[$localization.displayLanguage].navigation.primaryNavigation} onclick={event=>{if(event.target===mobileMenu)void closeMobileMenu();else mobileMenuClick(event);}} onkeydown={event=>{if(event.key==='Escape'){event.preventDefault();void closeMobileMenu();}}} oncancel={event=>{event.preventDefault();void closeMobileMenu();}}>
  <IconActionButton type="button" class="mobile-menu-close" aria-label={localeMessages[$localization.displayLanguage].common.close} onclick={()=>void closeMobileMenu()} data-button-scope="button-90990bb395">×</IconActionButton>
@@ -161,7 +163,7 @@
  </dialog>{/if}{/if}
 	<div class:workspace={showShell}>
 		{#if showShell}<AppHeader {user} {collapsed} onLogout={logout} onToggleSidebar={toggleSidebar} breadcrumbs={breadcrumbsForPath(page.url.pathname, title, $localization.displayLanguage)} />{/if}
-		<div class:app-main={showShell}>{#if logoutError}<StatusNotice message={localeMessages[$localization.displayLanguage].navigation.logoutFailed} tone="error" onDismiss={() => logoutError = false} />{/if}{#if overdueNotice}<StatusNotice message={overdueNotice} tone="warning" onDismiss={() => overdueNotice = ''} />{/if}{@render children()}</div>
+		{#if showShell}<main id="sph-main" tabindex="-1" class="app-main">{#if logoutError}<StatusNotice message={localeMessages[$localization.displayLanguage].navigation.logoutFailed} tone="error" onDismiss={() => logoutError = false} />{/if}{#if overdueNotice}<StatusNotice message={overdueNotice} tone="warning" onDismiss={() => overdueNotice = ''} />{/if}{@render children()}</main>{:else}{@render children()}{/if}
 	</div>
 </div>
 
@@ -169,6 +171,8 @@
 	:global(body:has(.mobile-navigation[open])){overflow:hidden}
 	.shell{min-height:100vh;background:var(--bg);color:var(--text)}
 	.workspace{width:calc(100% - 252px);min-height:100vh;margin-left:252px;transition:margin-left .22s}
+	.skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(calc(-100% - 8px));padding:8px 12px;background:var(--surface);color:var(--text);border:2px solid var(--action-primary);border-radius:var(--radius)}
+	.skip-link:focus{transform:none}
 	.app-main{min-width:0;padding:var(--sph-space-88px) var(--sph-space-28px) var(--sph-space-36px)}
 	.collapsed .workspace{width:calc(100% - 64px);margin-left:64px}
 	.mobile-navigation{position:fixed;inset:0 auto 0 0;width:min(300px,90vw);height:100dvh;max-height:100dvh;max-width:90vw;margin:0;padding:0;border:0;background:var(--surface);color:var(--text);overflow:visible}.mobile-navigation::backdrop{background:var(--sph-color-shadow-50)}.mobile-navigation :global(.app-sidebar){position:absolute;width:100%;height:100%;min-height:0}:global(.mobile-menu-close[data-button-scope="button-90990bb395"]){position:absolute;z-index:101;right:8px;top:8px;min-width:44px;min-height:44px;padding:0;background:transparent!important;color:var(--sph-color-on-emphasis);font-size:var(--sph-type-26px)}.mobile-navigation :global(.brand){padding-right:var(--sph-space-54px)}

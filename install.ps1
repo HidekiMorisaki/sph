@@ -144,7 +144,7 @@ function Protect-File([string]$Path) {
 	}
 }
 function Invoke-InstallerMaintenance([string]$Operation) {
-	Invoke-DockerCaptured -CommandArguments @('run', '--rm', '--add-host', 'host.docker.internal:host-gateway', '--mount', "type=bind,source=$PSScriptRoot,target=/workspace", '--workdir', '/workspace', 'node:22-alpine', 'node', 'scripts/install-maintenance.mjs', $Operation)
+	Invoke-DockerCaptured -CommandArguments @('run', '--rm', '--add-host', 'host.docker.internal:host-gateway', '--mount', "type=bind,source=$PSScriptRoot,target=/workspace", '--workdir', '/workspace', $setupImage, 'node', 'scripts/install-maintenance.mjs', $Operation)
 }
 $savedEnvironment = @{}
 $compose = @('compose', '-f', 'docker-compose.local.yml', '--env-file', '.env', '-p', 'sph')
@@ -198,16 +198,19 @@ try {
 	$resources = Test-InstallerCheck 'check.resources' 'error.docker' {
 		$volumes = (Invoke-DockerCaptured @('volume', 'ls', '--format', '{{.Name}}')) -split "`n"
 		$containers = (Invoke-DockerCaptured @('ps', '-a', '--format', '{{.Names}}')) -split "`n"
-		if (@($volumes | Where-Object { $_ -in @('sph-db-data', 'sph-gateway-data', 'sph-gateway-config') }).Count -gt 0 -or @($containers | Where-Object { $_ -in @('sph-db', 'sph-api', 'sph-frontend', 'sph-gateway', 'sph-migration') }).Count -gt 0) { Stop-Installation 'error.existingResources' }
+		if (@($volumes | Where-Object { $_ -in @('sph-db-data', 'sph-gateway-data', 'sph-gateway-config', 'sph-ldap-authority', 'sph-ldap-engine-configuration', 'sph-ldap-api-configuration', 'sph-ldap-data') }).Count -gt 0 -or @($containers | Where-Object { $_ -in @('sph-db', 'sph-api', 'sph-frontend', 'sph-gateway', 'sph-migration', 'sph-ldap', 'sph-ldap-initialization') }).Count -gt 0) { Stop-Installation 'error.existingResources' }
 	} ($connected -and $fresh)
 	if ($preflightFailures -gt 0) { Stop-Installation 'error.preflight' }
+	$failureKey = 'error.releaseFiles'
+	$setupImage = (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'scripts/setup-image.txt')).Trim()
+	if ($setupImage -cnotmatch '^docker\.io/library/node:22\.[0-9]+\.[0-9]+-alpine3\.[0-9]+@sha256:[0-9a-f]{64}$') { Stop-Installation 'error.releaseFiles' }
 	$failureKey = 'error.pull'
-	Invoke-DockerProgress @('pull', 'node:22-alpine') -TimeoutSeconds 300
+	Invoke-DockerProgress @('pull', $setupImage) -TimeoutSeconds 300
 	$failureKey = 'error.workspace'
 	$probeContainer = 'sph-preflight-' + [Guid]::NewGuid().ToString('N')
 	$probeLeaf = [IO.Path]::GetFileName($probeDirectory)
 	$token = [IO.File]::ReadAllText((Join-Path $probeDirectory 'token'))
-	$capacity = (Invoke-DockerCaptured @('run', '--rm', '--name', $probeContainer, '--network', 'none', '--mount', "type=bind,source=$PSScriptRoot,target=/workspace", '--workdir', '/workspace', 'node:22-alpine', 'node', 'scripts/install-preflight.mjs', $probeLeaf, $token)) | ConvertFrom-Json
+	$capacity = (Invoke-DockerCaptured @('run', '--rm', '--name', $probeContainer, '--network', 'none', '--mount', "type=bind,source=$PSScriptRoot,target=/workspace", '--workdir', '/workspace', $setupImage, 'node', 'scripts/install-preflight.mjs', $probeLeaf, $token)) | ConvertFrom-Json
 	Write-InstallerLine (Get-InstallerMessage 'preflight.pass' @((Get-InstallerMessage 'check.workspace'))) Green
 	Advance-Step
 	$disk = $null
@@ -244,7 +247,7 @@ try {
 	$previousPreference = $ErrorActionPreference
 	try {
 		$ErrorActionPreference = 'Continue'
-		& docker run --rm -it --network none -e NO_COLOR -e TERM -e "COLORFGBG=$(if ($lightBackground) { '0;15' } else { '15;0' })" -e "SPH_INSTALL_HOST_IPV4=$hostIpv4" -e "SPH_INSTALL_HOSTNAME=$hostName" --mount "type=bind,source=$PSScriptRoot,target=/workspace" --workdir /workspace node:22-alpine node scripts/install-config.mjs $locale 2>$null
+		& docker run --rm -it --network none -e NO_COLOR -e TERM -e "COLORFGBG=$(if ($lightBackground) { '0;15' } else { '15;0' })" -e "SPH_INSTALL_HOST_IPV4=$hostIpv4" -e "SPH_INSTALL_HOSTNAME=$hostName" --mount "type=bind,source=$PSScriptRoot,target=/workspace" --workdir /workspace $setupImage node scripts/install-config.mjs $locale 2>$null
 	} finally { $ErrorActionPreference = $previousPreference }
 	if ($LASTEXITCODE -ne 0) { Stop-Installation 'error.setup' }
 	Advance-Step
@@ -259,14 +262,14 @@ try {
 	Write-InstallerLine (Get-InstallerMessage 'preflight.pass' @((Get-InstallerMessage 'check.settings'))) Green
 	Advance-Step
 	$failureKey = 'error.ports'
-	$portBindings = @('127.0.0.1:5432:5432')
+	$portBindings = @('127.0.0.1:5432:5432', '127.0.0.1:389:1389', '127.0.0.1:636:1636')
 	if ($config.mode -eq 'local') { $portBindings += "127.0.0.1:$($config.port):80"; $portBindings += '127.0.0.1::443' }
 	elseif ($config.mode -eq 'internal-http') { $portBindings += "$(([uri]$config.origin).Host):$($config.port):80"; $portBindings += '127.0.0.1::443' }
 	else { $portBindings += '80:80'; $portBindings += '443:443' }
 	$failureValues = @(($portBindings -join ', '))
 	$probeArguments = @('run', '--detach', '--rm', '--name', $probeContainer)
 	foreach ($binding in $portBindings) { $probeArguments += @('--publish', $binding) }
-	Invoke-DockerCaptured ($probeArguments + @('node:22-alpine', 'node', '-e', 'setTimeout(()=>{},60000)')) | Out-Null
+	Invoke-DockerCaptured ($probeArguments + @($setupImage, 'node', '-e', 'setTimeout(()=>{},60000)')) | Out-Null
 	Invoke-DockerCaptured @('rm', '-f', $probeContainer) | Out-Null
 	Write-InstallerLine (Get-InstallerMessage 'preflight.pass' @((Get-InstallerMessage 'check.ports'))) Green
 	Advance-Step
@@ -317,7 +320,7 @@ try {
 	Invoke-InstallerMaintenance 'check' | Out-Null
 	Advance-Step
 	Complete-Step
-	Start-Step 'stage.cleanup' 7
+	Start-Step 'stage.cleanup' 8
 	$failureKey = 'error.cleanup'
 	Invoke-InstallerMaintenance 'prepare-cleanup' | Out-Null
 	Advance-Step
@@ -335,10 +338,22 @@ try {
 	Protect-File (Join-Path $PSScriptRoot '.env')
 	Advance-Step
 	$failureKey = 'error.removeMigration'
+	$migrationImage = (Invoke-DockerCaptured @('inspect', '--format', '{{.Image}}', 'sph-migration')).Trim()
+	if ($migrationImage -cnotmatch '^sha256:[0-9a-f]{64}$') { Stop-Installation 'error.migration' }
 	Invoke-DockerCaptured -CommandArguments ($compose + @('rm', '-f', 'migration')) | Out-Null
 	Advance-Step
 	$failureKey = 'error.refreshDb'
 	Invoke-DockerProgress -CommandArguments ($compose + @('up', '-d', '--no-build', '--no-deps', '--force-recreate', '--wait', '--wait-timeout', '300', 'db'))
+	$failureKey = 'error.migration'
+	Invoke-DockerProgress -CommandArguments ($compose + @('up', '-d', '--no-build', '--no-deps', 'migration'))
+	if ((Invoke-DockerCaptured @('wait', 'sph-migration')).Trim() -ne '0' -or
+		(Invoke-DockerCaptured @('inspect', '--format', '{{.Image}}', 'sph-migration')).Trim() -cne $migrationImage) {
+		Stop-Installation 'error.migration'
+	}
+	$failureKey = 'error.inspectCredentials'
+	$migrationEnvironment = (Invoke-DockerCaptured @('inspect', '--format', '{{json .Config.Env}}', 'sph-migration')) | ConvertFrom-Json
+	if (@($migrationEnvironment | Where-Object { $_ -match '^INITIAL_ADMIN_' }).Count -gt 0) { Stop-Installation 'error.initialCredentials' }
+	$migrationEnvironment = $null
 	$failureKey = 'error.refreshApi'
 	Invoke-DockerProgress -CommandArguments ($compose + @('up', '-d', '--no-build', '--no-deps', '--force-recreate', '--wait', '--wait-timeout', '300', 'api'))
 	Complete-Step

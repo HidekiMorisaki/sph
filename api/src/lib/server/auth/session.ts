@@ -1,7 +1,7 @@
-import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
-import { promisify } from 'node:util';
 import { dev } from '$app/env';
+import { themeIdOrDefault } from './appearance';
 
 import { getPrisma } from '#lib/server/prisma.js';
 import type { Prisma } from '#lib/server/generated/prisma/client.js';
@@ -11,8 +11,6 @@ import { throwApiError } from '#lib/server/api/response.js';
 import type { AuthenticatedSession, AuthenticatedUser } from './types';
 import { DEFAULT_DISPLAY_CURRENCY, DEFAULT_DISPLAY_LANGUAGE, DEFAULT_TIME_ZONE, isDisplayCurrency, isDisplayLanguage, isTimeZone } from './localization';
 import { branchGlobalOperations, hasPermissionOperation, ownBranchOperations, permissionOperations } from './permissions';
-
-const scrypt = promisify(scryptCallback);
 
 export const SESSION_COOKIE_NAME = 'equipment_session';
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -37,22 +35,7 @@ function hashToken(token: string): string {
 	return createHash('sha256').update(token).digest('base64url');
 }
 
-export async function hashPassword(password: string): Promise<string> {
-	const salt = randomBytes(16).toString('base64url');
-	const derivedKey = (await scrypt(password, salt, 64)) as Buffer;
-	return `scrypt$${salt}$${derivedKey.toString('base64url')}`;
-}
-
-export async function verifyPassword(password: string, passwordHash: string): Promise<boolean> {
-	const [algorithm, salt, encodedKey] = passwordHash.split('$');
-	if (algorithm !== 'scrypt' || !salt || !encodedKey) {
-		return false;
-	}
-
-	const expectedKey = Buffer.from(encodedKey, 'base64url');
-	const actualKey = (await scrypt(password, salt, expectedKey.length)) as Buffer;
-	return actualKey.length === expectedKey.length && timingSafeEqual(actualKey, expectedKey);
-}
+export { hashPassword, verifyPassword } from './password-hash.js';
 
 export async function createSession(employeeId: number, database: Pick<Prisma.TransactionClient, 'session'> = getPrisma()): Promise<{ token: string; expiresAt: Date }> {
 	const token = randomBytes(32).toString('base64url');
@@ -82,7 +65,7 @@ export async function validateSessionToken(token: string | undefined): Promise<S
 			employee: {
 				select: {
 					id: true, username: true, email: true, firstName: true, middleName: true, lastName: true, branchId: true,
-					settings: { select: { timeZone: true, displayLanguage: true, displayCurrency: true, deletedAt: true } },
+					settings: { select: { timeZone: true, displayLanguage: true, displayCurrency: true, themeId: true, deletedAt: true } },
 					roleGrants: {
 						where: { deletedAt: null, scopeType: { in: ['global', 'own_branch'] }, role: { deletedAt: null } },
 						select: {
@@ -146,6 +129,7 @@ export async function validateSessionToken(token: string | undefined): Promise<S
 			ownBranchPermissionOperations,
 			timeZone: isTimeZone(settings?.timeZone) ? settings.timeZone : DEFAULT_TIME_ZONE,
 			displayLanguage,
+			themeId: themeIdOrDefault(settings?.themeId),
 			displayCurrency: isDisplayCurrency(settings?.displayCurrency) ? settings.displayCurrency : DEFAULT_DISPLAY_CURRENCY
 		}
 	};

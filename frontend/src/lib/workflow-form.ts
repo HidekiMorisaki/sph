@@ -1,3 +1,4 @@
+import { randomIdentifier } from './random-identifier.js';
 /** Workflow form contract. Keep both product copies identical (verified by regression). */
 export const fieldTypes = ['text','textarea','integer','decimal','money','percent','date','dateRange','time','timeRange','datetime','datetimeRange','select','radio','multiSelect','checkbox','boolean','email','phone','url','employee','branch','department','applicant','attachment','image','calculated','heading','description','divider','group','repeat','table','page'] as const;
 export type FieldType=typeof fieldTypes[number];
@@ -53,7 +54,7 @@ export function canPlaceField(fields:Field[],id:string,grid:FieldGrid){return va
 export function materializeFieldGrid(fields:Field[]){for(const item of fieldGrid(fields)){item.field.grid=item.grid;if(item.field.children)materializeFieldGrid(item.field.children);}}
 export function cloneField(field:Field):Field {
  const copy:Field=JSON.parse(JSON.stringify(field)),mapping=new Map<string,string>();
- for(const f of fieldsOf([copy])){const old=f.id;f.id='f_'+crypto.randomUUID().replaceAll('-','');mapping.set(old,f.id);}
+ for(const f of fieldsOf([copy])){const old=f.id;f.id='f_'+randomIdentifier();mapping.set(old,f.id);}
  for(const f of fieldsOf([copy])){
   for(const c of [f.visibleWhen,f.requiredWhen])for(const r of c?.rules??[])r.field=mapping.get(r.field)??r.field;
   if(f.calculation)f.calculation.refs=f.calculation.refs.map(r=>mapping.get(r)??r);

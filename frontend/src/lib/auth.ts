@@ -50,6 +50,7 @@ export type SessionRole = { id: number; name: string };
 
 export type SessionUser = {
 	id: number;
+	themeId: import('#lib/themes/appearance.js').ThemeId;
 	branchId?: number;
 	username: string;
 	email: string | null;

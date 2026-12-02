@@ -49,6 +49,8 @@ export function granularPermissionLabel(code: string, language: 'ja' | 'en'): st
   'projects.diagrams.render':['プロジェクト本文の図の描画','Render diagrams in project text']
  };
  if(markdown[code])return markdown[code][language==='ja'?0:1];
+ if(code==='system.ldap.read')return language==='ja'?'LDAP設定とディレクトリーの参照':'Read LDAP configuration and directory';
+ if(code==='system.ldap.manage')return language==='ja'?'LDAPグループとサービスアカウントの管理':'Manage LDAP groups and service accounts';
  if(code==='projects.preferences.update')return language==='ja'?'チケット一覧の個人表示設定を変更':'Edit personal ticket columns';
  if(code==='projects.members.manage')return language==='ja'?'プロジェクト参加者の管理':'Manage project members';
  if(code==='projects.admin')return language==='ja'?'全プロジェクトの管理':'Administer all projects';

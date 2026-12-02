@@ -2,6 +2,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:RepositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$script:SphRecoveryComposeOverride = $null
+
+. (Join-Path $PSScriptRoot 'ldap-checkpoint.ps1')
 
 function Invoke-ExternalCommand {
 	param(
@@ -10,8 +13,14 @@ function Invoke-ExternalCommand {
 		[switch]$Capture
 	)
 	if ($Capture) {
-		$output = & $FilePath @Arguments 2>&1
-		$exitCode = $LASTEXITCODE
+		# Windows PowerShell treats redirected native stderr as an error record
+		# even when Docker writes progress there and returns success.
+		$previousErrorAction = $ErrorActionPreference
+		try {
+			$ErrorActionPreference = 'Continue'
+			$output = & $FilePath @Arguments 2>$null
+			$exitCode = $LASTEXITCODE
+		} finally { $ErrorActionPreference = $previousErrorAction }
 		if ($exitCode -ne 0) { throw "$FilePath failed with exit code $exitCode." }
 		return ($output -join "`n").Trim()
 	}
@@ -21,7 +30,18 @@ function Invoke-ExternalCommand {
 
 function Invoke-Compose {
 	param([string[]]$Arguments = @(), [switch]$Capture)
-	return Invoke-ExternalCommand -FilePath 'docker' -Arguments (@('compose', '-f', (Join-Path $script:RepositoryRoot 'docker-compose.local.yml')) + $Arguments) -Capture:$Capture
+	$files = @('compose', '-f', (Join-Path $script:RepositoryRoot 'docker-compose.local.yml'))
+	if ($script:SphRecoveryComposeOverride) { $files += @('-f', $script:SphRecoveryComposeOverride) }
+	return Invoke-ExternalCommand -FilePath 'docker' -Arguments ($files + $Arguments) -Capture:$Capture
+}
+
+function Enter-SphMaintenance {
+	$runtime = Join-Path $script:RepositoryRoot '.runtime'
+	New-Item -ItemType Directory -Path $runtime -Force | Out-Null
+	$lock = Join-Path $runtime 'maintenance.lock'
+	try { New-Item -ItemType Directory -Path $lock -ErrorAction Stop | Out-Null }
+	catch { throw 'Another SPH maintenance operation is active. Check .runtime/maintenance.lock.' }
+	return $lock
 }
 
 function Assert-MaintenancePrerequisites {
@@ -45,6 +65,15 @@ function Get-CredentialEncryptionKeyFingerprint {
 	try { $hash = $sha256.ComputeHash([Text.Encoding]::UTF8.GetBytes($value)) }
 	finally { $sha256.Dispose() }
 	return ([BitConverter]::ToString($hash) -replace '-', '').ToLowerInvariant()
+}
+
+function Get-SphFileSha256 {
+	param([Parameter(Mandatory)][string]$Path)
+	$stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+	$sha256 = [Security.Cryptography.SHA256]::Create()
+	try { $bytes = $sha256.ComputeHash($stream) }
+	finally { $sha256.Dispose(); $stream.Dispose() }
+	return ([BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
 }
 
 function Get-ComposeContainerId {
@@ -109,8 +138,10 @@ function Resolve-BackupRoot {
 
 function New-SphFullBackup {
 	param([string]$BackupRoot)
+	if (Test-SphLdapCheckpointInstallation) { return New-SphLdapCheckpoint -BackupRoot $BackupRoot }
 	Assert-DatabaseReady
 	$identity = Get-DatabaseIdentity
+	Assert-LegacyDatabase -Identity $identity
 	$resolvedRoot = Resolve-BackupRoot -BackupRoot $BackupRoot
 	$version = (Get-Content -LiteralPath (Join-Path $script:RepositoryRoot 'VERSION') -Raw).Trim()
 	$commit = Invoke-ExternalCommand -FilePath 'git' -Arguments @('-C', $script:RepositoryRoot, 'rev-parse', 'HEAD') -Capture
@@ -146,7 +177,7 @@ function New-SphFullBackup {
 		$verified = $true
 
 		$serverVersion = Get-DatabaseScalar -Database $identity.Database -User $identity.User -Sql 'SHOW server_version;'
-		$hash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+		$hash = Get-SphFileSha256 -Path $archivePath
 		$manifest = [ordered]@{
 			formatVersion = 1
 			application = 'SME Portal Hub'
@@ -176,6 +207,12 @@ function New-SphFullBackup {
 	}
 }
 
+function Assert-LegacyDatabase {
+	param([hashtable]$Identity)
+	$ldapSchema = Get-DatabaseScalar -Database $Identity.Database -User $Identity.User -Sql "SELECT to_regclass('public.ldap_settings') IS NOT NULL;"
+	if ($ldapSchema -ne 'f') { throw 'The database contains LDAP state. PostgreSQL and the LDAP credential store require an LDAP checkpoint.' }
+}
+
 function Wait-MigrationSucceeded {
 	param([int]$TimeoutSeconds = 180)
 	$deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -192,12 +229,13 @@ function Wait-MigrationSucceeded {
 }
 
 function Assert-RunningVersion {
-	param([int]$TimeoutSeconds = 180)
-	$expectedVersion = (Get-Content -LiteralPath (Join-Path $script:RepositoryRoot 'VERSION') -Raw).Trim()
+	param([int]$TimeoutSeconds = 180, [string]$ExpectedVersion)
+	if (-not $ExpectedVersion) { $ExpectedVersion = (Get-Content -LiteralPath (Join-Path $script:RepositoryRoot 'VERSION') -Raw).Trim() }
+	Wait-ComposeServiceHealthy -Service 'gateway'
 	$deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 	do {
 		try {
-			$response = Invoke-Compose -Arguments @('exec', '-T', 'gateway', 'wget', '-qO-', 'http://127.0.0.1/v1/health') -Capture | ConvertFrom-Json
+			$response = Invoke-Compose -Arguments @('exec', '-T', 'api', 'wget', '-qO-', 'http://127.0.0.1:3000/v1/health') -Capture | ConvertFrom-Json
 			if ($response.status -eq 'success' -and $response.responseCode -eq 200 -and $response.data.healthy -eq $true -and $response.data.version -eq $expectedVersion) { return }
 		} catch { }
 		Start-Sleep -Seconds 2

@@ -182,7 +182,7 @@ check_resources() {
 	local volumes containers
 	volumes=$(bounded_docker volume ls --format '{{.Name}}') || return $?
 	containers=$(bounded_docker ps -a --format '{{.Names}}') || return $?
-	if printf '%s\n' "$volumes" | grep -Eq '^sph-(db-data|gateway-data|gateway-config)$' || printf '%s\n' "$containers" | grep -Eq '^sph-(db|api|frontend|gateway|migration)$'; then
+	if printf '%s\n' "$volumes" | grep -Eq '^sph-(db-data|gateway-data|gateway-config|ldap-authority|ldap-engine-configuration|ldap-api-configuration|ldap-data)$' || printf '%s\n' "$containers" | grep -Eq '^sph-(db|api|frontend|gateway|migration|ldap|ldap-initialization)$'; then
 		return 2
 	fi
 }
@@ -211,13 +211,17 @@ if [[ "$connected" == true && ! -e .env ]]; then
 else line 33 'preflight.skip' "$(message 'check.resources')"; fi
 advance_step
 if ((preflight_failures > 0)); then failure_key='error.preflight'; failure; fi
+failure_key='error.releaseFiles'
+setup_image=$(< scripts/setup-image.txt)
+setup_image=${setup_image%$'\r'}
+[[ "$setup_image" =~ ^docker\.io/library/node:22\.[0-9]+\.[0-9]+-alpine3\.[0-9]+@sha256:[0-9a-f]{64}$ ]]
 failure_key='error.pull'
 command_timeout=300
-progress docker pull node:22-alpine
+progress docker pull "$setup_image"
 command_timeout=1800
 failure_key='error.workspace'
 probe_container="sph-preflight-$(printf '%08x%08x' "$RANDOM" "$RANDOM")"
-workspace=$(bounded_docker run --rm --name "$probe_container" --network none --user "$(id -u):$(id -g)" --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace node:22-alpine node scripts/install-preflight.mjs "${probe_dir##*/}" "$(cat "$probe_dir/token")")
+workspace=$(bounded_docker run --rm --name "$probe_container" --network none --user "$(id -u):$(id -g)" --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace "$setup_image" node scripts/install-preflight.mjs "${probe_dir##*/}" "$(cat "$probe_dir/token")")
 line 32 'preflight.pass' "$(message 'check.workspace')"
 advance_step
 # Read only numeric results; never echo arbitrary container diagnostics.
@@ -234,7 +238,16 @@ confirm_capacity 'check.memory' "$memory_gib" 4 'warning.memory' 'warning.memory
 unset APP_ORIGIN HTTP_PORT GATEWAY_TLS_MODE GATEWAY_HTTP_PUBLISH GATEWAY_HTTPS_PUBLISH ACME_EMAIL POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_HOST POSTGRES_PORT CORS_ALLOWED_ORIGINS IT_ASSET_CREDENTIAL_ENCRYPTION_KEY
 for key in ${!INITIAL_ADMIN_@}; do unset "$key"; done
 compose=(docker compose -f docker-compose.local.yml --env-file .env -p sph)
-maintenance=(docker run --rm --add-host host.docker.internal:host-gateway --user "$(id -u):$(id -g)" --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace node:22-alpine node scripts/install-maintenance.mjs)
+maintenance_network=(--add-host host.docker.internal:host-gateway)
+# Native Linux bridge containers cannot reach ports bound only to host loopback.
+# Docker Desktop retains its host gateway, including when invoked from WSL.
+if [[ $(uname -s) == Linux ]]; then
+	docker_os=$(bounded_docker info --format '{{.OperatingSystem}}')
+	if [[ -n "$docker_os" && "$docker_os" != *'Docker Desktop'* ]]; then
+		maintenance_network=(--network host --add-host host.docker.internal:127.0.0.1)
+	fi
+fi
+maintenance=(docker run --rm "${maintenance_network[@]}" --user "$(id -u):$(id -g)" --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace "$setup_image" node scripts/install-maintenance.mjs)
 complete_step
 begin_step 'stage.setup' 6
 failure_key='error.setup'
@@ -249,7 +262,7 @@ elif command -v hostname >/dev/null 2>&1; then
 fi
 host_ipv4=${host_ipv4//$'\n'/,}
 clear_progress
-docker run --rm -it --network none -e NO_COLOR -e COLORFGBG -e "TERM=${TERM:-dumb}" -e "SPH_INSTALL_HOST_IPV4=$host_ipv4" -e "SPH_INSTALL_HOSTNAME=$host_name" --user "$(id -u):$(id -g)" --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace node:22-alpine node scripts/install-config.mjs "$locale" 2>/dev/null
+docker run --rm -it --network none -e NO_COLOR -e COLORFGBG -e "TERM=${TERM:-dumb}" -e "SPH_INSTALL_HOST_IPV4=$host_ipv4" -e "SPH_INSTALL_HOSTNAME=$host_name" --user "$(id -u):$(id -g)" --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace "$setup_image" node scripts/install-config.mjs "$locale" 2>/dev/null
 failure_key='error.permissions'
 chmod 600 .env 2>/dev/null
 advance_step
@@ -262,14 +275,14 @@ bounded_docker "${compose[@]:1}" config --quiet >/dev/null
 line 32 'preflight.pass' "$(message 'check.settings')"
 advance_step
 failure_key='error.ports'
-bindings=('127.0.0.1:5432:5432')
+bindings=('127.0.0.1:5432:5432' '127.0.0.1:389:1389' '127.0.0.1:636:1636')
 if [[ "$connection_mode" == local ]]; then bindings+=("127.0.0.1:$port:80" '127.0.0.1::443')
 elif [[ "$connection_mode" == internal-http ]]; then host=${origin#http://}; host=${host%%:*}; bindings+=("$host:$port:80" '127.0.0.1::443')
 else bindings+=('80:80' '443:443'); fi
 failure_value="${bindings[*]}"
 probe_arguments=(run --detach --rm --name "$probe_container")
 for binding in "${bindings[@]}"; do probe_arguments+=(--publish "$binding"); done
-bounded_docker "${probe_arguments[@]}" node:22-alpine node -e 'setTimeout(()=>{},60000)' >/dev/null
+bounded_docker "${probe_arguments[@]}" "$setup_image" node -e 'setTimeout(()=>{},60000)' >/dev/null
 bounded_docker rm -f "$probe_container" >/dev/null
 line 32 'preflight.pass' "$(message 'check.ports')"
 advance_step
@@ -319,7 +332,7 @@ advance_step
 failure_key='error.health'
 progress "${maintenance[@]}" check
 complete_step
-begin_step 'stage.cleanup' 6
+begin_step 'stage.cleanup' 7
 failure_key='error.cleanup'
 bounded_docker "${maintenance[@]:1}" prepare-cleanup >/dev/null
 advance_step
@@ -330,10 +343,20 @@ failure_key='error.cleanup'
 mv -f -- .env.install-clean .env 2>/dev/null
 advance_step
 failure_key='error.removeMigration'
+migration_image=$(bounded_docker inspect --format '{{.Image}}' sph-migration)
+[[ "$migration_image" =~ ^sha256:[0-9a-f]{64}$ ]]
 bounded_docker "${compose[@]:1}" rm -f migration >/dev/null
 advance_step
 failure_key='error.refreshDb'
 progress "${compose[@]}" up -d --no-build --no-deps --force-recreate --wait --wait-timeout 300 db
+failure_key='error.migration'
+progress "${compose[@]}" up -d --no-build --no-deps migration
+[[ "$(bounded_docker wait sph-migration)" == 0 ]]
+[[ "$(bounded_docker inspect --format '{{.Image}}' sph-migration)" == "$migration_image" ]]
+failure_key='error.inspectCredentials'
+environment=$(bounded_docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' sph-migration 2>/dev/null)
+if printf '%s\n' "$environment" | grep -q '^INITIAL_ADMIN_'; then failure_key='error.initialCredentials'; failure; fi
+unset environment
 failure_key='error.refreshApi'
 progress "${compose[@]}" up -d --no-build --no-deps --force-recreate --wait --wait-timeout 300 api
 complete_step

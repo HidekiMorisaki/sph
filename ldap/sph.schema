@@ -1,0 +1,49 @@
+# SPH-owned UUID-derived OIDs, RFC 4520 section 3.1.3.
+# Internal Cyrus verifier values are opaque and must never be readable to clients.
+attributetype ( 2.25.86982069071624679644038510583523547822
+  NAME 'sphCredentialVersion'
+  DESC 'SPH committed credential generation'
+  EQUALITY integerMatch
+  ORDERING integerOrderingMatch
+  SYNTAX 1.3.6.1.4.1.1466.115.121.1.27
+  SINGLE-VALUE )
+attributetype ( 2.25.55087885041900781383245113096902570449
+  NAME 'sphDirectoryKey'
+  DESC 'Stable SPH account identifier'
+  EQUALITY uuidMatch
+  SYNTAX 1.3.6.1.1.16.1
+  SINGLE-VALUE )
+attributetype ( 2.25.235470822277254218191985941888780336962
+  NAME 'sphScramVerifier'
+  DESC 'SPH private Cyrus SCRAM credential verifier'
+  EQUALITY octetStringMatch
+  SYNTAX 1.3.6.1.4.1.1466.115.121.1.40 )
+attributetype ( 2.25.113587378771399829320879072340593173369
+  NAME 'sphDirectoryState'
+  DESC 'SPH directory publication state'
+  EQUALITY caseExactMatch
+  SYNTAX 1.3.6.1.4.1.1466.115.121.1.15
+  SINGLE-VALUE )
+attributetype ( 2.25.279380161272850693808675349087196996794
+  NAME 'sphProjectionVersion'
+  DESC 'SPH directory projection generation'
+  EQUALITY integerMatch
+  ORDERING integerOrderingMatch
+  SYNTAX 1.3.6.1.4.1.1466.115.121.1.27
+  SINGLE-VALUE )
+attributetype ( 2.25.151398992181205129871999135196371305019
+  NAME 'sphCredentialOperation'
+  DESC 'Last atomically applied SPH credential operation'
+  EQUALITY uuidMatch
+  SYNTAX 1.3.6.1.1.16.1
+  SINGLE-VALUE )
+attributetype ( 2.25.169875832614805338305773558962563892391
+  NAME 'sphPasswordHistory'
+  DESC 'Private versioned normalized Argon2id password history'
+  EQUALITY octetStringMatch
+  SYNTAX 1.3.6.1.4.1.1466.115.121.1.40 )
+objectclass ( 2.25.337463655175759307099245183670644938034
+  NAME 'sphCredentials'
+  DESC 'SPH private credential attributes'
+  SUP top AUXILIARY
+  MAY ( userPassword $ uid $ sphScramVerifier $ sphDirectoryKey $ sphCredentialVersion $ sphCredentialOperation $ sphPasswordHistory $ sphProjectionVersion $ sphDirectoryState ) )

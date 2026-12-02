@@ -1,4 +1,13 @@
 export const routes: Record<string, Partial<Record<string, string>>> = {
+ '/v1/ldap-service-accounts':{GET:'system.ldap.read',POST:'system.ldap.manage'},
+ '/v1/ldap-service-accounts/[id]':{GET:'system.ldap.read',PATCH:'system.ldap.manage',DELETE:'system.ldap.manage'},
+ '/v1/ldap-service-accounts/[id]/credential-operations':{POST:'system.ldap.manage'},
+ '/v1/ldap-identities':{GET:'system.ldap.read'},
+ '/v1/ldap-settings':{GET:'system.ldap.read',PATCH:'system.ldap.manage'},
+ '/v1/ldap-groups':{GET:'system.ldap.read',POST:'system.ldap.manage'},
+ '/v1/ldap-groups/[id]':{GET:'system.ldap.read',PATCH:'system.ldap.manage',DELETE:'system.ldap.manage'},
+ '/v1/ldap-groups/[id]/members':{GET:'system.ldap.read'},
+ '/v1/ldap-groups/[id]/members/[identityId]':{PUT:'system.ldap.manage',DELETE:'system.ldap.manage'},
  '/v1/projects/[id]/evm-settings':{GET:'projects.financial.read',POST:'projects.financial.manage',PATCH:'projects.financial.manage',DELETE:'projects.financial.manage'},
  '/v1/projects/[id]/evm-settings/[recordId]':{GET:'projects.financial.read',POST:'projects.financial.manage',PATCH:'projects.financial.manage',DELETE:'projects.financial.manage'},
  '/v1/projects/[id]/cost-rates':{GET:'projects.financial.read',POST:'projects.financial.manage',PATCH:'projects.financial.manage',DELETE:'projects.financial.manage'},

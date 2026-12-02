@@ -1,0 +1,74 @@
+{
+  "reviewedAt": "2026-11-16",
+  "components": [
+    {
+      "name": "openldap",
+      "version": "2.6.16",
+      "source": "https://www.openldap.org/software/download/OpenLDAP/openldap-release/openldap-2.6.16.tgz",
+      "sha256": "8d8452bc3f56aa7a392c62dd377733f83d1314eed6c52fe44028439a3bb4df18"
+    },
+    {
+      "name": "cyrus-sasl",
+      "version": "2.1.28",
+      "source": "https://github.com/cyrusimap/cyrus-sasl/releases/download/cyrus-sasl-2.1.28/cyrus-sasl-2.1.28.tar.gz",
+      "sha256": "7ccfc6abd01ed67c1a0924b353e526f1b766b21f42d4562ee635a8ebfc5bb38c"
+    },
+    {
+      "name": "libsodium",
+      "version": "1.0.22",
+      "source": "https://download.libsodium.org/libsodium/releases/libsodium-1.0.22.tar.bz2",
+      "sha256": "51b93737bf62e8549b0e94dce0fba92169e31c8ecc160883460a9bdaa6d2c298"
+    },
+    {
+      "name": "libtool",
+      "version": "2.5.4",
+      "source": "https://ftp.gnu.org/gnu/libtool/libtool-2.5.4.tar.xz",
+      "sha256": "f81f5860666b0bc7d84baddefa60d1cb9fa6fceb2398cc3baca6afaa60266675"
+    },
+    {
+      "name": "libidn",
+      "version": "1.44",
+      "source": "https://ftp.gnu.org/gnu/libidn/libidn-1.44.tar.gz",
+      "sha256": "499608bab3a65650a0ea52888c13a8deebe3f71408e319acd9ec52e02eb13959"
+    },
+    {
+      "name": "CC0-1.0.html",
+      "source": "https://raw.githubusercontent.com/creativecommons/cc-legal-tools-data/main/docs/publicdomain/zero/1.0/legalcode.en.html",
+      "sha256": "b43732f4c1463b087cf10d4daf8d8766514b2bf8f21bc5ef50905f95be227726"
+    },
+    {
+      "name": "openssl-1.0.2-LICENSE",
+      "source": "https://raw.githubusercontent.com/openssl/openssl/OpenSSL_1_0_2u/LICENSE",
+      "sha256": "c8f60f4842bbad0353f5d81620e72b168b5638ca3a0a999f5da113b22491612e"
+    }
+  ],
+  "openldapSignature": {
+    "fingerprint": "3CE269B5398BC8B785645E987F67D5FD1CE1CBCE",
+    "verification": "VALIDSIG, official download key and detached archive signature"
+  },
+  "noticeFiles": {
+    "CC0-1.0.html": "b43732f4c1463b087cf10d4daf8d8766514b2bf8f21bc5ef50905f95be227726",
+    "cyrus-sasl-2.1.28/COPYING": "9d6e5d1632140a6c135b251260953650d17d87cd1124f87aaf72192aa4580d4b",
+    "cyrus-sasl-2.1.28/EMBEDDED-NOTICES.txt": "9e63032da5f432072f876980bf426d7c089fcd38776a36ad57becdbf39bb3504",
+    "libidn-1.44/COPYING": "e6037104443f9a7829b2aa7c5370d0789a7bda3ca65a0b904cdc0c2e285d9195",
+    "libidn-1.44/COPYING.LESSERv2": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+    "libidn-1.44/COPYING.LESSERv3": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+    "libidn-1.44/EMBEDDED-NOTICES.txt": "8629f8209b7048404c9ff89492980a4d2fd80fc7bd168ffe6b6f40d5296abc76",
+    "libidn-1.44/README": "061db7e090ae8ac827cebe8c7995c2845482e0248c0972813f01760096acb691",
+    "libidn-1.44/doc/specifications/COPYING.UCD": "4c2b373cf4ee1a4d13759082417314c1b6664171fe23cfe04366b52298c1f8bf",
+    "libidn-1.44/doc/specifications/rfc3454.txt": "132bd96ebad127f59c0212c7b3fc7f4f0022ca0528e6b692ee9246f5d913c10a",
+    "libsodium-1.0.22/EMBEDDED-NOTICES.txt": "c89ca351ce5f68359d87e6174659d412c58fcc89b3bbcfa4dea2a2375bc97d50",
+    "libsodium-1.0.22/LICENSE": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
+    "libtool-2.5.4/COPYING": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+    "libtool-2.5.4/EMBEDDED-NOTICES.txt": "5af94349035d7d7109ef3ddf52451fda3eeddb02950042d0401113612a18abd4",
+    "libtool-2.5.4/libltdl/COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+    "openldap-2.6.16/COPYRIGHT": "5b4dfc20608c4d5d75573e899569b8ee0e06658ebcf14fa14566e309bcbab14c",
+    "openldap-2.6.16/EMBEDDED-NOTICES.txt": "1a022f6874ffc9a6b7afe8912033198f4687275571ce52444587d590a8a864d2",
+    "openldap-2.6.16/LICENSE": "310fe25c858a9515fc8c8d7d1f24a67c9496f84a91e0a0e41ea9975b1371e569",
+    "openldap-2.6.16/LICENSE-2.0.1": "735325c476792b6092b662c9adcedbf54571a6f39a48e75eb91e5ed147212292",
+    "openldap-2.6.16/libraries/liblmdb/COPYRIGHT": "3c87f63656b6a12fda225b6f798c547fe89e3404f499e890b445761eb310fd4f",
+    "openldap-2.6.16/libraries/liblmdb/LICENSE": "310fe25c858a9515fc8c8d7d1f24a67c9496f84a91e0a0e41ea9975b1371e569",
+    "openldap-2.6.16/libraries/librewrite/Copyright": "aa44e094663d4662fe7eb78e6345e5d78952ab6cb720b6239481a6a3a573b1a8",
+    "openssl-1.0.2-LICENSE": "c8f60f4842bbad0353f5d81620e72b168b5638ca3a0a999f5da113b22491612e"
+  }
+}

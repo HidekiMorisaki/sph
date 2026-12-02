@@ -19,8 +19,19 @@ trap restore_failure ERR
 
 [[ $# -ge 1 && $# -le 2 ]] || { echo 'Usage: ./scripts/restore.sh BACKUP_DIRECTORY [DATABASE_NAME]' >&2; exit 2; }
 cd "$SPH_REPOSITORY_ROOT"
-assert_maintenance_prerequisites
 backup_directory="$(cd "$1" && pwd -P)"
+enter_sph_maintenance
+if [[ -f "$backup_directory/checkpoint/manifest.json" ]]; then
+	restore_sph_ldap_checkpoint "$backup_directory" "${2:-}"
+	exit 0
+fi
+assert_maintenance_prerequisites
+ldap_status=0
+has_sph_ldap_installation || ldap_status=$?
+if (( ldap_status != 1 )); then
+	echo 'This installation uses an LDAP checkpoint. Restore PostgreSQL and the LDAP credential store together.' >&2
+	exit 1
+fi
 manifest_path="$backup_directory/manifest.json"
 [[ -f "$manifest_path" ]] || { echo 'The backup manifest is missing.' >&2; exit 1; }
 
@@ -44,6 +55,7 @@ archive_path="$backup_directory/$archive_file"
 
 assert_database_ready
 get_database_identity
+assert_legacy_database
 [[ "$manifest_database" == "$SPH_DATABASE_NAME" ]] || { echo 'The backup database name does not match the configured target database.' >&2; exit 1; }
 if [[ $# -eq 2 ]]; then
 	confirmation="RESTORE $2"

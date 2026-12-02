@@ -1,5 +1,6 @@
 .git
 .env
+.runtime
 .env.install-clean
 TEMP
 docs
@@ -19,3 +20,5 @@ api/scripts/generated-book-sources
 .sph-preflight-*/
 
 vendor/npm/generated/
+
+api/scripts/generated

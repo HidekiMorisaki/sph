@@ -7,8 +7,10 @@ Push-Location $script:RepositoryRoot
 $servicesStopped = $false
 $sourceUpdated = $false
 $backupDirectory = $null
+$maintenanceLock = $null
 try {
 	Assert-MaintenancePrerequisites
+	$maintenanceLock = Enter-SphMaintenance
 	$workingTree = Invoke-ExternalCommand -FilePath 'git' -Arguments @('-C', $script:RepositoryRoot, 'status', '--porcelain') -Capture
 	if ($workingTree) { throw 'The Git working tree must be clean before updating.' }
 	Invoke-ExternalCommand -FilePath 'git' -Arguments @('-C', $script:RepositoryRoot, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}') -Capture | Out-Null
@@ -25,11 +27,15 @@ try {
 	Invoke-ExternalCommand -FilePath 'git' -Arguments @('-C', $script:RepositoryRoot, 'pull', '--ff-only')
 	$currentCommit = Invoke-ExternalCommand -FilePath 'git' -Arguments @('-C', $script:RepositoryRoot, 'rev-parse', 'HEAD') -Capture
 	$sourceUpdated = $currentCommit -ne $previousCommit
-	Invoke-ExternalCommand -FilePath 'docker' -Arguments @('run', '--rm', '--mount', "type=bind,source=$script:RepositoryRoot,target=/workspace", '--workdir', '/workspace', 'node:22-alpine', 'node', 'scripts/install-maintenance.mjs', 'gateway-config')
+	$setupImage = (Get-Content -Raw -LiteralPath (Join-Path $script:RepositoryRoot 'scripts/setup-image.txt')).Trim()
+	if ($setupImage -cnotmatch '^docker\.io/library/node:22\.[0-9]+\.[0-9]+-alpine3\.[0-9]+@sha256:[0-9a-f]{64}$') { throw 'Invalid pinned setup image reference.' }
+	Invoke-ExternalCommand -FilePath 'docker' -Arguments @('run', '--rm', '--mount', "type=bind,source=$script:RepositoryRoot,target=/workspace", '--workdir', '/workspace', $setupImage, 'node', 'scripts/install-maintenance.mjs', 'gateway-config')
 
 	Invoke-Compose -Arguments @('rm', '--force', '--stop', 'migration')
 	Invoke-Compose -Arguments @('build')
-	Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--volume', "${backupDirectory}:/baseline-backup", 'migration', 'node', 'scripts/baseline-existing.mjs', '/baseline-backup/manifest.json', '--if-legacy')
+	if (Test-Path -LiteralPath (Join-Path $backupDirectory 'manifest.json') -PathType Leaf) {
+		Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--volume', "${backupDirectory}:/baseline-backup", 'migration', 'node', 'scripts/baseline-existing.mjs', '/baseline-backup/manifest.json', '--if-legacy')
+	}
 	Invoke-Compose -Arguments @('up', '-d', '--no-build')
 	Wait-MigrationSucceeded
 	Wait-ComposeServiceHealthy -Service 'api'
@@ -37,16 +43,21 @@ try {
 	Assert-RunningVersion
 
 	$manifestPath = Join-Path $backupDirectory 'manifest.json'
-	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-	$manifest | Add-Member -NotePropertyName update -NotePropertyValue ([ordered]@{
+	$update = [ordered]@{
 		completedAtUtc = [DateTime]::UtcNow.ToString('o')
 		fromVersion = $previousVersion
 		fromCommit = $previousCommit
 		toVersion = (Get-Content -LiteralPath (Join-Path $script:RepositoryRoot 'VERSION') -Raw).Trim()
 		toCommit = $currentCommit
 		status = 'succeeded'
-	}) -Force
-	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 6) + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+	}
+	if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+		$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+		$manifest | Add-Member -NotePropertyName update -NotePropertyValue $update -Force
+		[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 6) + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+	} else {
+		[IO.File]::WriteAllText((Join-Path $backupDirectory 'update.json'), ($update | ConvertTo-Json) + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+	}
 	Write-Host "Update completed successfully. Backup retained at: $backupDirectory"
 } catch {
 	if ($servicesStopped -and -not $sourceUpdated) {
@@ -63,5 +74,6 @@ try {
 	}
 	throw
 } finally {
+	if ($maintenanceLock) { Remove-Item -LiteralPath $maintenanceLock }
 	Pop-Location
 }

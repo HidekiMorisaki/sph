@@ -63,7 +63,7 @@ Patchable attributes are `class,disabled,aria-label,aria-pressed,transform,d,che
 
 Colors include `--text`, `--surface`, `--surface-secondary`, `--border`, `--primary`, `--primary-bg`, `--muted` and `--danger`, following host mode changes. Widgets cannot change content/styles outside their iframe.
 
-Theme context also includes `themeId` (currently `default`) and `themeTokens` (allowlisted `--sph-*` values). `theme` continues to mean light/dark mode; previews may choose a different mode from the host. Use fallback values such as `var(--sph-radius-6px,6px)` for color/radius/spacing/font/shadow tokens, including compatibility with older hosts. Non-allowlisted values are not applied to the iframe. See [Themes](Themes.md).
+Theme context also includes `themeId` (`default`, `slate` or `warm`) and `themeTokens` (allowlisted `--sph-*` values). `theme` continues to mean light/dark mode; previews may choose a different mode from the host. Use fallback values such as `var(--sph-radius-6px,6px)` for color/radius/spacing/font/shadow tokens, including compatibility with older hosts. Non-allowlisted values are not applied to the iframe. See [Themes](Themes.md).
 
 ## Configuration and private storage
 

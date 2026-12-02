@@ -75,9 +75,11 @@
 </script>
 {#if message}<StatusNotice message={text[message]} tone={message === 'failed' ? 'error' : 'success'} onDismiss={() => message = ''} />{/if}
   {#if canAdd}<section class="app-detail-section"><h3>{text.addMember}</h3>
+   {#if editable}<p>{common.relatedSaveNotice}</p>{/if}
    {#if candidateError}<StatusNotice message={text.candidatesFailed} tone="error" onDismiss={() => candidateError = false} /><ModalActionButton class="secondary" type="button" onclick={() => void loadCandidates()} variant="secondary" data-button-scope="button-a5657f9b17">{text.retry}</ModalActionButton>{:else}<div class="member-picker"><SearchSelect label={text.employee} field="teamMember" value={selectedEmployeeId} options={[{ value: '', label: '-' },...candidateOptions]} disabled={!candidateReady || busy} onSelect={value => selectedEmployeeId = value} /><AddButton label={text.addMember} disabled={!selectedEmployeeId || busy} onclick={() => void change(Number(selectedEmployeeId),true)} /></div>{/if}
   </section>{/if}
   <section class="app-detail-section"><h3>{text.members}</h3>
+   {#if editable && !canAdd}<p>{common.relatedSaveNotice}</p>{/if}
    <MasterList mobileItem={mobileMember} bind:this={memberList} endpoint={`/v1/teams/${team.id}/members`} title={text.members} listHeading="" description="" initialSortBy="employeeCode" minTableWidth={560} canDetail={true} onDetail={(item,trigger) => void detail(item as Employee,trigger)} columns={[
     { key: 'employeeCode', label: employeeText.employeeCode, width: 22, value: item => item.employeeCode },
     { key: 'lastName', label: employeeText.employee, width: 35, value: item => formatEmployeeName(item as Employee,$localization) },

@@ -1,7 +1,8 @@
 import type { LocalizationSettings } from '#lib/localization.js';
+import { normalizeAppearance, type ThemeId } from '#lib/themes/appearance.js';
 
 // Only the session cookie is forwarded to the configured REST API host.
-export async function readInitialSession(sessionCookie: string | undefined, apiOrigin: string, fetcher: typeof fetch = fetch): Promise<(LocalizationSettings & { canManageSystemSettings: boolean }) | null> {
+export async function readInitialSession(sessionCookie: string | undefined, apiOrigin: string, fetcher: typeof fetch = fetch): Promise<(LocalizationSettings & { canManageSystemSettings: boolean; themeId: ThemeId }) | null> {
 	if (!sessionCookie) return null;
 	const response = await fetcher(new URL('/v1/auth/session', apiOrigin), {
 		headers: { cookie: `equipment_session=${encodeURIComponent(sessionCookie)}` },
@@ -18,5 +19,5 @@ export async function readInitialSession(sessionCookie: string | undefined, apiO
 	}
 	try { new Intl.DateTimeFormat('en', { timeZone: user.timeZone }); }
 	catch { throw new Error('Invalid display settings.'); }
-	return { timeZone: user.timeZone, displayLanguage: user.displayLanguage, displayCurrency: user.displayCurrency, canManageSystemSettings: user.capabilities?.canManageSystemSettings === true };
+	return { timeZone: user.timeZone, displayLanguage: user.displayLanguage, displayCurrency: user.displayCurrency, themeId: normalizeAppearance({ themeId: user.themeId }).themeId, canManageSystemSettings: user.capabilities?.canManageSystemSettings === true };
 }

@@ -65,7 +65,8 @@
 			all.push(...payload.data);
 			total = payload.meta.total;
 		}
-		departments = [...all].sort((left, right) => left.name.localeCompare(right.name));
+		const byName = (left: EmployeeMaster, right: EmployeeMaster) => left.name.localeCompare(right.name);
+		departments = typeof all.toSorted === 'function' ? all.toSorted(byName) : [...all].sort(byName);
 		if (!departmentOrderIds.length) departmentOrderIds = all.map((item) => item.id);
 	}
 	let editing = $state<Item | null>(null);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { containDialogTab, isTopDialog } from '#lib/dialog-focus.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import ModalBackdrop from './ModalBackdrop.svelte';
 	import ModalHeader from './ModalHeader.svelte';
@@ -9,6 +10,7 @@
 		titleId,
 		pretitle = '',
 		closeLabel,
+		closeDisabled = false,
 		returnFocus = null,
 		initialFocusSelector = '.app-modal-close',
 		initialFocusFromPointer = false,
@@ -24,6 +26,7 @@
 		titleId: string;
 		pretitle?: string;
 		closeLabel: string;
+		closeDisabled?: boolean;
 		returnFocus?: HTMLElement | null;
 		initialFocusSelector?: string;
 		initialFocusFromPointer?: boolean;
@@ -40,6 +43,7 @@
 	let keyboardUsed = $state(false);
 
 	function close() {
+		if (closeDisabled) return;
 		const target = returnFocus;
 		forgetDetailReturn(target, titleId);
 		onClose();
@@ -54,33 +58,14 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || !dialogElement) return;
-		const openDialogs = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')];
-		if (openDialogs.at(-1) !== dialogElement) return;
+		if (event.defaultPrevented || !isTopDialog(dialogElement)) return;
 		keyboardUsed = true;
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			close();
 			return;
 		}
-		if (event.key !== 'Tab') return;
-
-		const focusable = [...dialogElement.querySelectorAll<HTMLElement>(
-			'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-		)].filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
-		if (!focusable.length) return;
-		const first = focusable[0];
-		const last = focusable[focusable.length - 1];
-		if (!dialogElement.contains(document.activeElement)) {
-			event.preventDefault();
-			(event.shiftKey ? last : first).focus();
-		} else if (event.shiftKey && document.activeElement === first) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && document.activeElement === last) {
-			event.preventDefault();
-			first.focus();
-		}
+		containDialogTab(event, dialogElement);
 	}
 
 	onMount(() => void tick().then(() => {
@@ -94,16 +79,16 @@
 
 <svelte:window onkeydown={handleKeydown} />
 <ModalBackdrop>
-	<dialog bind:this={dialogElement} class={`app-modal app-detail-modal ${dialogClass}`} class:app-modal--pointer-focus={initialFocusFromPointer && !keyboardUsed} class:app-modal--compact={compact} class:app-modal--compact-header={compactHeader} open aria-modal="true" aria-labelledby={titleId}>
+	<dialog bind:this={dialogElement} tabindex="-1" class={`app-modal app-detail-modal ${dialogClass}`} class:app-modal--pointer-focus={initialFocusFromPointer && !keyboardUsed} class:app-modal--compact={compact} class:app-modal--compact-header={compactHeader} open aria-modal="true" aria-labelledby={titleId}>
 		{#if !pretitle && !headerActions}
-			<ModalHeader {title} {titleId} {closeLabel} onClose={close} />
+			<ModalHeader {title} {titleId} {closeLabel} disabled={closeDisabled} onClose={close} />
 		{:else}
 		<header>
 			<div>
 				{#if pretitle}<p class="app-detail-pretitle">{pretitle}</p>{/if}
 				<h2 id={titleId}>{title}</h2>
 			</div>
-			<div class="app-detail-header-actions" onclickcapture={rememberAction}>{#if headerActions}{@render headerActions()}{/if}<button class="app-modal-close" type="button" aria-label={closeLabel} onclick={close}>
+			<div class="app-detail-header-actions" onclickcapture={rememberAction}>{#if headerActions}{@render headerActions()}{/if}<button class="app-modal-close" type="button" aria-label={closeLabel} disabled={closeDisabled} onclick={close}>
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
 			</button></div>
 		</header>

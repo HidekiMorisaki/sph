@@ -5,6 +5,13 @@ type Target={kind:NotificationTargetKind;key:string};
 export const notificationTargetRequest=writable<Target|null>(null);
 let finish:((viewed:boolean)=>void)|undefined;
 
+function createViewResult() {
+ if (typeof Promise.withResolvers === 'function') return Promise.withResolvers<boolean>();
+ let resolve!: (viewed: boolean) => void;
+ const promise = new Promise<boolean>(settle => { resolve = settle; });
+ return { promise, resolve };
+}
+
 /** A detail view confirms its own successful rendering; navigation alone is insufficient. */
 export function awaitNotificationView(href:string){
  finish?.(false);
@@ -13,10 +20,9 @@ export function awaitNotificationView(href:string){
   :url.pathname==='/workflows'&&url.searchParams.get('request')?{kind:'workflow-request',key:url.searchParams.get('request')!}
   :url.pathname==='/schedule'&&url.searchParams.get('occurrence')?{kind:'schedule-occurrence',key:url.searchParams.get('occurrence')!}:null;
  if(!target)return {promise:Promise.resolve(false),cancel:()=>{}};
- let settle!:(viewed:boolean)=>void;
- const promise=new Promise<boolean>(resolve=>settle=resolve);
+ const {promise,resolve}=createViewResult();
  const timer=setTimeout(()=>complete(false),15000);
- function complete(viewed:boolean){if(finish!==complete)return;clearTimeout(timer);finish=undefined;notificationTargetRequest.set(null);settle(viewed);}
+ function complete(viewed:boolean){if(finish!==complete)return;clearTimeout(timer);finish=undefined;notificationTargetRequest.set(null);resolve(viewed);}
  finish=complete;notificationTargetRequest.set(target);
  return {promise,cancel:()=>complete(false)};
 }

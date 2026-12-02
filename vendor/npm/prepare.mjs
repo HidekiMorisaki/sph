@@ -19,9 +19,9 @@ for(const item of manifest.packages){
    if(hash(original.slice(edit.start,edit.end))!==edit.sha256)throw Error('Replacement boundary differs');
    modified=modified.slice(0,edit.start)+edit.after+modified.slice(edit.end);
   }
-  modified='// SPH modified 2026-11-01; see SPH-MODIFICATIONS.md.\n'+modified;
+  modified=`// SPH modified ${item.modifiedAt??'2026-11-01'}; see SPH-MODIFICATIONS.md.\n`+modified;
   if(hash(modified)!==patch.modifiedSha256)throw Error('Modified source differs');files.set(patch.path,Buffer.from(modified));
-  if(item.name!=='prisma'&&!patch.path.startsWith('src/'))files.set(patch.path.split('/').slice(0,-1).join('/')+'/sph-helpers.cjs',helper);
+  if(item.sharedHelpers!==false&&item.name!=='prisma'&&!patch.path.startsWith('src/'))files.set(patch.path.split('/').slice(0,-1).join('/')+'/sph-helpers.cjs',helper);
  }
  files.set('LICENSE-SPH',sphLicense);
  for(const [name,expected] of Object.entries(item.originalFiles??{}))if(hash(files.get(name)??'')!==expected)throw Error('Unreviewed original '+item.name+'/'+name);

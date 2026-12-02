@@ -157,6 +157,7 @@ enum DisposalDatePolicy {
 }
 
 model Employee {
+  initialAccountBootstrap InitialAccountBootstrap?
  ProjectExpense_authorId ProjectExpense[] @relation("ProjectExpense_authorId")
  ProjectBaseline_authorId ProjectBaseline[] @relation("ProjectBaseline_authorId")
  ProjectProgressRecord_authorId ProjectProgressRecord[] @relation("ProjectProgressRecord_authorId")
@@ -214,6 +215,7 @@ model Employee {
   notes                   String?
   username                String?                 @unique
   passwordHash            String?                 @map("password_hash")
+  credentialProvider      String                  @default("legacy") @map("credential_provider") @db.VarChar(16)
   accountStatus           AccountStatus           @default(unprovisioned) @map("account_status")
   createdAt               DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt               DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -231,6 +233,7 @@ model Employee {
   socialLinks             EmployeeSocialLink[]
   avatar                  EmployeeAvatar?
   passwordResetTokens     PasswordResetToken[]
+  ldapIdentity            LdapIdentity?
   auditLogs               AuditLog[]
   bookCopyBatches         BookCopyBatch[]
   bookPurchaseRequests    BookPurchaseRequest[]
@@ -257,6 +260,176 @@ model Employee {
   @@index([workCalendarId])
   @@index([deletionScheduledOn, deletedAt])
   @@map("employees")
+}
+
+model LdapSettings {
+  id Int @id @default(autoincrement())
+  settingsKey String @unique @default("primary") @map("settings_key")
+  publicEnabled Boolean @default(false) @map("public_enabled")
+  baseDn String @default("dc=sph,dc=local") @map("base_dn") @db.VarChar(1024)
+  revision Int @default(1)
+  searchSizeLimit Int @default(500) @map("search_size_limit")
+  searchTimeLimitSeconds Int @default(10) @map("search_time_limit_seconds")
+  connectionLimit Int @default(100) @map("connection_limit")
+  pageSizeLimit Int @default(100) @map("page_size_limit")
+  publicAttributes String[] @default(["objectClass", "uid", "cn", "givenName", "sn", "mail", "employeeNumber", "ou", "memberOf", "member"]) @map("public_attributes")
+  kerberosEnabled Boolean @default(false) @map("kerberos_enabled")
+  kerberosRealm String? @map("kerberos_realm") @db.VarChar(255)
+  kerberosServicePrincipal String? @map("kerberos_service_principal") @db.VarChar(512)
+  certificateNotAfter DateTime? @map("certificate_not_after") @db.Timestamptz(3)
+  posixEnabled Boolean @default(false) @map("posix_enabled")
+  posixUidStart Int @default(200000) @map("posix_uid_start")
+  posixGidStart Int @default(200000) @map("posix_gid_start")
+  posixHomePattern String @default("/home/{uid}") @map("posix_home_pattern") @db.VarChar(1024)
+  posixShell String @default("/bin/sh") @map("posix_shell") @db.VarChar(255)
+  posixPrimaryGroupId Int? @map("posix_primary_group_id")
+  posixPrimaryGroup LdapGroup? @relation(fields: [posixPrimaryGroupId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  @@map("ldap_settings")
+}
+
+model LdapIdentity {
+  id Int @id @default(autoincrement())
+  directoryKey String @unique @default(dbgenerated("gen_random_uuid()")) @map("directory_key") @db.Uuid
+  employeeId Int @unique @map("employee_id")
+  dn String @unique @db.VarChar(1024)
+  sourceVersion BigInt @default(1) @map("source_version")
+  appliedVersion BigInt @default(0) @map("applied_version")
+  credentialVersion Int @default(0) @map("credential_version")
+  credentialState String @default("legacy") @map("credential_state") @db.VarChar(24)
+  uidNumber Int? @unique @map("uid_number")
+  gidNumber Int? @map("gid_number")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  memberships LdapGroupMember[]
+  credentialOperations LdapCredentialOperation[]
+  @@map("ldap_identities")
+}
+
+model LdapServiceAccount {
+  id Int @id @default(autoincrement())
+  accountKey String @unique @default(dbgenerated("gen_random_uuid()")) @map("account_key") @db.Uuid
+  name String @unique @db.VarChar(128)
+  description String @default("") @db.VarChar(1024)
+  dn String @unique @db.VarChar(1024)
+  enabled Boolean @default(false)
+  searchBaseDn String @map("search_base_dn") @db.VarChar(1024)
+  publicAttributes String[] @map("public_attributes")
+  proxyTargetKeys String[] @default([]) @map("proxy_target_keys") @db.Uuid
+  sourceVersion BigInt @default(1) @map("source_version")
+  appliedVersion BigInt @default(0) @map("applied_version")
+  credentialVersion Int @default(0) @map("credential_version")
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  credentialOperations LdapCredentialOperation[]
+  @@map("ldap_service_accounts")
+}
+
+model LdapGroup {
+  id Int @id @default(autoincrement())
+  groupKey String @unique @default(dbgenerated("gen_random_uuid()")) @map("group_key") @db.Uuid
+  name String @unique @db.VarChar(128)
+  description String @default("") @db.VarChar(1024)
+  dn String @unique @db.VarChar(1024)
+  gidNumber Int? @unique @map("gid_number")
+  posixDirectoryKey String @unique @default(dbgenerated("gen_random_uuid()")) @map("posix_directory_key") @db.Uuid
+  sourceVersion BigInt @default(1) @map("source_version")
+  appliedVersion BigInt @default(0) @map("applied_version")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  members LdapGroupMember[]
+  primarySettings LdapSettings[]
+  @@map("ldap_groups")
+}
+
+model LdapPosixCounter {
+  id Int @id @default(autoincrement())
+  numberKind String @unique @map("number_kind") @db.VarChar(3)
+  nextValue BigInt @map("next_value")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  @@map("ldap_posix_counters")
+}
+
+model LdapGroupMember {
+  id Int @id @default(autoincrement())
+  groupId Int @map("group_id")
+  identityId Int @map("identity_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  group LdapGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  identity LdapIdentity @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  @@unique([groupId, identityId])
+  @@index([identityId, deletedAt])
+  @@map("ldap_group_members")
+}
+
+model LdapSyncEvent {
+  id Int @id @default(autoincrement())
+  eventKey String @unique @default(dbgenerated("gen_random_uuid()")) @map("event_key") @db.Uuid
+  entityType String @map("entity_type") @db.VarChar(24)
+  entityKey String @map("entity_key") @db.VarChar(128)
+  sourceVersion BigInt @map("source_version")
+  state String @default("pending") @db.VarChar(24)
+  attempts Int @default(0)
+  availableAt DateTime @default(now()) @map("available_at") @db.Timestamptz(3)
+  leasedUntil DateTime? @map("leased_until") @db.Timestamptz(3)
+  leaseKey String? @map("lease_key") @db.Uuid
+  errorCode String? @map("error_code") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  @@unique([entityType, entityKey, sourceVersion])
+  @@index([state, availableAt, leasedUntil])
+  @@map("ldap_sync_events")
+}
+
+model LdapCredentialOperation {
+  id Int @id @default(autoincrement())
+  operationKey String @unique @default(dbgenerated("gen_random_uuid()")) @map("operation_key") @db.Uuid
+  identityId Int? @map("identity_id")
+  serviceAccountId Int? @map("service_account_id")
+  kind String @db.VarChar(24)
+  previousVersion Int @map("previous_version")
+  nextVersion Int @map("next_version")
+  state String @default("prepared") @db.VarChar(24)
+  errorCode String? @map("error_code") @db.VarChar(64)
+  recoveryAvailableAt DateTime @default(dbgenerated("(clock_timestamp() + '00:00:30'::interval)")) @map("recovery_available_at") @db.Timestamptz(3)
+  recoveryAttempts Int @default(0) @map("recovery_attempts")
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  actorEmployeeId Int? @map("actor_employee_id")
+  previousProvider String? @map("previous_provider") @db.VarChar(16)
+  invitationId Int? @map("invitation_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  identity LdapIdentity? @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  serviceAccount LdapServiceAccount? @relation(fields: [serviceAccountId], references: [id], onDelete: Restrict)
+  invitation AccountInvitation? @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  @@index([invitationId], map: "ldap_credential_invitation_idx")
+  @@index([state, updatedAt])
+  @@map("ldap_credential_operations")
+}
+
+model LdapMachineRequest {
+  id Int @id @default(autoincrement())
+  requestKey String @unique @map("request_key") @db.Uuid
+  keyId String @map("key_id") @db.VarChar(64)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  @@index([expiresAt, deletedAt])
+  @@map("ldap_machine_requests")
 }
 
 model SavedSearchFilter {
@@ -295,6 +468,7 @@ model EmployeeSettings {
   timeZone           String    @default("Asia/Tokyo") @map("time_zone") @db.VarChar(64)
   displayLanguage    String    @default("en") @map("display_language") @db.VarChar(64)
   displayCurrency    String    @default("USD") @map("display_currency") @db.VarChar(3)
+  themeId            String    @default("slate") @map("theme_id") @db.VarChar(32)
   projectColumns     Json? @map("project_columns") @db.JsonB
   projectTicketColumns Json? @map("project_ticket_columns") @db.JsonB
   analyticsSelection Json?     @map("analytics_selection") @db.JsonB
@@ -1584,6 +1758,7 @@ model AccountInvitation {
   deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
   employee     Employee  @relation("InvitationRecipient", fields: [employeeId], references: [id], onDelete: Restrict)
   issuedBy     Employee  @relation("InvitationIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
+  credentialOperations LdapCredentialOperation[]
 
   @@index([employeeId, createdAt])
   @@index([issuedById])
@@ -2390,4 +2565,17 @@ model ProjectEvmReport {
  authorIdReference Employee @relation("ProjectEvmReport_authorId",fields:[authorId],references:[id],onDelete:Restrict)
  @@unique([projectId,month,version])
  @@map("project_evm_reports")
+}
+
+model InitialAccountBootstrap {
+  id Int @id @default(autoincrement())
+  bootstrapKey String @unique @default("primary") @map("bootstrap_key") @db.VarChar(32)
+  employeeId Int @unique @map("employee_id")
+  operationKey String @unique @default(dbgenerated("gen_random_uuid()")) @map("operation_key") @db.Uuid
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  employee Employee @relation(fields:[employeeId],references:[id],onDelete:Restrict)
+  @@map("initial_account_bootstraps")
 }

@@ -1,4 +1,6 @@
 [
+  {"code":"system.ldap.read","category":"system","prerequisite":"system.manage","systemOnly":true},
+  {"code":"system.ldap.manage","category":"system","prerequisite":"system.manage","systemOnly":true},
   {"code": "system.invitations.read", "category": "system", "prerequisite": "system.manage", "systemOnly": true},
   {"code": "system.invitations.update", "category": "system", "prerequisite": "system.manage", "systemOnly": true},
   {"code": "projects.preferences.update", "category": "projects", "prerequisite": "projects.read"},

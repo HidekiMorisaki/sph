@@ -1,8 +1,5 @@
 .search-form {
-	--search-placeholder: var(--sph-color-placeholder-light);
-}
-html[data-theme='dark'] .search-form {
-	--search-placeholder: var(--sph-color-placeholder-dark);
+	--search-placeholder: var(--text);
 }
 
 /* Match the visible Skill/Team filter labels throughout the search form. */

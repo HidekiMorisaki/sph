@@ -31,6 +31,13 @@ and source URLs remain available for local builds. Publishing images would need
 a separate full distribution review, including copyleft corresponding-source
 requirements; this record does not authorize image publication.
 
-OpenSSL remains the available Alpine 3.5.9-r0 baseline. The November 10 upstream
-advisory schedules fixed releases for December 1; no unavailable 3.5.10 or
-3.5.9-r1 package is claimed. Record remaining findings in the final diagnosis.
+API, frontend, migration, PostgreSQL and LDAP install Alpine's libcrypto3 and
+libssl3 with a minimum revision of 3.5.9-r1. The LDAP initialization job also
+uses the matching Alpine OpenSSL command-line tool for installation-owned
+certificates. Upstream OpenSSL 3.5.9's Apache-2.0 license is retained as
+`openssl-3.5.9-LICENSE` and identified in the manifest. Alpine publishes the
+packaging and security patches under its signed stable branch.
+
+Node 22.23.5 reports its embedded OpenSSL as 3.5.9. The installer helper and
+offline checkpoint reader use the pinned Node base. Track these copies
+separately when checking the OpenSSL advisories and image contents.

@@ -3,6 +3,31 @@
 	"repositoryUrl": "https://github.com/HidekiMorisaki/sph",
 	"revisionHistory": [
 		{
+			"version": "0.9.0",
+			"releasedAt": "2026-12-02",
+			"changeGroups": {
+				"newFeatures": [
+					"v0_9_0_ldap_foundation",
+					"v0_9_0_ldap_operation_limits",
+					"v0_9_0_ldap_checkpoint",
+					"v0_9_0_personal_themes"
+				],
+				"improvements": [
+					"v0_9_0_runtime_security",
+					"v0_9_0_ldap_request_retention",
+					"v0_9_0_ui_mobile_search",
+					"v0_9_0_ui_workflow_schedule_input",
+					"v0_9_0_ui_dialog_spacing"
+				],
+				"bugFixes": [
+					"v0_9_0_installer_ldap_checkpoint",
+					"v0_9_0_ldap_login_during_change",
+					"v0_9_0_linux_installer_loopback",
+					"v0_9_0_ui_keyboard_navigation"
+				]
+			}
+		},
+		{
 			"version": "0.8.0",
 			"releasedAt": "2026-11-15",
 			"changeGroups": {
@@ -238,6 +263,6 @@
 		}
 	],
 	"noticeIds": [
-		"v0_8_0_development_notice"
+		"v0_9_0_development_notice"
 	]
 }

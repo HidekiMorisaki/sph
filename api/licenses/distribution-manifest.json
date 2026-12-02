@@ -875,6 +875,20 @@
       "sha256": "c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8"
     },
     {
+      "package": "node_modules/ldapts",
+      "version": "9.2.0",
+      "source": "file:../vendor/npm/generated/ldapts-9.2.0",
+      "file": "LICENSE",
+      "sha256": "401092c9637d17daacf5b4a33b5498de28664b2b0820565ba66f42c454a9da42"
+    },
+    {
+      "package": "node_modules/ldapts",
+      "version": "9.2.0",
+      "source": "file:../vendor/npm/generated/ldapts-9.2.0",
+      "file": "LICENSE-SPH",
+      "sha256": "27afbe928c38fab87773a110d35e17bd05a40b21c8c4cd468e437a32e0ca7975"
+    },
+    {
       "package": "node_modules/lodash",
       "version": "4.18.1",
       "source": "https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz",

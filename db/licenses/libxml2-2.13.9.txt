@@ -1,4 +1,4 @@
-libxml2 2.13.9; SPH backport of CVE-2026-86140, preserving Alpine CVE-2026-6732.
+libxml2 2.13.9-r5 from Alpine Linux 3.24.
 Source: https://download.gnome.org/sources/libxml2/2.13/libxml2-2.13.9.tar.xz
 
 Original file Copyright

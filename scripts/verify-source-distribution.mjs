@@ -27,6 +27,12 @@ assert.ok((await read('frontend/static/fonts/OFL.txt')).toString().includes('SIL
 assert.ok((await read('frontend/static/licenses/gentelella-MIT.txt')).toString().includes('Copyright'));
 const native = await json('licenses/build-native/manifest.json');
 for (const entry of native.retainedArtifacts) assert.equal(hash(await read('licenses/build-native/' + entry.file)), entry.sha256, 'Native original notice changed: ' + entry.file);
+const ldapNotices = await json('licenses/ldap/manifest.json');
+for (const [file, expected] of Object.entries(ldapNotices.noticeFiles)) {
+ const path = 'licenses/ldap/' + file;
+ assert.ok(files.includes(path), 'LDAP original notice is not tracked: ' + path);
+ assert.equal(hash(await read(path)), expected, 'LDAP original notice changed: ' + file);
+}
 const supplemental = await json('licenses/npm-supplemental-manifest.json');
 for (const path of ['api/licenses/npm-SUPPLEMENTAL-NOTICES.txt', 'frontend/static/licenses/npm-SUPPLEMENTAL-NOTICES.txt']) assert.equal(hash(await read(path)), supplemental.noticeSha256);
 for (const project of ['api', 'frontend']) {

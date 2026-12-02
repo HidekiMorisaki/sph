@@ -4,6 +4,30 @@
 
 User-facing changes to SME Portal Hub are documented below by release.
 
+## [v0.9.0] - 2026-12-02
+
+### New features
+
+- Employees can use the same credentials to sign in to SPH and connected LDAP applications. LDAPS sign-in was verified with Redmine and Nextcloud in test environments. External Kerberos integration is available as an option.
+- Under System settings → LDAP, administrators can manage directory access, published attributes, groups, POSIX accounts, and search accounts limited to the operations an application needs. Maintenance commands apply limits for search results, search time, concurrent connections, and page size. They also renew service certificates using the existing certificate authority and issue or revoke client certificates.
+- LDAP installations can back up PostgreSQL and the LDAP directory together with their configuration, keys, and service images. Restore verifies the backup and brings the services back with new volumes.
+- Choose and preview the Default, Dark2026, or Warm2026 palette in Personal settings. SPH saves the palette per account and starts existing accounts with the gray Default palette. Browser controls and scrollbars follow the chosen light or dark mode from the first page load.
+
+### Existing feature improvements
+
+- Updated security packages used by the gateway and container runtime. New installations and updates use the same pinned setup image.
+- LDAP automatically removes request records after they are no longer needed to reject duplicates.
+- On phones, open a record's details and use its row actions independently. The top bar gives the current page name priority, and search hints and empty selections are easier to read.
+- Place workflow form components in specific cells without dragging. In the horizontal daily schedule, use arrow keys to move between time slots and Tab to advance to the next control.
+- Improved spacing between stacked cards in dialogs, including the project budget editor and team member settings.
+
+### Bug fixes
+
+- Fixed LDAP-aware backups and updates failing immediately after a fresh installation. Fixed checkpoint creation on native Linux hosts with the default Docker runtime restrictions.
+- Sign-in attempts during LDAP credential changes receive the standard invalid-credentials response and count toward the sign-in limit.
+- Fixed the installer failing its connection check after services started in local-only mode on Linux.
+- Fixed keyboard focus escaping the employee create and edit dialogs. The collapsed sidebar keeps accessible link names, and a skip link takes users directly to the main content.
+
 ## [v0.8.0] - 2026-11-15
 
 ### New features

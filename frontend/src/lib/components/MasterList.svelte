@@ -275,7 +275,7 @@
  {#if loading || searchState?.initializing}<div class="mobile-state"><LoadingSpinner label={loadingLabel ?? commonText.loading} /></div>
  {:else if error}<div class="mobile-state">{#if !errorDismissed}<StatusNotice message={commonText[error]} tone="error" onDismiss={() => errorDismissed = true} />{/if}</div>
  {:else if !items.length}<p class="mobile-state">{emptyLabel ?? commonText.noItems}</p>
- {:else}<ul class="mobile-items">{#each items as item (item.id)}{@const canOpenDetail = detailAllowed(item)}<li><div class="mobile-row" data-row-id={item.id} role="button" aria-disabled={!canOpenDetail} tabindex={canOpenDetail ? 0 : undefined} aria-label={canOpenDetail ? formatLocaleTemplate(commonText.viewDetails, itemLabel(item)) : undefined} onclick={event => rowClick(event, item)} onkeydown={event => rowKeydown(event, item)}><div class="mobile-item-content">{@render mobileItem(item)}</div>{#if canOpenDetail}<span class="mobile-chevron" aria-hidden="true">›</span>{/if}</div></li>{/each}</ul>{/if}
+ {:else}<ul class="mobile-items">{#each items as item (item.id)}{@const canOpenDetail = detailAllowed(item)}<li class="mobile-row" class:mobile-detail-row={canOpenDetail} data-row-id={item.id}>{#if canOpenDetail}<button type="button" class="mobile-detail-button" aria-label={formatLocaleTemplate(commonText.viewDetails, itemLabel(item))} onclick={event => onDetail?.(item, event.currentTarget)}></button>{/if}<div class="mobile-item-content">{@render mobileItem(item)}</div>{#if canOpenDetail}<span class="mobile-chevron" aria-hidden="true">›</span>{/if}</li>{/each}</ul>{/if}
 </div>
 {/if}
 <div class="master-scroll app-table-scroll">
@@ -400,7 +400,10 @@
   .mobile-layout .page-size{display:none}
   .mobile-result-count{margin:0;padding:var(--sph-space-8px) var(--sph-space-12px);color:var(--muted);font-size:var(--font-size-support)}
   .mobile-items{margin:0;padding:0;list-style:none}.mobile-items li+li{border-top:1px solid var(--border-light)}
-  .mobile-row{display:flex;align-items:center;gap:var(--sph-space-8px);min-height:72px;padding:var(--sph-space-12px);cursor:pointer}.mobile-row:focus-visible{outline:2px solid var(--action-primary);outline-offset:-2px}.mobile-row:hover{background:var(--surface-hover,var(--surface-secondary))}
+  .mobile-row{position:relative;display:flex;align-items:center;gap:var(--sph-space-8px);min-height:72px;padding:var(--sph-space-12px)}.mobile-detail-button:focus-visible{outline:2px solid var(--action-primary);outline-offset:-2px}.mobile-detail-row:hover{background:var(--surface-hover,var(--surface-secondary))}
+  .mobile-detail-button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer}
+  .mobile-detail-row .mobile-item-content,.mobile-detail-row .mobile-chevron{position:relative;pointer-events:none}
+  .mobile-detail-row .mobile-item-content :global(:is(button,a,input,select,textarea,label,[role="button"])) {pointer-events:auto}
   .mobile-item-content{flex:1;min-width:0}.mobile-chevron{flex:none;color:var(--muted);font-size:var(--sph-type-24px)}.mobile-state{margin:0;padding:var(--sph-space-20px) var(--sph-space-12px)}
   .mobile-layout .master-header{gap:var(--sph-space-8px);padding:var(--sph-space-12px)}
   .mobile-layout .master-header p{display:none}

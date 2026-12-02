@@ -26,6 +26,37 @@
 	let offsetX = 0;
 	let offsetY = 0;
 
+	function spaceModalCards(backdrop: HTMLDivElement) {
+		let previous = new Map<Element, string>();
+		const scrollBodies = '.app-detail-body, .app-modal-form-body';
+		const secondCard = ':nth-child(n+2 of .app-form-section--framed, .app-detail-section)';
+		function update() {
+			const next = new Map<Element, string>();
+			for (const dialog of backdrop.querySelectorAll(':scope > dialog.app-modal')) {
+				for (const card of dialog.querySelectorAll(secondCard)) {
+					const stack = card.parentElement;
+					const body = stack?.closest(scrollBodies);
+					if (!stack || !body || body.closest('dialog') !== dialog || card.closest('dialog') !== dialog) continue;
+					next.set(body, 'body');
+					if (stack !== body) next.set(stack, 'stack');
+					const tabs = stack.closest('[data-form-tabs-root], [data-detail-tabs-root]');
+					if (tabs && body.contains(tabs)) next.set(tabs, 'tabs');
+				}
+			}
+			for (const element of previous.keys()) {
+				if (!next.has(element)) element.removeAttribute('data-modal-card-spacing');
+			}
+			for (const [element, role] of next) {
+				if (previous.get(element) !== role) element.setAttribute('data-modal-card-spacing', role);
+			}
+			previous = next;
+		}
+		update();
+		const observer = new MutationObserver(update);
+		observer.observe(backdrop, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+		return { destroy() { observer.disconnect(); } };
+	}
+
 	function applyPosition(dialog: HTMLDialogElement) {
 		dialog.style.setProperty('--app-modal-translate-x', `${offsetX}px`);
 		dialog.style.setProperty('--app-modal-translate-y', `${offsetY}px`);
@@ -85,6 +116,6 @@
 
 <svelte:window onresize={resetPosition} />
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={backdropElement} class={`app-modal-backdrop ${className}`.trim()} role="presentation" onpointerdown={handlePointerDown} onpointermove={handlePointerMove} onpointerup={(event) => finishDrag(event.pointerId)} onpointercancel={(event) => finishDrag(event.pointerId)}>
+<div bind:this={backdropElement} use:spaceModalCards class={`app-modal-backdrop ${className}`.trim()} role="presentation" onpointerdown={handlePointerDown} onpointermove={handlePointerMove} onpointerup={(event) => finishDrag(event.pointerId)} onpointercancel={(event) => finishDrag(event.pointerId)}>
 	{@render children()}
 </div>

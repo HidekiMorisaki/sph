@@ -11,6 +11,7 @@
 	import LoadingSpinner from '#lib/components/LoadingSpinner.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
 	import { checkServiceReadiness } from '#lib/service-readiness.mjs';
+	import { apiData } from '#lib/api.js';
 	const pageText = localeMessages.en.login;
 	let startupText = $derived(localeMessages[$localization.displayLanguage].login);
 	type CurrentUser = SessionUser;
@@ -22,7 +23,7 @@
 	const limitMessage = () => (remainingMinutes === 1 ? pageText.rateLimitedOneMinute : pageText.rateLimited).replace('{1}', String(remainingMinutes));
 	let restartReadiness = () => {};
 	async function validateLogin(){identifierError=identifier.trim()?'':pageText.identifierRequired;passwordError=password?'':pageText.passwordRequired;if(identifierError||passwordError){await tick();(identifierError?identifierInput:passwordInput)?.focus();return false;}return true;}
-	async function loadSession(signal?: AbortSignal) {
+	async function loadSession(signal?: AbortSignal, passwordResetRequired = false) {
 		const current = await readSessionUser((input, options) => fetch(input, { ...options,
 			signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000)
 		}));
@@ -32,7 +33,8 @@
 		if (current) {
 			window.dispatchEvent(new CustomEvent('session-user-updated', { detail: current }));
 			const loginPage = new URL(window.location.href);
-			const destination = safeLoginDestination(loginPage.searchParams.get('returnTo')) ?? '/my-page';
+			const destination = passwordResetRequired ? '/personal-settings?credential-reset=required#password'
+				: safeLoginDestination(loginPage.searchParams.get('returnTo')) ?? '/my-page';
 			// HTTP redirects preserve the original fragment on the sign-in URL.
 			window.location.replace(destination.includes('#') ? destination : destination + loginPage.hash);
 		}
@@ -89,7 +91,7 @@
 		message = '';
 		try {
 			if (!await checkServiceReadiness('/v1/readiness')) { waitForService(); return; }
-			const response = await fetch('/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier, password }), signal: AbortSignal.timeout(10000) });
+			const response = await fetch('/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier, password }), signal: AbortSignal.timeout(60000) });
 			if (response.status >= 500 || !response.headers.get('content-type')?.includes('application/json')) { waitForService(); return; }
 			if (response.status === 429) {
 				const seconds = Number(response.headers.get('retry-after'));
@@ -101,8 +103,9 @@
 				return;
 			}
 			if (!response.ok) { message = response.status === 401 ? pageText.invalidCredentials : pageText.loginFailed; return; }
+			const result = await apiData<{ passwordResetRequired?: boolean }>(response);
 			password = '';
-			await loadSession();
+			await loadSession(undefined, result.passwordResetRequired === true);
 		} catch { waitForService(); }
 		finally { isSubmitting = false; }
 	}

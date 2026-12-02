@@ -82,7 +82,42 @@ export async function initializeRequiredData(client, catalog, input) {
  return legacyType.rowCount && input.employmentType !== name ? legacyType.rows[0].id : masterIds.employment_types[index];
 }
 
-export async function assertSampleDatabaseEmpty(client) {
+async function assertInitialLdapRows(client, configuredBaseDn) {
+ const defaultBaseDn = 'dc=sph,dc=local';
+ const baseDn = configuredBaseDn ?? defaultBaseDn;
+ // m0049 seeds revision 1 and m0053 advances it to 2. Bootstrap adds
+ // revision 3 only when it applies a custom Base DN.
+ const revision = baseDn === defaultBaseDn ? 2 : 3;
+ const { rows: [initial] } = await client.query(`
+  SELECT
+   (SELECT count(*) = 2 AND count(*) FILTER (
+     WHERE number_kind IN ('uid','gid') AND next_value=10000
+      AND deleted_at IS NULL AND updated_at=created_at
+    ) = 2 FROM ldap_posix_counters) AS counters,
+   (SELECT count(*) = 1 AND count(*) FILTER (
+     WHERE id=1 AND settings_key='primary' AND deleted_at IS NULL
+      AND base_dn=$1 AND revision=$2 AND NOT public_enabled
+      AND search_size_limit=500 AND search_time_limit_seconds=10
+      AND connection_limit=100 AND page_size_limit=100
+      AND public_attributes=ARRAY['objectClass','uid','cn','givenName','sn','mail','employeeNumber','ou','memberOf','member']::text[]
+      AND NOT kerberos_enabled AND kerberos_realm IS NULL AND kerberos_service_principal IS NULL
+      AND NOT posix_enabled AND posix_uid_start=200000 AND posix_gid_start=200000
+      AND posix_home_pattern='/home/{uid}' AND posix_shell='/bin/sh' AND posix_primary_group_id IS NULL
+      AND (certificate_not_after IS NOT NULL)=$3
+    ) = 1 FROM ldap_settings) AS settings,
+   (SELECT count(*) = $2 AND count(*) FILTER (
+     WHERE entity_type='settings' AND entity_key='primary' AND source_version BETWEEN 1 AND $2
+      AND state='pending' AND attempts=0 AND deleted_at IS NULL
+      AND leased_until IS NULL AND lease_key IS NULL AND error_code IS NULL
+      AND updated_at=created_at AND available_at=created_at
+    ) = $2 FROM ldap_sync_events) AS events
+ `, [baseDn, revision, configuredBaseDn != null]);
+ if (!initial.counters || !initial.settings || !initial.events) {
+  throw new Error('Unexpected LDAP data before sample installation.');
+ }
+}
+
+export async function assertSampleDatabaseEmpty(client, configuredBaseDn) {
 
  // Fresh installation accepts only the current seven exact bundled definitions.
  const bundled = JSON.parse(readFileSync(new URL('../widgets/catalogue.json', import.meta.url), 'utf8')).widgets;
@@ -93,9 +128,10 @@ export async function assertSampleDatabaseEmpty(client) {
   const row = await client.query('SELECT r.id FROM widget_releases r JOIN widget_approvals a ON a.release_id=r.id WHERE r.source_id=$1 AND r.definition=$2::jsonb AND r.deleted_at IS NULL AND a.deleted_at IS NULL AND a.allowed=$3', [source.rows[0].id, JSON.stringify(definition), ['sph.book_notices','sph.book_loans','sph.account'].includes(definition.id)]);
   if (row.rowCount !== 1) throw new Error('Modified widget seed before sample installation.');
  }
+ await assertInitialLdapRows(client, configuredBaseDn);
  const tables = (await client.query("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> '_prisma_migrations' ORDER BY tablename")).rows;
  for (const {tablename} of tables) {
-  if (['widget_sources','widget_releases','widget_approvals'].includes(tablename)) continue;
+  if (['widget_sources','widget_releases','widget_approvals','ldap_posix_counters','ldap_settings','ldap_sync_events'].includes(tablename)) continue;
   // m0043 creates this default before the initial-data transaction starts.
   // Accept only that pristine seed, never an operated or logically deleted row.
   if (tablename === 'account_invitation_settings') {

@@ -1,218 +1,10 @@
-Caddy 2.11.7 gateway runtime: license texts and notices
-Image source: alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
-Caddy is rebuilt from the unchanged v2.11.7 entry point with Go 1.26.10 and x/net v0.60.0.
-The distributed image contains that static executable, the Mozilla CA bundle 20261020-r0 and these notices.
+Caddy 2.11.9 gateway runtime: license texts and notices
+The runtime contains the Caddy executable built with Go 1.26.11, the Mozilla CA bundle 20261020-r0, and these notices.
+The module versions match the compiled gateway dependency list.
 
 
-===== Caddy 2.11.7 =====
-Source: https://raw.githubusercontent.com/caddyserver/caddy/v2.11.7/LICENSE
-
-
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright [yyyy] [name of copyright owner]
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-
-
-===== Go standard library 1.26.10 =====
-Source: https://raw.githubusercontent.com/golang/go/go1.26.10/LICENSE
+===== Go standard library 1.26.11 =====
+Source: https://raw.githubusercontent.com/golang/go/go1.26.11/LICENSE
 
 Copyright 2009 The Go Authors.
 
@@ -241,6 +33,33 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+===== Go standard library 1.26.11 patent grant =====
+Source: https://raw.githubusercontent.com/golang/go/go1.26.11/PATENTS
+
+Additional IP Rights Grant (Patents)
+
+"This implementation" means the copyrightable works distributed by
+Google as part of the Go project.
+
+Google hereby grants to You a perpetual, worldwide, non-exclusive,
+no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import,
+transfer and otherwise run, modify and propagate the contents of this
+implementation of Go, where such license applies only to those patent
+claims, both currently owned or controlled by Google and acquired in
+the future, licensable by Google that are necessarily infringed by this
+implementation of Go.  This grant does not include claims that would be
+infringed only as a consequence of further modification of this
+implementation.  If you or your agent or exclusive licensee institute or
+order or agree to the institution of patent litigation against any
+entity (including a cross-claim or counterclaim in a lawsuit) alleging
+that this implementation of Go or any code incorporated within this
+implementation of Go constitutes direct or contributory patent
+infringement, or inducement of patent infringement, then any patent
+rights granted to you under this License for this implementation of Go
+shall terminate as of the date such litigation is filed.
 
 
 ===== Mozilla CA certificate data 20261020 =====
@@ -2043,8 +1862,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== github.com/burntsushi/toml 1.6.0 / caddy-license-audit\github.com__burntsushi__toml@1.6.0__COPYING =====
-Source: https://proxy.golang.org/github.com/burntsushi/toml/@v/v1.6.0.zip
+===== github.com/BurntSushi/toml 1.6.0 / cmd/toml-test-decoder/COPYING =====
+Source: https://proxy.golang.org/github.com/!burnt!sushi/toml/@v/v1.6.0.zip
 
 The MIT License (MIT)
 
@@ -2069,8 +1888,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-===== github.com/burntsushi/toml 1.6.0 / caddy-license-audit\github.com__burntsushi__toml@1.6.0__cmd__toml-test-decoder__COPYING =====
-Source: https://proxy.golang.org/github.com/burntsushi/toml/@v/v1.6.0.zip
+===== github.com/BurntSushi/toml 1.6.0 / cmd/toml-test-encoder/COPYING =====
+Source: https://proxy.golang.org/github.com/!burnt!sushi/toml/@v/v1.6.0.zip
 
 The MIT License (MIT)
 
@@ -2095,8 +1914,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-===== github.com/burntsushi/toml 1.6.0 / caddy-license-audit\github.com__burntsushi__toml@1.6.0__cmd__toml-test-encoder__COPYING =====
-Source: https://proxy.golang.org/github.com/burntsushi/toml/@v/v1.6.0.zip
+===== github.com/BurntSushi/toml 1.6.0 / cmd/tomlv/COPYING =====
+Source: https://proxy.golang.org/github.com/!burnt!sushi/toml/@v/v1.6.0.zip
 
 The MIT License (MIT)
 
@@ -2121,8 +1940,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-===== github.com/burntsushi/toml 1.6.0 / caddy-license-audit\github.com__burntsushi__toml@1.6.0__cmd__tomlv__COPYING =====
-Source: https://proxy.golang.org/github.com/burntsushi/toml/@v/v1.6.0.zip
+===== github.com/BurntSushi/toml 1.6.0 / COPYING =====
+Source: https://proxy.golang.org/github.com/!burnt!sushi/toml/@v/v1.6.0.zip
 
 The MIT License (MIT)
 
@@ -2147,8 +1966,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-===== github.com/caddyserver/caddy/v2 2.11.7 / caddy-license-audit\github.com__caddyserver__caddy__v2@2.11.7__AUTHORS =====
-Source: https://proxy.golang.org/github.com/caddyserver/caddy/v2/@v/v2.11.7.zip
+===== github.com/caddyserver/caddy/v2 2.11.9 / AUTHORS =====
+Source: https://proxy.golang.org/github.com/caddyserver/caddy/v2/@v/v2.11.9.zip
 
 # This is the official list of Caddy Authors for copyright purposes.
 # Authors may be either individual people or legal entities.
@@ -2162,8 +1981,8 @@ Light Code Labs <sales@lightcodelabs.com>
 Ardan Labs <info@ardanlabs.com>
 
 
-===== github.com/caddyserver/caddy/v2 2.11.7 / caddy-license-audit\github.com__caddyserver__caddy__v2@2.11.7__LICENSE =====
-Source: https://proxy.golang.org/github.com/caddyserver/caddy/v2/@v/v2.11.7.zip
+===== github.com/caddyserver/caddy/v2 2.11.9 / LICENSE =====
+Source: https://proxy.golang.org/github.com/caddyserver/caddy/v2/@v/v2.11.9.zip
 
 
                                  Apache License
@@ -3041,8 +2860,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-===== github.com/deruina/timberjack 1.4.8 / caddy-license-audit\github.com__deruina__timberjack@1.4.8__LICENSE =====
-Source: https://proxy.golang.org/github.com/deruina/timberjack/@v/v1.4.8.zip
+===== github.com/DeRuina/timberjack 1.4.8 / LICENSE =====
+Source: https://proxy.golang.org/github.com/!de!ruina/timberjack/@v/v1.4.8.zip
 
 The MIT License (MIT)
 
@@ -3065,6 +2884,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
 
 ===== github.com/dlclark/regexp2/v2 2.8.0 / caddy-license-audit\github.com__dlclark__regexp2__v2@2.8.0__LICENSE =====
 Source: https://proxy.golang.org/github.com/dlclark/regexp2/v2/@v/v2.8.0.zip
@@ -3233,8 +3053,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-===== github.com/go-chi/chi/v5 5.3.2 / caddy-license-audit\github.com__go-chi__chi__v5@5.3.2__LICENSE =====
-Source: https://proxy.golang.org/github.com/go-chi/chi/v5/@v/v5.3.2.zip
+===== github.com/go-chi/chi/v5 5.5.0 / LICENSE =====
+Source: https://proxy.golang.org/github.com/go-chi/chi/v5/@v/v5.5.0.zip
 
 Copyright (c) 2015-present Peter Kieltyka (https://github.com/pkieltyka), Google Inc.
 
@@ -3497,8 +3317,40 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== github.com/go-jose/go-jose/v4 4.1.5 / caddy-license-audit\github.com__go-jose__go-jose__v4@4.1.5__LICENSE =====
-Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.5.zip
+===== github.com/go-jose/go-jose/v4 4.1.6 / json/LICENSE =====
+Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.6.zip
+
+Copyright (c) 2012 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+===== github.com/go-jose/go-jose/v4 4.1.6 / LICENSE =====
+Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.6.zip
 
 
                                  Apache License
@@ -3702,38 +3554,6 @@ Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.5.zip
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-
-
-===== github.com/go-jose/go-jose/v4 4.1.5 / caddy-license-audit\github.com__go-jose__go-jose__v4@4.1.5__json__LICENSE =====
-Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.5.zip
-
-Copyright (c) 2012 The Go Authors. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ===== github.com/go-logr/logr 1.4.4 / caddy-license-audit\github.com__go-logr__logr@1.4.4__LICENSE =====
@@ -5635,8 +5455,8 @@ SOFTWARE.
 
 
 
-===== github.com/kimmachinegun/automemlimit 1.0.0 / caddy-license-audit\github.com__kimmachinegun__automemlimit@1.0.0__LICENSE =====
-Source: https://proxy.golang.org/github.com/kimmachinegun/automemlimit/@v/v1.0.0.zip
+===== github.com/KimMachineGun/automemlimit 1.0.0 / LICENSE =====
+Source: https://proxy.golang.org/github.com/!kim!machine!gun/automemlimit/@v/v1.0.0.zip
 
 MIT License
 
@@ -5661,8 +5481,278 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
+===== github.com/klauspost/compress 1.20.4 / gzhttp/LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2016-2017 The New York Times Company
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+===== github.com/klauspost/compress 1.20.4 / internal/lz4ref/LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
+
+Copyright (c) 2015, Pierre Curto
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of xxHash nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+===== github.com/klauspost/compress 1.20.4 / internal/snapref/LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
+
+Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+===== github.com/klauspost/compress 1.20.4 / LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
 
 Copyright (c) 2012 The Go Authors. All rights reserved.
 Copyright (c) 2019 Klaus Post. All rights reserved.
@@ -5970,279 +6060,46 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__gzhttp__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
+===== github.com/klauspost/compress 1.20.4 / s2/cmd/internal/filepathx/LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
 
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
+Copyright 2016 The filepathx Authors
 
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-   1. Definitions.
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright 2016-2017 The New York Times Company
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__internal__lz4ref__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
+===== github.com/klauspost/compress 1.20.4 / s2/cmd/internal/readahead/LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
 
-Copyright (c) 2015, Pierre Curto
-All rights reserved.
+The MIT License (MIT)
 
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
+Copyright (c) 2015 Klaus Post
 
-* Redistributions of source code must retain the above copyright notice, this
-  list of conditions and the following disclaimer.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-* Redistributions in binary form must reproduce the above copyright notice,
-  this list of conditions and the following disclaimer in the documentation
-  and/or other materials provided with the distribution.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-* Neither the name of xxHash nor the names of its
-  contributors may be used to endorse or promote products derived from
-  this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 
-
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__internal__snapref__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
-
-Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__s2__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
+===== github.com/klauspost/compress 1.20.4 / s2/LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
 
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
 Copyright (c) 2019 Klaus Post. All rights reserved.
@@ -6274,47 +6131,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__s2__cmd__internal__filepathx__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
-
-Copyright 2016 The filepathx Authors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__s2__cmd__internal__readahead__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
-
-The MIT License (MIT)
-
-Copyright (c) 2015 Klaus Post
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__snappy__AUTHORS =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
+===== github.com/klauspost/compress 1.20.4 / snappy/AUTHORS =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
 
 # This is the official list of Snappy-Go authors for copyright purposes.
 # This file is distinct from the CONTRIBUTORS files.
@@ -6336,8 +6154,8 @@ Rodolfo Carvalho <rhcarvalho@gmail.com>
 Sebastien Binet <seb.binet@gmail.com>
 
 
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__snappy__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
+===== github.com/klauspost/compress 1.20.4 / snappy/LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
 
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
 
@@ -6368,8 +6186,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__snappy__xerial__LICENSE =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
+===== github.com/klauspost/compress 1.20.4 / snappy/xerial/LICENSE =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
 
 The MIT License (MIT)
 
@@ -6395,8 +6213,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-===== github.com/klauspost/compress 1.20.1 / caddy-license-audit\github.com__klauspost__compress@1.20.1__zstd__internal__xxhash__LICENSE.txt =====
-Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.1.zip
+===== github.com/klauspost/compress 1.20.4 / zstd/internal/xxhash/LICENSE.txt =====
+Source: https://proxy.golang.org/github.com/klauspost/compress/@v/v1.20.4.zip
 
 Copyright (c) 2016 Caleb Spare
 
@@ -6509,8 +6327,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== github.com/masterminds/goutils 1.1.1 / caddy-license-audit\github.com__masterminds__goutils@1.1.1__LICENSE.txt =====
-Source: https://proxy.golang.org/github.com/masterminds/goutils/@v/v1.1.1.zip
+===== github.com/Masterminds/goutils 1.1.1 / LICENSE.txt =====
+Source: https://proxy.golang.org/github.com/!masterminds/goutils/@v/v1.1.1.zip
 
 
                                  Apache License
@@ -6716,8 +6534,8 @@ Source: https://proxy.golang.org/github.com/masterminds/goutils/@v/v1.1.1.zip
    limitations under the License.
 
 
-===== github.com/masterminds/semver/v3 3.5.0 / caddy-license-audit\github.com__masterminds__semver__v3@3.5.0__LICENSE.txt =====
-Source: https://proxy.golang.org/github.com/masterminds/semver/v3/@v/v3.5.0.zip
+===== github.com/Masterminds/semver/v3 3.5.0 / LICENSE.txt =====
+Source: https://proxy.golang.org/github.com/!masterminds/semver/v3/@v/v3.5.0.zip
 
 Copyright (C) 2014-2019, Matt Butcher and Matt Farina
 
@@ -6740,8 +6558,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-===== github.com/masterminds/sprig/v3 3.3.0 / caddy-license-audit\github.com__masterminds__sprig__v3@3.3.0__LICENSE.txt =====
-Source: https://proxy.golang.org/github.com/masterminds/sprig/v3/@v/v3.3.0.zip
+===== github.com/Masterminds/sprig/v3 3.3.0 / LICENSE.txt =====
+Source: https://proxy.golang.org/github.com/!masterminds/sprig/v3/@v/v3.3.0.zip
 
 Copyright (C) 2013-2020 Masterminds
 
@@ -8143,8 +7961,8 @@ This product includes software developed at
 SoundCloud Ltd. (http://soundcloud.com/).
 
 
-===== github.com/prometheus/common 0.71.0 / caddy-license-audit\github.com__prometheus__common@0.71.0__LICENSE =====
-Source: https://proxy.golang.org/github.com/prometheus/common/@v/v0.71.0.zip
+===== github.com/prometheus/common 0.72.0 / LICENSE =====
+Source: https://proxy.golang.org/github.com/prometheus/common/@v/v0.72.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -8349,8 +8167,8 @@ Source: https://proxy.golang.org/github.com/prometheus/common/@v/v0.71.0.zip
    limitations under the License.
 
 
-===== github.com/prometheus/common 0.71.0 / caddy-license-audit\github.com__prometheus__common@0.71.0__NOTICE =====
-Source: https://proxy.golang.org/github.com/prometheus/common/@v/v0.71.0.zip
+===== github.com/prometheus/common 0.72.0 / NOTICE =====
+Source: https://proxy.golang.org/github.com/prometheus/common/@v/v0.72.0.zip
 
 Common libraries shared by Prometheus Go components.
 Copyright 2015 The Prometheus Authors
@@ -8961,8 +8779,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 """
 
 
-===== github.com/shurcool/sanitized_anchor_name 1.0.0 / caddy-license-audit\github.com__shurcool__sanitized_anchor_name@1.0.0__LICENSE =====
-Source: https://proxy.golang.org/github.com/shurcool/sanitized_anchor_name/@v/v1.0.0.zip
+===== github.com/shurcooL/sanitized_anchor_name 1.0.0 / LICENSE =====
+Source: https://proxy.golang.org/github.com/shurcoo!l/sanitized_anchor_name/@v/v1.0.0.zip
 
 MIT License
 
@@ -13145,8 +12963,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/@v/v1.46.0.zip
+===== go.opentelemetry.io/otel 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -13380,8 +13198,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc 0.22.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__otlp__otlplog__otlploggrpc@0.22.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc/@v/v0.22.0.zip
+
+===== go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc 0.23.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc/@v/v0.23.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -13615,8 +13434,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp 0.22.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__otlp__otlplog__otlploghttp@0.22.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp/@v/v0.22.0.zip
+
+===== go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp 0.23.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp/@v/v0.23.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -13850,8 +13670,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__otlp__otlpmetric__otlpmetricgrpc@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -14085,8 +13906,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__otlp__otlpmetric__otlpmetrichttp@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -14320,8 +14142,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/otlp/otlptrace 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__otlp__otlptrace@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/exporters/otlp/otlptrace 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -14555,8 +14378,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__otlp__otlptrace__otlptracegrpc@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -14790,8 +14614,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__otlp__otlptrace__otlptracehttp@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -15025,8 +14850,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/prometheus 0.68.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__prometheus@0.68.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/prometheus/@v/v0.68.0.zip
+
+===== go.opentelemetry.io/otel/exporters/prometheus 0.69.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/prometheus/@v/v0.69.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -15260,8 +15086,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/stdout/stdoutlog 0.22.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__stdout__stdoutlog@0.22.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/stdout/stdoutlog/@v/v0.22.0.zip
+
+===== go.opentelemetry.io/otel/exporters/stdout/stdoutlog 0.23.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/stdout/stdoutlog/@v/v0.23.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -15495,8 +15322,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/stdout/stdoutmetric 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__stdout__stdoutmetric@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/stdout/stdoutmetric/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/exporters/stdout/stdoutmetric 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/stdout/stdoutmetric/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -15730,8 +15558,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/exporters/stdout/stdouttrace 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__exporters__stdout__stdouttrace@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/stdout/stdouttrace/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/exporters/stdout/stdouttrace 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/exporters/stdout/stdouttrace/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -15965,8 +15794,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/log 0.22.0 / caddy-license-audit\go.opentelemetry.io__otel__log@0.22.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/log/@v/v0.22.0.zip
+
+===== go.opentelemetry.io/otel/log 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/log/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -16200,8 +16030,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/metric 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__metric@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/metric/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/metric 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/metric/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -16435,8 +16266,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/sdk 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__sdk@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/sdk/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/sdk 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/sdk/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -16670,8 +16502,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/sdk/log 0.22.0 / caddy-license-audit\go.opentelemetry.io__otel__sdk__log@0.22.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/sdk/log/@v/v0.22.0.zip
+
+===== go.opentelemetry.io/otel/sdk/log 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/sdk/log/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -16905,8 +16738,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/sdk/metric 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__sdk__metric@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/sdk/metric/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/sdk/metric 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/sdk/metric/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -17140,8 +16974,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-===== go.opentelemetry.io/otel/trace 1.46.0 / caddy-license-audit\go.opentelemetry.io__otel__trace@1.46.0__LICENSE =====
-Source: https://proxy.golang.org/go.opentelemetry.io/otel/trace/@v/v1.46.0.zip
+
+===== go.opentelemetry.io/otel/trace 1.47.0 / LICENSE =====
+Source: https://proxy.golang.org/go.opentelemetry.io/otel/trace/@v/v1.47.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -17374,6 +17209,7 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 
 ===== go.opentelemetry.io/proto/otlp 1.11.0 / caddy-license-audit\go.opentelemetry.io__proto__otlp@1.11.0__LICENSE =====
 Source: https://proxy.golang.org/go.opentelemetry.io/proto/otlp/@v/v1.11.0.zip
@@ -18193,8 +18029,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-===== golang.org/x/crypto 0.57.0 / caddy-license-audit\golang.org__x__crypto@0.57.0__LICENSE =====
-Source: https://proxy.golang.org/golang.org/x/crypto/@v/v0.57.0.zip
+===== golang.org/x/crypto 0.59.0 / LICENSE =====
+Source: https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip
 
 Copyright 2009 The Go Authors.
 
@@ -18225,8 +18061,35 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== golang.org/x/crypto/x509roots/fallback 0.0.0-20260929172509-b39ff6d641ec / caddy-license-audit\golang.org__x__crypto__x509roots__fallback@0.0.0-20260929172509-b39ff6d641ec__LICENSE =====
-Source: https://proxy.golang.org/golang.org/x/crypto/x509roots/fallback/@v/v0.0.0-20260929172509-b39ff6d641ec.zip
+===== golang.org/x/crypto 0.59.0 / PATENTS =====
+Source: https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip
+
+Additional IP Rights Grant (Patents)
+
+"This implementation" means the copyrightable works distributed by
+Google as part of the Go project.
+
+Google hereby grants to You a perpetual, worldwide, non-exclusive,
+no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import,
+transfer and otherwise run, modify and propagate the contents of this
+implementation of Go, where such license applies only to those patent
+claims, both currently owned or controlled by Google and acquired in
+the future, licensable by Google that are necessarily infringed by this
+implementation of Go.  This grant does not include claims that would be
+infringed only as a consequence of further modification of this
+implementation.  If you or your agent or exclusive licensee institute or
+order or agree to the institution of patent litigation against any
+entity (including a cross-claim or counterclaim in a lawsuit) alleging
+that this implementation of Go or any code incorporated within this
+implementation of Go constitutes direct or contributory patent
+infringement, or inducement of patent infringement, then any patent
+rights granted to you under this License for this implementation of Go
+shall terminate as of the date such litigation is filed.
+
+
+===== golang.org/x/crypto/x509roots/fallback 0.0.0-20261030153154-30a33513ff6d / LICENSE =====
+Source: https://proxy.golang.org/golang.org/x/crypto/x509roots/fallback/@v/v0.0.0-20261030153154-30a33513ff6d.zip
 
 Copyright 2009 The Go Authors.
 
@@ -18289,8 +18152,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== golang.org/x/net 0.60.0 / caddy-license-audit\golang.org__x__net@0.60.0__LICENSE =====
-Source: https://proxy.golang.org/golang.org/x/net/@v/v0.60.0.zip
+===== golang.org/x/net 0.62.0 / LICENSE =====
+Source: https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.zip
 
 Copyright 2009 The Go Authors.
 
@@ -18319,6 +18182,33 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+===== golang.org/x/net 0.62.0 / PATENTS =====
+Source: https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.zip
+
+Additional IP Rights Grant (Patents)
+
+"This implementation" means the copyrightable works distributed by
+Google as part of the Go project.
+
+Google hereby grants to You a perpetual, worldwide, non-exclusive,
+no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import,
+transfer and otherwise run, modify and propagate the contents of this
+implementation of Go, where such license applies only to those patent
+claims, both currently owned or controlled by Google and acquired in
+the future, licensable by Google that are necessarily infringed by this
+implementation of Go.  This grant does not include claims that would be
+infringed only as a consequence of further modification of this
+implementation.  If you or your agent or exclusive licensee institute or
+order or agree to the institution of patent litigation against any
+entity (including a cross-claim or counterclaim in a lawsuit) alleging
+that this implementation of Go or any code incorporated within this
+implementation of Go constitutes direct or contributory patent
+infringement, or inducement of patent infringement, then any patent
+rights granted to you under this License for this implementation of Go
+shall terminate as of the date such litigation is filed.
 
 
 ===== golang.org/x/oauth2 0.37.0 / caddy-license-audit\golang.org__x__oauth2@0.37.0__LICENSE =====
@@ -18353,8 +18243,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== golang.org/x/sync 0.23.0 / caddy-license-audit\golang.org__x__sync@0.23.0__LICENSE =====
-Source: https://proxy.golang.org/golang.org/x/sync/@v/v0.23.0.zip
+===== golang.org/x/sync 0.25.0 / LICENSE =====
+Source: https://proxy.golang.org/golang.org/x/sync/@v/v0.25.0.zip
 
 Copyright 2009 The Go Authors.
 
@@ -18385,8 +18275,35 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== golang.org/x/sys 0.48.0 / caddy-license-audit\golang.org__x__sys@0.48.0__LICENSE =====
-Source: https://proxy.golang.org/golang.org/x/sys/@v/v0.48.0.zip
+===== golang.org/x/sync 0.25.0 / PATENTS =====
+Source: https://proxy.golang.org/golang.org/x/sync/@v/v0.25.0.zip
+
+Additional IP Rights Grant (Patents)
+
+"This implementation" means the copyrightable works distributed by
+Google as part of the Go project.
+
+Google hereby grants to You a perpetual, worldwide, non-exclusive,
+no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import,
+transfer and otherwise run, modify and propagate the contents of this
+implementation of Go, where such license applies only to those patent
+claims, both currently owned or controlled by Google and acquired in
+the future, licensable by Google that are necessarily infringed by this
+implementation of Go.  This grant does not include claims that would be
+infringed only as a consequence of further modification of this
+implementation.  If you or your agent or exclusive licensee institute or
+order or agree to the institution of patent litigation against any
+entity (including a cross-claim or counterclaim in a lawsuit) alleging
+that this implementation of Go or any code incorporated within this
+implementation of Go constitutes direct or contributory patent
+infringement, or inducement of patent infringement, then any patent
+rights granted to you under this License for this implementation of Go
+shall terminate as of the date such litigation is filed.
+
+
+===== golang.org/x/sys 0.50.0 / LICENSE =====
+Source: https://proxy.golang.org/golang.org/x/sys/@v/v0.50.0.zip
 
 Copyright 2009 The Go Authors.
 
@@ -18417,8 +18334,35 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== golang.org/x/term 0.46.0 / caddy-license-audit\golang.org__x__term@0.46.0__LICENSE =====
-Source: https://proxy.golang.org/golang.org/x/term/@v/v0.46.0.zip
+===== golang.org/x/sys 0.50.0 / PATENTS =====
+Source: https://proxy.golang.org/golang.org/x/sys/@v/v0.50.0.zip
+
+Additional IP Rights Grant (Patents)
+
+"This implementation" means the copyrightable works distributed by
+Google as part of the Go project.
+
+Google hereby grants to You a perpetual, worldwide, non-exclusive,
+no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import,
+transfer and otherwise run, modify and propagate the contents of this
+implementation of Go, where such license applies only to those patent
+claims, both currently owned or controlled by Google and acquired in
+the future, licensable by Google that are necessarily infringed by this
+implementation of Go.  This grant does not include claims that would be
+infringed only as a consequence of further modification of this
+implementation.  If you or your agent or exclusive licensee institute or
+order or agree to the institution of patent litigation against any
+entity (including a cross-claim or counterclaim in a lawsuit) alleging
+that this implementation of Go or any code incorporated within this
+implementation of Go constitutes direct or contributory patent
+infringement, or inducement of patent infringement, then any patent
+rights granted to you under this License for this implementation of Go
+shall terminate as of the date such litigation is filed.
+
+
+===== golang.org/x/term 0.48.0 / LICENSE =====
+Source: https://proxy.golang.org/golang.org/x/term/@v/v0.48.0.zip
 
 Copyright 2009 The Go Authors.
 
@@ -18449,8 +18393,35 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== golang.org/x/text 0.42.0 / caddy-license-audit\golang.org__x__text@0.42.0__LICENSE =====
-Source: https://proxy.golang.org/golang.org/x/text/@v/v0.42.0.zip
+===== golang.org/x/term 0.48.0 / PATENTS =====
+Source: https://proxy.golang.org/golang.org/x/term/@v/v0.48.0.zip
+
+Additional IP Rights Grant (Patents)
+
+"This implementation" means the copyrightable works distributed by
+Google as part of the Go project.
+
+Google hereby grants to You a perpetual, worldwide, non-exclusive,
+no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import,
+transfer and otherwise run, modify and propagate the contents of this
+implementation of Go, where such license applies only to those patent
+claims, both currently owned or controlled by Google and acquired in
+the future, licensable by Google that are necessarily infringed by this
+implementation of Go.  This grant does not include claims that would be
+infringed only as a consequence of further modification of this
+implementation.  If you or your agent or exclusive licensee institute or
+order or agree to the institution of patent litigation against any
+entity (including a cross-claim or counterclaim in a lawsuit) alleging
+that this implementation of Go or any code incorporated within this
+implementation of Go constitutes direct or contributory patent
+infringement, or inducement of patent infringement, then any patent
+rights granted to you under this License for this implementation of Go
+shall terminate as of the date such litigation is filed.
+
+
+===== golang.org/x/text 0.44.0 / LICENSE =====
+Source: https://proxy.golang.org/golang.org/x/text/@v/v0.44.0.zip
 
 Copyright 2009 The Go Authors.
 
@@ -18479,6 +18450,33 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+===== golang.org/x/text 0.44.0 / PATENTS =====
+Source: https://proxy.golang.org/golang.org/x/text/@v/v0.44.0.zip
+
+Additional IP Rights Grant (Patents)
+
+"This implementation" means the copyrightable works distributed by
+Google as part of the Go project.
+
+Google hereby grants to You a perpetual, worldwide, non-exclusive,
+no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import,
+transfer and otherwise run, modify and propagate the contents of this
+implementation of Go, where such license applies only to those patent
+claims, both currently owned or controlled by Google and acquired in
+the future, licensable by Google that are necessarily infringed by this
+implementation of Go.  This grant does not include claims that would be
+infringed only as a consequence of further modification of this
+implementation.  If you or your agent or exclusive licensee institute or
+order or agree to the institution of patent litigation against any
+entity (including a cross-claim or counterclaim in a lawsuit) alleging
+that this implementation of Go or any code incorporated within this
+implementation of Go constitutes direct or contributory patent
+infringement, or inducement of patent infringement, then any patent
+rights granted to you under this License for this implementation of Go
+shall terminate as of the date such litigation is filed.
 
 
 ===== golang.org/x/time 0.16.0 / caddy-license-audit\golang.org__x__time@0.16.0__LICENSE =====
@@ -18593,8 +18591,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== google.golang.org/genproto/googleapis/api 0.0.0-20260921155816-b14227669459 / caddy-license-audit\google.golang.org__genproto__googleapis__api@0.0.0-20260921155816-b14227669459__LICENSE =====
-Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0.0.0-20260921155816-b14227669459.zip
+===== google.golang.org/genproto/googleapis/api 0.0.0-20260928230214-8a89bd6388cc / LICENSE =====
+Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0.0.0-20260928230214-8a89bd6388cc.zip
 
 
                                  Apache License
@@ -18800,8 +18798,8 @@ Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0
    limitations under the License.
 
 
-===== google.golang.org/genproto/googleapis/rpc 0.0.0-20260921155816-b14227669459 / caddy-license-audit\google.golang.org__genproto__googleapis__rpc@0.0.0-20260921155816-b14227669459__LICENSE =====
-Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/rpc/@v/v0.0.0-20260921155816-b14227669459.zip
+===== google.golang.org/genproto/googleapis/rpc 0.0.0-20260928230214-8a89bd6388cc / LICENSE =====
+Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/rpc/@v/v0.0.0-20260928230214-8a89bd6388cc.zip
 
 
                                  Apache License
@@ -19621,4 +19619,3 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-

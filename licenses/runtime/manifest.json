@@ -76,5 +76,11 @@
     "archiveSha256": "0063029a3eb228fd494b6804613ac53c30372a1a79ac83e23cefa78368767726",
     "sourcePath": "apk-tools-v3.0.9/LICENSE",
     "sha256": "b3c87315aae4c9f276c37168f2655dd8bd990544d7a0bbfb929664155c7ab257"
+  },
+  {
+    "name": "openssl-3.5.9-LICENSE",
+    "source": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.9/LICENSE.txt",
+    "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+    "bytes": 10175
   }
 ]

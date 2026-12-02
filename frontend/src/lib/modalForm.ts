@@ -2,7 +2,7 @@ function normalize(value: unknown): unknown {
 	if (Array.isArray(value)) {
 		const normalized = value.map(normalize);
 		return normalized.every((item) => item == null || ['string', 'number', 'boolean'].includes(typeof item))
-			? [...normalized].sort((left, right) => String(left).localeCompare(String(right)))
+			? normalized.sort((left, right) => String(left).localeCompare(String(right)))
 			: normalized;
 	}
 	if (value && typeof value === 'object') {

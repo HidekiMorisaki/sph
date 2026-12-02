@@ -33,6 +33,22 @@
  function color(item:ScheduleItem){return calendars.find(calendar=>item.calendarKeys?.includes(calendar.key))?.color??'#2563eb';}
  function label(item:ScheduleItem){return `${item.title??text.busy} · ${item.allDay?text.allDay+' · '+item.start:DateTime.fromISO(item.start,{zone:$localization.timeZone}).toFormat('M/d HH:mm')}–${item.allDay?item.end:DateTime.fromISO(item.end,{zone:$localization.timeZone}).toFormat('M/d HH:mm')}`;}
  function create(start:number,end:number){onCreate(DateTime.fromMillis(start,{zone:$localization.timeZone}).toISO()!,DateTime.fromMillis(end,{zone:$localization.timeZone}).toISO()!,false);}
+ const halfHour=30*60*1000;
+ let activeSlots=$state<Record<string,{date:string;index:number}>>({});
+ function slotTabIndex(calendar:string,day:string,index:number,count:number){
+  if(!creatable)return -1;
+  if(view==='week')return 0;
+  const active=activeSlots[calendar];
+  return index===(active?.date===day?Math.min(active.index,count-1):0)?0:-1;
+ }
+ function slotKeydown(event:KeyboardEvent,index:number,count:number){
+  if(view!=='day'||!creatable)return;
+  const next={ArrowLeft:Math.max(0,index-1),ArrowRight:Math.min(count-1,index+1),Home:0,End:count-1}[event.key];
+  if(next===undefined)return;
+  event.preventDefault();
+  const button=event.currentTarget as HTMLButtonElement;
+  button.parentElement?.querySelectorAll<HTMLButtonElement>('.time-slot')[next]?.focus();
+ }
  function begin(event:PointerEvent,item:ScheduleItem,resize=false){
   if(event.button!==0||!editable||!item.canEdit||item.allDay)return;
   (event.currentTarget as HTMLElement).focus({preventScroll:true});
@@ -82,7 +98,7 @@
      {@const offset=view==='week'?days.indexOf(day)*dayWidth:0}
      <div class="day-slots" style={`left:${offset}px;width:${view==='week'?dayWidth:axisWidth}px`}>
       {#each row.context.filter(entry=>entry.date===day.date) as entry}<div class="context-day" class:working={entry.kind==='working_day'}><span>{entry.title}</span></div>{/each}
-      <div class="time-slots">{#each Array.from({length:view==='week'?1:Math.round(day.hours*2)},(_,index)=>index) as index}<button type="button" class="time-slot" disabled={!creatable} aria-label={`${text.create} · ${row.calendar.name} · ${view==='week'?day.date:DateTime.fromMillis(day.start+index*1800000,{zone:$localization.timeZone}).toFormat('yyyy-MM-dd HH:mm ZZ')}`} onclick={()=>{if(suppressClick)return;if(view==='week')onCreate(day.date,DateTime.fromMillis(day.end,{zone:$localization.timeZone}).toISODate()!,true);else create(day.start+index*1800000,day.start+(index+1)*1800000);}}></button>{/each}</div>
+      <div class="time-slots">{#each Array.from({length:view==='week'?1:Math.round(day.hours*2)},(_,index)=>index) as index}<button type="button" class="time-slot" disabled={!creatable} tabindex={slotTabIndex(row.calendar.key,day.date,index,Math.round(day.hours*2))} onfocus={()=>{if(view==='day')activeSlots[row.calendar.key]={date:day.date,index};}} onkeydown={event=>slotKeydown(event,index,Math.round(day.hours*2))} aria-label={`${text.create} · ${row.calendar.name} · ${view==='week'?day.date:DateTime.fromMillis(day.start+index*halfHour,{zone:$localization.timeZone}).toFormat('yyyy-MM-dd HH:mm ZZ')}`} onclick={()=>{if(suppressClick)return;if(view==='week')onCreate(day.date,DateTime.fromMillis(day.end,{zone:$localization.timeZone}).toISODate()!,true);else create(day.start+index*halfHour,day.start+(index+1)*halfHour);}}></button>{/each}</div>
      </div>
     {/each}
     {#each row.events as event(event.item.key+':'+event.dayStart)}
