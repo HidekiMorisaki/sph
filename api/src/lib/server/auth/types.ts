@@ -27,7 +27,7 @@ export type AuthenticatedSession = {
 export type AuthenticatedPrincipal = {
 	user: AuthenticatedUser;
 	authentication: {
-		method: 'session';
+		method: 'session' | 'api_key';
 		credentialId: number;
 		expiresAt: Date;
 	};

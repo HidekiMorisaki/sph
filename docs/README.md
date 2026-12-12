@@ -37,7 +37,7 @@ or optional title. Calculator result-click copying is unchanged.
 
 ## Scope and maintained data
 
-Future features are identified explicitly. [API key design](API_Keys_Design.md)
+For personal API key setup, supported read endpoints and administration, see [Personal API keys](API_Keys_Design.md).
 is deferred design, not an enabled authentication method. The Projects roadmap
 is distinct from its implemented scope. Workflow advance/expense templates are
 generic editable forms, not an implemented payment/settlement service.

@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync, statSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, writeFileSync, statSync, renameSync, unlinkSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
 import { resolve4, resolve6 } from 'node:dns/promises';
 import { request as httpsRequest } from 'node:https';
 import { pathToFileURL } from 'node:url';
@@ -26,13 +27,55 @@ export function withoutInitialAdmin(content) {
 	return content.split(/\r?\n/).filter(line => !/^\s*(?:export\s+)?INITIAL_ADMIN_[A-Za-z0-9_]*\s*=/.test(line)).join('\n');
 }
 
+function setApiKeyConfiguration(content, name, generate, rotate = false) {
+	const setting = new RegExp(`^${name}=[^\\r\\n]*`, 'gm');
+	const entries = [...content.matchAll(setting)];
+	if (entries.length > 1) throw new Error('Duplicate API key configuration.');
+	const value = entries[0]?.[0].slice(name.length + 1);
+	const next = generate(rotate ? undefined : value);
+	if (next === value) return content;
+	const line = name + '=' + next;
+	return entries.length ? content.replace(setting, line) : content.trimEnd() + '\n' + line + '\n';
+}
+
+function apiKeySecret(value) {
+	if (value === undefined) return randomBytes(32).toString('base64url');
+	const key = Buffer.from(value, 'base64url');
+	if (key.length !== 32 || key.toString('base64url') !== value) throw new Error('Invalid API key secret configuration.');
+	return value;
+}
+
+function saveApiKeyConfiguration(previous, next) {
+	if (previous === next) return;
+	const temporary = '.env.api-key-' + randomBytes(8).toString('hex');
+	const file = openSync(temporary, 'wx', statSync('.env').mode & 0o777);
+	try {
+		try { writeFileSync(file, next); }
+		finally { closeSync(file); }
+		renameSync(temporary, '.env');
+	}
+	catch (error) { unlinkSync(temporary); throw error; }
+}
+
 async function main() {
 	const operation = process.argv[2];
 	const content = readFileSync('.env', 'utf8');
 	const config = settings(content);
 	if (operation === 'settings') { console.log(JSON.stringify({ mode: config.mode, origin: config.origin, port: config.port })); return; }
 	if (operation === 'settings-shell') { console.log(config.port); console.log(config.origin); console.log(config.mode); return; }
-	if (operation === 'gateway-config') { writeGatewayConfig(config); return; }
+	if (operation === 'gateway-config') {
+		const scope = createHash('sha256').update(JSON.stringify([config.mode, config.origin])).digest('hex');
+		let next = setApiKeyConfiguration(content, 'SPH_API_KEY_DIGEST_SECRET', apiKeySecret);
+		const scoped = setApiKeyConfiguration(next, 'SPH_API_KEY_GATEWAY_SCOPE', () => scope);
+		next = setApiKeyConfiguration(scoped, 'SPH_API_KEY_GATEWAY_PROOF', apiKeySecret, scoped !== next);
+		saveApiKeyConfiguration(content, next);
+		writeGatewayConfig(config);
+		return;
+	}
+	if (operation === 'api-key-digest-rotate') {
+		saveApiKeyConfiguration(content, setApiKeyConfiguration(content, 'SPH_API_KEY_DIGEST_SECRET', apiKeySecret, true));
+		return;
+	}
 	if (operation === 'preflight') {
 		if (config.mode !== 'public') return;
 		const hostname = new URL(config.origin).hostname;

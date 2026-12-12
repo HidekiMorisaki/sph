@@ -4,6 +4,21 @@
 
 User-facing changes to SME Portal Hub are documented below by release.
 
+## [v0.10.0] - 2026-12-12
+
+### New features
+
+- Issue named API keys in Personal settings. A single key can read multiple selected resources, including employees, IT assets, books, projects, and tickets, within your current permissions. When issuing a key, you can allow create, update, and delete operations individually. Changes made with a key are recorded in the audit log.
+- System administrators can explicitly allow API keys on a verified internal HTTP connection from System settings.
+- Replace or revoke your own API keys in Personal settings. Replacing a key revokes the old key immediately.
+- In an emergency, system administrators can revoke an employee’s API key through the administration API. The revocation is recorded in the audit log.
+
+### Existing feature improvements
+
+- Updated Node.js to 22.24.0 and Go to 1.26.12, and applied security fixes to OpenSSL and BusyBox in the Alpine 3.24 container images.
+- When restoring a backup on Windows, SPH can build a checkpoint reader from a pinned Node.js image if the previous LDAP initialization image is missing. This allows SPH to verify and restore the backup.
+- When you restore a backup, SPH revokes any active personal API keys in the restored data before services resume. Issue new keys to reconnect your integrations.
+
 ## [v0.9.0] - 2026-12-02
 
 ### New features

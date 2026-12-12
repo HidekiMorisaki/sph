@@ -1,9 +1,9 @@
 # Native engine build. Service initialization and SPH authorization are added
 # separately before this engine becomes an application service.
-FROM node:22.23.5-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS node-base
+FROM node:22.24.0-alpine3.24@sha256:c61d3350ca158f233d0089b94230c2225bbad04cf25d7c7b9f7dd1a113ff8a75 AS node-base
 
 FROM node-base AS build
-RUN apk add --no-cache build-base openssl-dev krb5-dev \
+RUN apk add --no-cache build-base 'openssl-dev>=3.5.10-r0' krb5-dev \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-*
 
 ADD --checksum=sha256:51b93737bf62e8549b0e94dce0fba92169e31c8ecc160883460a9bdaa6d2c298 https://download.libsodium.org/libsodium/releases/libsodium-1.0.22.tar.bz2 /sources/libsodium.tar.bz2
@@ -75,7 +75,7 @@ RUN cc -std=c17 -O2 -Wall -Wextra -Werror /sources/sph-keytab-check.c \
       -lkrb5 -lk5crypto -o /usr/local/bin/sph-keytab-check
 
 FROM node-base AS engine
-RUN apk add --no-cache 'krb5-libs>=1.22.3-r0' 'zlib>=1.4-r0' 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' \
+RUN apk add --no-cache 'krb5-libs>=1.22.3-r0' 'zlib>=1.4-r0' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx
 COPY --from=build /usr/local/lib/ /usr/local/lib/
@@ -111,9 +111,19 @@ USER nobody
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 CMD ["node", "/app/health.mjs"]
 CMD ["node", "/app/runtime.mjs"]
 
-# Recovery on a new host needs the trusted checkpoint code and its pinned Node
-# base, without rebuilding OpenLDAP or downloading OS packages.
-FROM node-base AS checkpoint-reader
+# The restore fallback needs only Node and builds without fetching OS packages.
+FROM node-base AS checkpoint-node
+RUN mkdir -p /checkpoint-node/lib /checkpoint-node/usr/lib /checkpoint-node/tmp \
+ && chmod 1777 /checkpoint-node/tmp \
+ && cp -L /lib/ld-musl-*.so.1 /checkpoint-node/lib/ \
+ && cp -L /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /checkpoint-node/usr/lib/
+
+FROM scratch AS checkpoint-reader
+COPY --from=checkpoint-node /checkpoint-node/ /
+COPY --from=node-base /usr/local/bin/node /usr/local/bin/node
+COPY licenses/runtime/ /licenses/runtime/
+ENV PATH=/usr/local/bin
+CMD ["node", "--version"]
 COPY ldap/offline-snapshot.mjs /app/offline-snapshot.mjs
 COPY ldap/offline-snapshot-cli.mjs /app/offline-snapshot-cli.mjs
 COPY ldap/checkpoint-bundle.mjs /app/checkpoint-bundle.mjs
@@ -123,7 +133,7 @@ COPY ldap/checkpoint-bundle-cli.mjs /app/checkpoint-bundle-cli.mjs
 FROM engine AS initialization
 HEALTHCHECK NONE
 USER root
-RUN apk add --no-cache 'openssl>=3.5.9-r1'
+RUN apk add --no-cache 'openssl>=3.5.10-r0'
 COPY ldap/initialize.mjs /app/initialize.mjs
 COPY ldap/install-kerberos-profile.mjs /app/install-kerberos-profile.mjs
 COPY ldap/api-environment.mjs /app/api-environment.mjs

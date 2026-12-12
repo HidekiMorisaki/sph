@@ -1,6 +1,7 @@
 <script lang="ts">
  import LdapSettingsSection from '#lib/components/system-settings/LdapSettingsSection.svelte';
  import AccountInvitationSettingsSection from '#lib/components/system-settings/AccountInvitationSettingsSection.svelte';
+ import ApiKeyAccessSettingsSection from '#lib/components/system-settings/ApiKeyAccessSettingsSection.svelte';
  import IconActionButton from '#lib/components/IconActionButton.svelte';
  import WorkflowSettings from "#lib/components/workflow/WorkflowSettings.svelte";
  import FormTabs from '#lib/components/FormTabs.svelte';
@@ -36,7 +37,7 @@
 	import { systemSettingError, systemSettingReason } from '#lib/system-setting-errors.js';
 	let text = $derived(localeMessages[$localization.displayLanguage].systemSettings);
 	let common = $derived(localeMessages[$localization.displayLanguage].common);
-	function t(key: Exclude<keyof typeof text, 'monitoring'>, ...values: (string | number)[]) { return formatLocaleTemplate(text[key], ...values); }
+	function t(key: Exclude<keyof typeof text, 'monitoring' | 'personalApiKeys'>, ...values: (string | number)[]) { return formatLocaleTemplate(text[key], ...values); }
 
 	type ModalMode = 'add' | 'edit' | 'detail' | null;
 	type FormField = 'name' | 'url' | 'notes';
@@ -209,7 +210,14 @@
 					<div id="master-management" class="settings-card" role="tabpanel" aria-labelledby="system-setting-master-management-tab" hidden={activeSection!=='master-management'} tabindex="0">{#if masterOpened&&sessionUser}<MasterManagementSection user={sessionUser}/>{/if}</div>
  <div id="financial" class="settings-card" role="tabpanel" aria-labelledby="system-setting-financial-tab" hidden={activeSection!=='financial'} tabindex="0">{#if financialOpened}<FinancialManagementSection/>{/if}</div>
  <div id="ldap" class="settings-card" role="tabpanel" aria-labelledby="system-setting-ldap-tab" hidden={activeSection!=='ldap'} tabindex="0">{#if activeSection==='ldap'&&sessionUser&&canOperate(sessionUser,'system.ldap.read')}<LdapSettingsSection user={sessionUser}/>{/if}</div>
- <div id="other" class="settings-card" role="tabpanel" aria-labelledby="system-setting-other-tab" hidden={activeSection!=='other'} tabindex="0">{#if activeSection==='other'}<AccountInvitationSettingsSection canUpdate={canOperate(sessionUser,'system.invitations.update')}/>{/if}</div>
+ <div id="other" class="settings-card" role="tabpanel" aria-labelledby="system-setting-other-tab" hidden={activeSection!=='other'} tabindex="0">
+  {#if activeSection==='other'}
+   <AccountInvitationSettingsSection canUpdate={canOperate(sessionUser,'system.invitations.update')}/>
+   {#if canOperate(sessionUser,'system.api_keys.settings.read')}
+    <ApiKeyAccessSettingsSection canUpdate={canOperate(sessionUser,'system.api_keys.settings.update')}/>
+   {/if}
+  {/if}
+ </div>
 				</div>
 			</div>
 		{/if}
@@ -254,6 +262,7 @@
 	.settings-content:has(:global(.app-modal-backdrop)){isolation:auto}
 	.settings-layout{background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--shadow)}
 	.settings-card :global(.master-list),.settings-card :global(.financial-settings),.settings-card :global(.invitation-settings-section){border:0;border-radius:0 0 var(--sph-radius-6px) var(--sph-radius-6px);box-shadow:none}
+	#other :global(#api-key-access){border:0;border-top:1px solid var(--border);border-radius:0 0 var(--sph-radius-6px) var(--sph-radius-6px)}
 	.settings-card :global(.widget-settings > .panel),.settings-card :global(.finance-page > .panel){margin-bottom:0;border:0;border-radius:0 0 var(--sph-radius-6px) var(--sph-radius-6px);box-shadow:none}
 
 	.settings-page{width:100%}.settings-layout{min-width:0}.settings-content{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:0;isolation:isolate}.settings-card{position:relative;min-width:0;min-height:0;scroll-margin-top:72px}.settings-card :global(.master-list){max-height:none}.settings-card :global(.master-header){flex-wrap:wrap}.settings-card :global(th),.settings-card :global(td){padding-right:var(--sph-space-6px);padding-left:var(--sph-space-6px);overflow-wrap:anywhere}.settings-card :global(td:first-child){padding-left:var(--sph-space-10px)}.settings-card :global(.actions-cell){padding-right:var(--sph-space-6px);padding-left:var(--sph-space-2px)}.page-state{padding:var(--sph-space-24px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);color:var(--muted)}.detail-link{color:var(--action-primary);overflow-wrap:anywhere}.external-link-dialog{width:min(100%,720px)}.external-link-form-body{grid-template-columns:1fr}.wide{grid-column:1/-1}

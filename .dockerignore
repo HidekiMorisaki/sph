@@ -2,6 +2,7 @@
 .env
 .runtime
 .env.install-clean
+.env.api-key-*
 TEMP
 docs
 !docs/licenses/

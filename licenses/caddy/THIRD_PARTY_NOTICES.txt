@@ -1,10 +1,10 @@
 Caddy 2.11.9 gateway runtime: license texts and notices
-The runtime contains the Caddy executable built with Go 1.26.11, the Mozilla CA bundle 20261020-r0, and these notices.
+The runtime contains the Caddy executable built with Go 1.26.12, the Mozilla CA bundle 20261020-r0, and these notices.
 The module versions match the compiled gateway dependency list.
 
 
-===== Go standard library 1.26.11 =====
-Source: https://raw.githubusercontent.com/golang/go/go1.26.11/LICENSE
+===== Go standard library 1.26.12 =====
+Source: https://raw.githubusercontent.com/golang/go/go1.26.12/LICENSE
 
 Copyright 2009 The Go Authors.
 
@@ -35,8 +35,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== Go standard library 1.26.11 patent grant =====
-Source: https://raw.githubusercontent.com/golang/go/go1.26.11/PATENTS
+===== Go standard library 1.26.12 patent grant =====
+Source: https://raw.githubusercontent.com/golang/go/go1.26.12/PATENTS
 
 Additional IP Rights Grant (Patents)
 

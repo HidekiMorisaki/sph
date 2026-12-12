@@ -13,8 +13,18 @@ import { isItAssetMasterResource } from '#lib/server/api/it-asset-masters.js';
 import { startEmployeeDeletions } from '#lib/server/api/employee-offboarding.js';
 import { startLdapMaintenance } from '#lib/server/ldap/maintenance.js';
 import { startLdapPasswordService } from '#lib/server/ldap/password-service.js';
+import { authenticateApiKey, auditApiKeyRead } from '#lib/server/auth/api-key-credentials.js';
+import { apiKeyTransportAllowed } from '#lib/server/auth/api-key-policy.js';
+import { apiKeyRouteScope } from '#lib/server/auth/api-key-scopes.js';
+import { startApiKeyWindowMaintenance } from '#lib/server/auth/api-key-throttle.js';
 
-export const init = async () => { await startLdapPasswordService(); startLdapMaintenance(); startSystemMetrics(); startEmployeeDeletions(); };
+export const init = async () => {
+	await startLdapPasswordService();
+	startLdapMaintenance();
+	startSystemMetrics();
+	startEmployeeDeletions();
+	startApiKeyWindowMaintenance();
+};
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -33,20 +43,41 @@ function apiErrorBody(value: unknown, status: number): Record<string, unknown> |
 
 const handleRequest: Handle = async ({ event, resolve }) => {
 	if (event.url.pathname.startsWith('//')) return failure(400, 'INVALID_REQUEST', 'Invalid request path.');
+	const apiKey = event.request.headers.get('x-api-key');
+	const sessionToken = event.cookies.get(SESSION_COOKIE_NAME);
+	if (apiKey !== null && sessionToken !== undefined) {
+		return failure(400, 'MIXED_AUTHENTICATION', 'Send only one type of authentication credential.');
+	}
+	if (apiKey !== null && !await apiKeyTransportAllowed(event)) {
+		return failure(403, 'API_KEY_HTTPS_REQUIRED', 'API key authentication requires HTTPS.');
+	}
 	// This exact machine-only resource verifies a signed, bounded request and a
 	// durable single-use nonce. Browser session credentials cannot authorize it.
 	const ldapMachineResource = event.route.id === '/v1/ldap-authorizations' && event.request.method === 'POST';
-	if (event.url.pathname.startsWith('/v1/') && !SAFE_METHODS.has(event.request.method) && !ldapMachineResource) {
+	if (apiKey === null && event.url.pathname.startsWith('/v1/') && !SAFE_METHODS.has(event.request.method) && !ldapMachineResource) {
 		const origin = event.request.headers.get('origin');
 		if (origin !== event.url.origin) {
 			return failure(403, 'INVALID_ORIGIN', 'The request origin is not allowed.');
 		}
 	}
 
-	const principal = await authenticateRequest({ sessionToken: event.cookies.get(SESSION_COOKIE_NAME) });
+	let keyAuthentication: Awaited<ReturnType<typeof authenticateApiKey>> | undefined;
+	let keyScope: ReturnType<typeof apiKeyRouteScope>;
+	if (apiKey !== null) {
+		keyAuthentication = await authenticateApiKey(apiKey, event.getClientAddress());
+		if (keyAuthentication.error) return keyAuthentication.error;
+		event.locals.apiKeyRateHeaders = keyAuthentication.rateHeaders;
+		keyScope = apiKeyRouteScope(event.request.method, event.route.id, event.params);
+		const { publicId, resources, writeScopes } = keyAuthentication.record;
+		if (!keyScope || !resources.includes(keyScope.resource) || keyScope.writeScope && !writeScopes.includes(keyScope.writeScope)) {
+			return failure(403, 'API_KEY_SCOPE_REQUIRED', 'This operation is outside the API key scope.');
+		}
+		if (keyScope.writeScope) event.locals.apiKeyWrite = { publicId, writeScopes };
+	}
+	const principal = keyAuthentication?.principal ?? await authenticateRequest({ sessionToken });
 	event.locals.principal = principal;
 	event.locals.user = principal?.user ?? null;
-	event.locals.session = principal
+	event.locals.session = principal?.authentication.method === 'session'
 		? { id: principal.authentication.credentialId, expiresAt: principal.authentication.expiresAt }
 		: null;
 	if (event.url.pathname.startsWith('/v1/') && event.route.id === null) {
@@ -67,6 +98,9 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	}
 
 	const response = await resolve(event);
+	if (response.ok && keyAuthentication?.principal && keyScope?.resource === 'employees' && !keyScope.writeScope) {
+		await auditApiKeyRead(keyAuthentication.principal.user.id, keyAuthentication.record.id, keyScope.resource);
+	}
 	if (event.url.pathname.startsWith('/v1/') && response.status >= 400) {
 		let hasEnvelope = false;
 		if (response.headers.get('content-type')?.includes('application/json')) {
@@ -112,6 +146,7 @@ export const handle: Handle = async context => {
 		} else response = failure(500, 'INTERNAL_ERROR', 'The request could not be completed.');
 	}
 	const headers = new Headers(response.headers);
+	for (const [name, value] of Object.entries(context.event.locals.apiKeyRateHeaders ?? {})) headers.set(name, value);
 	headers.set('x-request-id', finishRequestDiagnostic(context.event, response.status));
 	headers.set('cache-control', 'private, no-store');
 	return new Response(response.body, { status: response.status, statusText: response.statusText, headers });

@@ -41,7 +41,7 @@ Its LLVM/Unicode/platform-specific conditions are not replaced by a root label.
 esbuild 0.28.2 was already selected by the previous Vite lock; it is now explicit
 for Vite's supported CSS-minifier option. Original esbuild MIT, old x/sys BSD and
 patent notices and Go 1.26.5 license/patent originals are retained. It runs only as
-a build tool and does not serve application HTTP traffic. The runtime Go 1.26.11
+a build tool and does not serve application HTTP traffic. The runtime Go 1.26.12
 requirement applies to Caddy/gosu; version-only scanner findings for a compiler
 must be assessed against the actual used functionality, not hidden.
 

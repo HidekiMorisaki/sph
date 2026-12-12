@@ -14,6 +14,7 @@ import { syncEmployeeDepartments } from '#lib/server/api/employee-departments.js
 import { syncEmployeePositions } from '#lib/server/api/employee-positions.js';
 import { employeeReferenceErrors } from '#lib/server/api/employee-references.js';
 import { syncGlobalRoleGrants } from '#lib/server/api/employee-roles.js';
+import { auditApiKeyMutation } from '#lib/server/auth/api-key-write.js';
 import { getPrisma } from '#lib/server/prisma.js';
 import { failure, success } from '#lib/server/api/response.js';
 
@@ -70,6 +71,7 @@ export async function PATCH({ params, request, locals }: import('./$types').Requ
 			await recordEmployeeChange(tx, id, actor.id, 'update', before, await readEmployeeFields(tx, id));
 			await writeAuditLog(tx, actor.id, 'update', 'employee', id);
 			await writeAuditLog(tx, actor.id, 'update_roles', 'employee', id);
+			await auditApiKeyMutation(tx, locals, 'employee', id, 'update');
 			return { status: 'updated' as const, item: await tx.employee.findUniqueOrThrow({ where: { id }, select: employeeSafeSelect }) };
 		}, { isolationLevel: 'Serializable' });
 		if (result.status === 'system_role_forbidden') return failure(403, 'ROLE_ASSIGNMENT_FORBIDDEN', 'Only system administrators can assign or remove the system administrator role.');
@@ -94,7 +96,9 @@ export async function DELETE({ params, locals }: import('./$types').RequestEvent
 			await protectSystemAdministrator(tx, actor, id);
 		await preserveSystemAdministrator(tx, id);
 		await ensureAssetsReturned(tx,id);
-		await deleteEmployeeRecord(tx,id,actor.id);return 'deleted';
+		await deleteEmployeeRecord(tx,id,actor.id);
+		await auditApiKeyMutation(tx, locals, 'employee', id, 'delete');
+		return 'deleted';
 	}, { isolationLevel: 'Serializable' });
 	return result === 'deleted' ? success({ id, deleted: true }) : failure(404, 'NOT_FOUND', 'Not found.');
 	} catch (error) {

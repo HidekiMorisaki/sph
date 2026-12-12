@@ -1,5 +1,6 @@
 .env
 .env.install-clean
+.env.api-key-*
 .svelte-kit/
 node_modules/
 build/

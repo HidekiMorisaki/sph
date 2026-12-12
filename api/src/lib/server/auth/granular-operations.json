@@ -1,4 +1,7 @@
 [
+  {"code":"system.api_keys.revoke","category":"system","prerequisite":"system.manage","systemOnly":true},
+  {"code":"system.api_keys.settings.read","category":"system","prerequisite":"system.manage","systemOnly":true},
+  {"code":"system.api_keys.settings.update","category":"system","prerequisite":"system.manage","systemOnly":true},
   {"code":"system.ldap.read","category":"system","prerequisite":"system.manage","systemOnly":true},
   {"code":"system.ldap.manage","category":"system","prerequisite":"system.manage","systemOnly":true},
   {"code": "system.invitations.read", "category": "system", "prerequisite": "system.manage", "systemOnly": true},

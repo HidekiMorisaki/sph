@@ -1,16 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
 import { dev } from '$app/env';
-import { themeIdOrDefault } from './appearance';
 
 import { getPrisma } from '#lib/server/prisma.js';
 import type { Prisma } from '#lib/server/generated/prisma/client.js';
-import { employeeReferenceDate } from '#lib/server/api/employee-derived.js';
 import { throwApiError } from '#lib/server/api/response.js';
 
 import type { AuthenticatedSession, AuthenticatedUser } from './types';
-import { DEFAULT_DISPLAY_CURRENCY, DEFAULT_DISPLAY_LANGUAGE, DEFAULT_TIME_ZONE, isDisplayCurrency, isDisplayLanguage, isTimeZone } from './localization';
-import { branchGlobalOperations, hasPermissionOperation, ownBranchOperations, permissionOperations } from './permissions';
+import { eligibleEmployeeWhere, employeeActor, employeeActorSelect } from './employee-actor.js';
+import { hasPermissionOperation, permissionOperations } from './permissions';
 
 export const SESSION_COOKIE_NAME = 'equipment_session';
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -58,29 +56,11 @@ export async function validateSessionToken(token: string | undefined): Promise<S
 	}
 
 	const record = await getPrisma().session.findFirst({
-		where: { tokenHash: hashToken(token), deletedAt: null, employee: { deletedAt: null, accountStatus: 'active', AND: [{ OR: [{ retiredAt: null }, { retiredAt: { gt: employeeReferenceDate() } }] }, { OR: [{ deletionScheduledOn: null }, { deletionScheduledOn: { gt: employeeReferenceDate() } }] }] } },
+		where: { tokenHash: hashToken(token), deletedAt: null, employee: eligibleEmployeeWhere() },
 		select: {
 			id: true,
 			expiresAt: true,
-			employee: {
-				select: {
-					id: true, username: true, email: true, firstName: true, middleName: true, lastName: true, branchId: true,
-					settings: { select: { timeZone: true, displayLanguage: true, displayCurrency: true, themeId: true, deletedAt: true } },
-					roleGrants: {
-						where: { deletedAt: null, scopeType: { in: ['global', 'own_branch'] }, role: { deletedAt: null } },
-						select: {
-							scopeType: true,
-							role: { select: {
-								id: true, name: true, defaultKey: true,
-								permissions: {
-									where: { deletedAt: null, permission: { deletedAt: null } },
-									select: { scopeType: true, permission: { select: { identifier: true, operations: { where: { deletedAt: null }, select: { operation: true } } } } }
-								}
-							} }
-						}
-					}
-				}
-			}
+			employee: { select: employeeActorSelect }
 		}
 	});
 
@@ -91,22 +71,8 @@ export async function validateSessionToken(token: string | undefined): Promise<S
 	if (record.expiresAt <= new Date()) {
 		return null;
 	}
-	const roles = record.employee.roleGrants.map((grant) => ({ id: grant.role.id, name: grant.role.name })).sort((left, right) => left.name.localeCompare(right.name, 'en'));
-	if (roles.length !== 1) return null;
-	const grants = record.employee.roleGrants;
-	const permissionIdentifiers = [...new Set(grants.filter((grant) => grant.scopeType === 'global').flatMap((grant) => grant.role.permissions.filter((entry) => entry.scopeType === 'global').map((entry) => entry.permission.identifier)))];
-	const grantedOperations = [...new Set(grants.flatMap((grant) => grant.scopeType === 'global' ? grant.role.permissions.filter((entry) => entry.scopeType === 'global').flatMap((entry) => entry.permission.operations.map((operation) => operation.operation)) : []))];
-	// These approved operations have no branch scope. Saved filters remain owner-only
-	// in their service; target-resource reads still use their existing scope checks.
-	// Every operation requires an active global DB permission grant.
-	for (const grant of grants.filter(grant => grant.scopeType === 'own_branch' && grant.role.defaultKey === 'branch_administrator')) {
-		for (const entry of grant.role.permissions.filter(entry => entry.scopeType === 'global')) {
-			for (const { operation } of entry.permission.operations) if (branchGlobalOperations.has(operation) && !grantedOperations.includes(operation)) grantedOperations.push(operation);
-		}
-	}
-	const ownBranchPermissionOperations = [...new Set(grants.flatMap(grant => grant.role.permissions.flatMap(entry => entry.permission.operations.filter(({ operation }) => ownBranchOperations.has(operation) && (entry.scopeType === 'own_branch' || grant.scopeType === 'own_branch' && !branchGlobalOperations.has(operation))).map(({ operation }) => operation))))];
-	const settings = record.employee.settings?.deletedAt == null ? record.employee.settings : null;
-	const displayLanguage = isDisplayLanguage(settings?.displayLanguage) ? settings.displayLanguage : DEFAULT_DISPLAY_LANGUAGE;
+	const user = employeeActor(record.employee);
+	if (!user) return null;
 
 	void getPrisma().session.updateMany({
 		where: { id: record.id, deletedAt: null },
@@ -115,23 +81,7 @@ export async function validateSessionToken(token: string | undefined): Promise<S
 
 	return {
 		session: { id: record.id, expiresAt: record.expiresAt },
-		user: {
-			id: record.employee.id,
-			username: record.employee.username ?? record.employee.email,
-			email: record.employee.email,
-			firstName: record.employee.firstName,
-			middleName: record.employee.middleName,
-			lastName: record.employee.lastName,
-			roles,
-			permissionIdentifiers,
-			permissionOperations: grantedOperations,
-			branchId: record.employee.branchId,
-			ownBranchPermissionOperations,
-			timeZone: isTimeZone(settings?.timeZone) ? settings.timeZone : DEFAULT_TIME_ZONE,
-			displayLanguage,
-			themeId: themeIdOrDefault(settings?.themeId),
-			displayCurrency: isDisplayCurrency(settings?.displayCurrency) ? settings.displayCurrency : DEFAULT_DISPLAY_CURRENCY
-		}
+		user
 	};
 }
 

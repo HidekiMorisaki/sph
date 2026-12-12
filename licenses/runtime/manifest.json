@@ -1,7 +1,7 @@
 [
   {
-    "name": "node-22.23.5-LICENSE",
-    "source": "https://raw.githubusercontent.com/nodejs/node/v22.23.5/LICENSE",
+    "name": "node-22.24.0-LICENSE",
+    "source": "https://raw.githubusercontent.com/nodejs/node/v22.24.0/LICENSE",
     "sha256": "c738ae413cf561f174e34f6961f8ca458aae2369a73640dda6234c629b98bcc4",
     "bytes": 145485
   },
@@ -12,14 +12,14 @@
     "bytes": 1198
   },
   {
-    "name": "go-1.26.11-LICENSE",
-    "source": "https://raw.githubusercontent.com/golang/go/go1.26.11/LICENSE",
+    "name": "go-1.26.12-LICENSE",
+    "source": "https://raw.githubusercontent.com/golang/go/go1.26.12/LICENSE",
     "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
     "bytes": 1453
   },
   {
-    "name": "go-1.26.11-PATENTS",
-    "source": "https://raw.githubusercontent.com/golang/go/go1.26.11/PATENTS",
+    "name": "go-1.26.12-PATENTS",
+    "source": "https://raw.githubusercontent.com/golang/go/go1.26.12/PATENTS",
     "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
     "bytes": 1303
   },
@@ -33,7 +33,7 @@
   },
   {
     "name": "docker-node-LICENSE",
-    "source": "https://raw.githubusercontent.com/nodejs/docker-node/1274f3ee37d4d0e59d308ea25b83d9e21e4db862/LICENSE",
+    "source": "https://raw.githubusercontent.com/nodejs/docker-node/b2c4882ec26580c99b471818debd76e04aac40d7/LICENSE",
     "sha256": "782e17d54343aa3f6db60430015692b6540089b3ec5b78274981ada2d3c3c423",
     "bytes": 1119
   },
@@ -45,7 +45,7 @@
   },
   {
     "name": "docker-golang-LICENSE",
-    "source": "https://raw.githubusercontent.com/docker-library/golang/f66ba4e64dfbab452b77f8ae045428aacadc24a2/LICENSE",
+    "source": "https://raw.githubusercontent.com/docker-library/golang/48a094b4d0fdcaec4e1333870d450c60f09773bb/LICENSE",
     "sha256": "31668de690a9ecc50ba008a701b6bdb4d08ded13df7c319c49466b500eef6f69",
     "bytes": 1477
   },
@@ -78,9 +78,43 @@
     "sha256": "b3c87315aae4c9f276c37168f2655dd8bd990544d7a0bbfb929664155c7ab257"
   },
   {
-    "name": "openssl-3.5.9-LICENSE",
-    "source": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.9/LICENSE.txt",
+    "name": "openssl-3.5.10-LICENSE",
+    "source": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.10/LICENSE.txt",
     "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
     "bytes": 10175
+  },
+  {
+    "name": "busybox-1.37.0-LICENSE",
+    "source": "https://busybox.net/downloads/busybox-1.37.0.tar.bz2",
+    "archiveSha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4",
+    "sourcePath": "busybox-1.37.0/LICENSE",
+    "sha256": "bbfc9843646d483c334664f651c208b9839626891d8f17604db2146962f43548",
+    "bytes": 18348
+  },
+  {
+    "name": "busybox-1.37.0-bzip2-LICENSE",
+    "source": "https://busybox.net/downloads/busybox-1.37.0.tar.bz2",
+    "archiveSha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4",
+    "sourcePath": "busybox-1.37.0/archival/libarchive/bz/LICENSE",
+    "sha256": "b5a136ed67798e51fe2e0ca0b2a21cb01b904ff0c9f7d563a6292e276607e58f",
+    "bytes": 1999
+  },
+  {
+    "name": "musl-1.2.6-COPYRIGHT",
+    "source": "https://git.musl-libc.org/cgit/musl/plain/COPYRIGHT?h=v1.2.6",
+    "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b",
+    "bytes": 6196
+  },
+  {
+    "name": "gcc-15.2.0-COPYING.RUNTIME",
+    "source": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING.RUNTIME",
+    "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+    "bytes": 3324
+  },
+  {
+    "name": "gcc-15.2.0-COPYING3",
+    "source": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING3",
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+    "bytes": 35147
   }
 ]

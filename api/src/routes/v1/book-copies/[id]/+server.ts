@@ -1,6 +1,7 @@
 import { writeAuditLog } from '#lib/server/api/admin.js';
 import { purchaseMoney } from '#lib/server/api/purchase-money.js';
 import { requireScopedOperationApi } from '#lib/server/api/branch-access.js';
+import { auditApiKeyMutation } from '#lib/server/auth/api-key-write.js';
 import { businessDate, hasSpareAvailableCopy, lockBookQueue, reconcileBookQueue } from '#lib/server/api/book-circulation.js';
 import { BookInputError, bookErrorResponse, dateField, objectBody, optionalText, positiveId, recordBookChange } from '#lib/server/api/books.js';
 import { failure, success } from '#lib/server/api/response.js';
@@ -55,6 +56,7 @@ export async function PATCH({ locals, params, request }: import('./$types').Requ
 			if (nextBranchId !== previous.storage.branchId) await reconcileBookQueue(tx, previous.titleId, nextBranchId, businessDate());
 			await recordBookChange(tx, actor.id, 'book_copy', id, 'update', { before: { storageId: previous.storageId, status: previous.status, purchaseAmount: previous.purchaseAmount?.toString() ?? null, purchaseCurrency: previous.purchaseCurrency }, after: data });
 			await writeAuditLog(tx, actor.id, 'update', 'book_copy', id);
+			await auditApiKeyMutation(tx, locals, 'book_copy', id, 'update');
 			return { kind: 'updated', item: updated } as const;
 		});
 		return result.kind === 'updated' ? success(result.item) : result.kind === 'forbidden' ? failure(403, 'BRANCH_ACCESS_DENIED', 'Branch access is required.') : result.kind === 'in_use' ? failure(409, 'COPY_ON_LOAN', 'Book copy is on loan.') : result.kind === 'reserved' ? failure(409, 'COPY_HELD', 'Book copy is needed for a held reservation.') : failure(404, 'NOT_FOUND', 'Book copy not found.');
@@ -79,6 +81,7 @@ export async function DELETE({ locals, params }: import('./$types').RequestEvent
 		await reconcileBookQueue(tx, copy.titleId, copy.storage.branchId, businessDate());
 		await recordBookChange(tx, actor.id, 'book_copy', id, 'delete', { deleted: true });
 		await writeAuditLog(tx, actor.id, 'delete', 'book_copy', id);
+		await auditApiKeyMutation(tx, locals, 'book_copy', id, 'delete');
 		return 'deleted';
 	});
 	return outcome === 'deleted' ? success({ id }) : outcome === 'forbidden' ? failure(403, 'BRANCH_ACCESS_DENIED', 'Branch access is required.') : outcome === 'in_use' ? failure(409, 'COPY_ON_LOAN', 'Book copy is on loan.') : outcome === 'reserved' ? failure(409, 'COPY_HELD', 'Book copy is needed for a held reservation.') : failure(404, 'NOT_FOUND', 'Book copy not found.');

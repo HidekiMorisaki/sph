@@ -51,6 +51,9 @@ export function granularPermissionLabel(code: string, language: 'ja' | 'en'): st
  if(markdown[code])return markdown[code][language==='ja'?0:1];
  if(code==='system.ldap.read')return language==='ja'?'LDAP設定とディレクトリーの参照':'Read LDAP configuration and directory';
  if(code==='system.ldap.manage')return language==='ja'?'LDAPグループとサービスアカウントの管理':'Manage LDAP groups and service accounts';
+ if(code==='system.api_keys.revoke')return language==='ja'?'個人APIキーの緊急失効':'Revoke personal API keys in an emergency';
+ if(code==='system.api_keys.settings.read')return language==='ja'?'APIキーの利用設定を閲覧':'View API key access settings';
+ if(code==='system.api_keys.settings.update')return language==='ja'?'APIキーの利用設定を変更':'Change API key access settings';
  if(code==='projects.preferences.update')return language==='ja'?'チケット一覧の個人表示設定を変更':'Edit personal ticket columns';
  if(code==='projects.members.manage')return language==='ja'?'プロジェクト参加者の管理':'Manage project members';
  if(code==='projects.admin')return language==='ja'?'全プロジェクトの管理':'Administer all projects';

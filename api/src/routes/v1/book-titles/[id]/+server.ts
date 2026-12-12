@@ -1,5 +1,6 @@
 import { canonicalIsbn } from '#lib/server/api/book-isbn.js';
 import { requireOperationApi, writeAuditLog } from '#lib/server/api/admin.js';
+import { auditApiKeyMutation } from '#lib/server/auth/api-key-write.js';
 import { BookInputError, bookErrorResponse, objectBody, optionalText, recordBookChange, requiredText } from '#lib/server/api/books.js';
 import { failure, success } from '#lib/server/api/response.js';
 import { permissionOperations } from '#lib/server/auth/permissions.js';
@@ -50,6 +51,7 @@ export async function PATCH({ locals, params, request, fetch }: import('./$types
 				await tx.bookTitle.update({ where: { id }, data: { ...(candidate ? { name: candidate.title, author: candidate.author, publisher: candidate.publisher, edition: candidate.edition, sourceRetrievedAt: new Date() } : {}), ...(rows[0].cover_source !== 'manual' && cover && cover.status !== 'unavailable' ? cover.data : {}) } });
 				await recordBookChange(tx, actor.id, 'book_title', id, 'refresh_source', { provider: 'openbd', available: Boolean(candidate), coverStatus: cover?.status ?? 'manual' });
 				await writeAuditLog(tx, actor.id, 'refresh_source', 'book_title', id);
+				await auditApiKeyMutation(tx, locals, 'book_title', id, 'update');
 				return true;
 			});
 			if (!updated) return failure(404, 'NOT_FOUND', 'Book title not found.');
@@ -74,6 +76,7 @@ export async function PATCH({ locals, params, request, fetch }: import('./$types
 			const updated = await tx.bookTitle.update({ where: { id }, data, select: { id: true, catalogCode: true, name: true, author: true, publisher: true, edition: true, isbn: true, notes: true, sourceProvider: true, sourceUrl: true, sourceRetrievedAt: true } });
 			await recordBookChange(tx, actor.id, 'book_title', id, 'update', { before: { name: previous.name, isbn: previous.isbn }, after: data });
 			await writeAuditLog(tx, actor.id, 'update', 'book_title', id);
+			await auditApiKeyMutation(tx, locals, 'book_title', id, 'update');
 			return updated;
 		});
 		return item ? success(item) : failure(404, 'NOT_FOUND', 'Book title not found.');
@@ -92,6 +95,7 @@ export async function DELETE({ locals, params }: import('./$types').RequestEvent
 		await tx.bookTitle.update({ where: { id }, data: { deletedAt: new Date() } });
 		await recordBookChange(tx, actor.id, 'book_title', id, 'delete', { deleted: true });
 		await writeAuditLog(tx, actor.id, 'delete', 'book_title', id);
+		await auditApiKeyMutation(tx, locals, 'book_title', id, 'delete');
 		return 'deleted';
 	});
 	return outcome === 'deleted' ? success({ id }) : outcome === 'purchases' ? failure(409, 'PURCHASE_HISTORY_PRESENT', 'Book titles with purchase requests are retained for their history.') : outcome === 'in_use' ? failure(409, 'TITLE_IN_USE', 'Book title has copies or reservations.') : failure(404, 'NOT_FOUND', 'Book title not found.');

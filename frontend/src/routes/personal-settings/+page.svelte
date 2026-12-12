@@ -9,6 +9,7 @@
 	import DatePicker from '#lib/components/DatePicker.svelte';
 	import FormSection from '#lib/components/FormSection.svelte';
 	import MasterPageHeader from '#lib/components/MasterPageHeader.svelte';
+	import ApiKeys from '#lib/components/personal-settings/ApiKeys.svelte';
 	import PageTabs from '#lib/components/PageTabs.svelte';
 	import LoadingSpinner from '#lib/components/LoadingSpinner.svelte';
 	import SearchSelect from '#lib/components/SearchSelect.svelte';
@@ -271,7 +272,7 @@
 		{:else if loadError}{#if !loadErrorDismissed}<StatusNotice message={fieldError(loadError)} tone="error" onDismiss={() => loadErrorDismissed = true} />{/if}
 		{:else}
 			<div class="settings-layout">
-				<div inert={appearanceSaving}><PageTabs bind:active={activeSection} label={text.sections} idPrefix="personal-setting" panelPrefix="" storageKey="personal-settings-tab" tabs={[{id:'profile',label:text.profile},{id:'social-links',label:text.socialLinks},{id:'localization',label:text.localization},{id:'appearance',label:appearanceText.title},{id:'password',label:text.password}]} /></div>
+				<div inert={appearanceSaving}><PageTabs bind:active={activeSection} label={text.sections} idPrefix="personal-setting" panelPrefix="" storageKey="personal-settings-tab" tabs={[{id:'profile',label:text.profile},{id:'social-links',label:text.socialLinks},{id:'localization',label:text.localization},{id:'appearance',label:appearanceText.title},{id:'password',label:text.password},{id:'api-keys',label:text.apiKeys.tab}]}  /></div>
 				<div class="settings-content">
 					<div id="profile" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-profile-tab" hidden={activeSection !== 'profile'} tabindex="0">
 						<header><div><h2 id="profile-title">{text.profile}</h2><p>{text.profileDescription}</p></div></header>
@@ -333,6 +334,9 @@
 							</fieldset></div>
 							<footer class="appearance-actions"><ModalActionButton variant="secondary" disabled={appearanceSaving} onclick={cancelTheme}>{appearanceText.cancel}</ModalActionButton><ModalActionButton type="submit" disabled={appearanceSaving || selectedTheme === savedTheme}>{appearanceSaving ? text.saving : appearanceText.save}</ModalActionButton></footer>
 						</form>
+					</div>
+					<div id="api-keys" role="tabpanel" aria-labelledby="personal-setting-api-keys-tab" hidden={activeSection !== 'api-keys'} tabindex="0">
+						{#if activeSection === 'api-keys'}<ApiKeys />{/if}
 					</div>
 					<div id="password" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-password-tab" hidden={activeSection !== 'password'} tabindex="0">
 						<header><div><h2 id="password-title">{text.password}</h2><p>{text.passwordDescription}</p></div></header>

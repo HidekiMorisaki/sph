@@ -1,4 +1,4 @@
-SPH gosu 1.19 rebuilt using Go 1.26.11, 2026-11-14.
+SPH gosu 1.19 rebuilt using Go 1.26.12.
 Original executable source is unchanged; go.mod/go.sum select the reviewed
 moby/sys/user 0.4.1 parser instead of 0.1.0. x/sys remains 0.1.0.
 Source: https://github.com/tianon/gosu/archive/refs/tags/1.19.tar.gz

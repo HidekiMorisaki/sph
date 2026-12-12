@@ -11,7 +11,7 @@ SME Portal Hub (abbreviated as SPH) is a web-based system that enables small and
 > [!NOTE]
 > SPH is currently under active development. It can be installed and evaluated, but some functionality remains incomplete. Existing features may also change substantially in future updates.
 
-[What's new in v0.9.0](./CHANGELOG.md)
+[What's new in v0.10.0](./CHANGELOG.md#v0100---2026-12-12)
 
 ## Main features
 

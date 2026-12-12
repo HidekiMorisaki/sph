@@ -11,6 +11,8 @@ declare global {
 			};
 		}
 		interface Locals {
+			apiKeyRateHeaders?: Record<string, string>;
+			apiKeyWrite?: { publicId: string; writeScopes: string[] };
 			principal: import('#lib/server/auth/types.js').AuthenticatedPrincipal | null;
 			user: import('#lib/server/auth/types.js').AuthenticatedUser | null;
 			session: import('#lib/server/auth/types.js').AuthenticatedSession | null;

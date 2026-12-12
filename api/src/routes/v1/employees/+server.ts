@@ -12,6 +12,7 @@ import { syncEmployeePositions } from '#lib/server/api/employee-positions.js';
 import { employeeReferenceErrors } from '#lib/server/api/employee-references.js';
 import { canAssignRequestedRoles, createGlobalRoleGrants } from '#lib/server/api/employee-roles.js';
 import { issueInvitation } from '#lib/server/auth/invitation.js';
+import { auditApiKeyMutation } from '#lib/server/auth/api-key-write.js';
 import { hasPermissionOperation, permissionOperations } from '#lib/server/auth/permissions.js';
 import { failure, success } from '#lib/server/api/response.js';
 import { allowsSensitiveRequest } from '#lib/server/api/sensitive-transport.js';
@@ -46,6 +47,7 @@ export async function POST({ request, locals, url }: import('./$types').RequestE
 			await recordEmployeeChange(tx, created.id, actor.id, 'create', null, await readEmployeeFields(tx, created.id));
 			await writeAuditLog(tx, actor.id, 'create', 'employee', created.id);
 			await writeAuditLog(tx, actor.id, 'update_roles', 'employee', created.id);
+			await auditApiKeyMutation(tx, locals, 'employee', created.id, 'create');
 			return { status: 'created' as const, item: await tx.employee.findUniqueOrThrow({ where: { id: created.id }, select: employeeSafeSelect }), invitation };
 		}, { isolationLevel: 'Serializable' });
 		if (result.status !== 'created') return failure(400, 'VALIDATION_ERROR', 'One or more fields are invalid.', result.errors);

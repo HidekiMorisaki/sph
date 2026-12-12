@@ -4,6 +4,7 @@ import type { Prisma } from '#lib/server/generated/prisma/client.js';
 import type { ApiErrorDetail } from './response';
 import { writeAuditLog } from './admin';
 import type { AuthenticatedUser } from '#lib/server/auth/types.js';
+import { auditApiKeyMutation } from '#lib/server/auth/api-key-write.js';
 import { requiredBranchScope } from './branch-access';
 import { throwApiError } from './response';
 
@@ -84,11 +85,14 @@ export function parseCredentialChanges(value: unknown): { changes: AssetCredenti
 	return { changes, details };
 }
 
-export async function applyCredentialChanges(tx: Prisma.TransactionClient, assetId: number, actorId: number, changes: AssetCredentialChanges): Promise<void> {
+export async function applyCredentialChanges(tx: Prisma.TransactionClient, assetId: number, actorId: number, changes: AssetCredentialChanges, locals?: App.Locals): Promise<void> {
 	for (const [type, change] of Object.entries(changes) as Array<[AssetCredentialType, AssetCredentialChange]>) {
 		if (change.action === 'clear') {
 			const result = await tx.itAssetCredential.updateMany({ where: { assetId, credentialType: type, deletedAt: null }, data: { deletedAt: new Date() } });
-			if (result.count) await writeAuditLog(tx, actorId, 'clear_credential', 'it_asset', assetId, { credentialType: type });
+			if (result.count) {
+				await writeAuditLog(tx, actorId, 'clear_credential', 'it_asset', assetId, { credentialType: type });
+				if (locals) await auditApiKeyMutation(tx, locals, 'it_asset', assetId, 'clear_credential', type);
+			}
 			continue;
 		}
 		const encrypted = encryptPassword(assetId, type, change.password);
@@ -98,6 +102,7 @@ export async function applyCredentialChanges(tx: Prisma.TransactionClient, asset
 			update: { ...encrypted, deletedAt: null }
 		});
 		await writeAuditLog(tx, actorId, 'set_credential', 'it_asset', assetId, { credentialType: type });
+		if (locals) await auditApiKeyMutation(tx, locals, 'it_asset', assetId, 'set_credential', type);
 	}
 }
 

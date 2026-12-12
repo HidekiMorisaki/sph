@@ -1,4 +1,6 @@
 export const routes: Record<string, Partial<Record<string, string>>> = {
+ '/v1/api-key-settings':{GET:'system.api_keys.settings.read',PATCH:'system.api_keys.settings.update'},
+ '/v1/employees/[id]/api-keys/[keyId]':{DELETE:'system.api_keys.revoke'},
  '/v1/ldap-service-accounts':{GET:'system.ldap.read',POST:'system.ldap.manage'},
  '/v1/ldap-service-accounts/[id]':{GET:'system.ldap.read',PATCH:'system.ldap.manage',DELETE:'system.ldap.manage'},
  '/v1/ldap-service-accounts/[id]/credential-operations':{POST:'system.ldap.manage'},

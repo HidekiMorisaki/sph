@@ -139,6 +139,14 @@ export async function assertSampleDatabaseEmpty(client, configuredBaseDn) {
    if (seed.rows[0].total === 1 && seed.rows[0].pristine === 1) continue;
    throw new Error('Modified invitation settings before sample installation.');
   }
+  if (tablename === 'api_key_settings') {
+   const { rows: [seed] } = await client.query(`SELECT count(*)::int AS total,
+     count(*) FILTER (WHERE id=1 AND key='main' AND revision=1 AND internal_http_origin IS NULL
+       AND gateway_fingerprint IS NULL AND deleted_at IS NULL AND updated_at=created_at)::int AS pristine
+     FROM api_key_settings`);
+   if (seed.total === 1 && seed.pristine === 1) continue;
+   throw new Error('Modified API key settings before sample installation.');
+  }
   if (!/^[a-z_]+$/.test(tablename) || (await client.query(`SELECT EXISTS(SELECT 1 FROM ${tablename}) AS populated`)).rows[0].populated) {
    throw new Error('Samples require an empty database before initial configuration, including logically deleted rows.');
   }

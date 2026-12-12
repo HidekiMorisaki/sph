@@ -1,4 +1,22 @@
 {
+	"personalApiKeys": {
+		"title": "API keys over internal HTTP",
+		"confirmationTitle": "Allow API keys over internal HTTP",
+		"enabled": "Allowed",
+		"disabled": "Disabled",
+		"inactive": "A previous approval is saved. It does not apply to this connection.",
+		"unavailable": "This connection is ineligible for internal HTTP access.",
+		"enable": "Allow API keys over HTTP",
+		"disable": "Disable API keys over HTTP",
+		"warning": "API keys can make permitted reads and writes over internal HTTP. Traffic travels without encryption, including passwords, API keys, IT asset credentials, and other data sent or received.",
+		"currentPassword": "Current password",
+		"loadFailed": "The API key access settings could not be loaded.",
+		"saveFailed": "The API key access settings could not be saved.",
+		"saved": "API key access settings saved.",
+		"conflict": "The settings changed. Review the latest settings and try again.",
+		"invalidPassword": "The current password could not be verified.",
+		"limited": "Too many attempts. Try again shortly."
+	},
 	"otherTab": "Other",
 	"masterManagementTab": "Master management",
 	"financialTab": "Financial information",

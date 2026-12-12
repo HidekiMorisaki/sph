@@ -4,8 +4,12 @@ import { formatLocaleTemplate, localeMessages, type MessageLanguage } from '#lib
 // Keep protocol reasons and local message keys in state, translating at render time.
 export function settingsFieldError(reason: string, language: MessageLanguage): string {
 	const text = localeMessages[language].settings;
-	if (Object.hasOwn(text, reason)) return text[reason as keyof typeof text];
-	if (Object.hasOwn(apiReasons, reason)) return text[apiReasons[reason as keyof typeof apiReasons] as keyof typeof text];
+	const direct = Object.hasOwn(text, reason) ? text[reason as keyof typeof text] : undefined;
+	if (typeof direct === 'string') return direct;
+	if (Object.hasOwn(apiReasons, reason)) {
+		const mapped = text[apiReasons[reason as keyof typeof apiReasons] as keyof typeof text];
+		if (typeof mapped === 'string') return mapped;
+	}
 	const maximum = /^Enter (\d+) characters or fewer\.$/.exec(reason);
 	if (maximum) return formatLocaleTemplate(text.maximum, maximum[1]);
 	const maximumLinks = /^Enter no more than (\d+) links\.$/.exec(reason);

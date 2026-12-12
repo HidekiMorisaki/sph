@@ -6,14 +6,14 @@
     "bytes": 1198
   },
   {
-    "name": "go-1.26.11-LICENSE",
-    "source": "https://raw.githubusercontent.com/golang/go/go1.26.11/LICENSE",
+    "name": "go-1.26.12-LICENSE",
+    "source": "https://raw.githubusercontent.com/golang/go/go1.26.12/LICENSE",
     "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
     "bytes": 1453
   },
   {
-    "name": "go-1.26.11-PATENTS",
-    "source": "https://raw.githubusercontent.com/golang/go/go1.26.11/PATENTS",
+    "name": "go-1.26.12-PATENTS",
+    "source": "https://raw.githubusercontent.com/golang/go/go1.26.12/PATENTS",
     "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
     "bytes": 1303
   },
@@ -33,7 +33,7 @@
   },
   {
     "name": "docker-golang-LICENSE",
-    "source": "https://raw.githubusercontent.com/docker-library/golang/f66ba4e64dfbab452b77f8ae045428aacadc24a2/LICENSE",
+    "source": "https://raw.githubusercontent.com/docker-library/golang/48a094b4d0fdcaec4e1333870d450c60f09773bb/LICENSE",
     "sha256": "31668de690a9ecc50ba008a701b6bdb4d08ded13df7c319c49466b500eef6f69",
     "bytes": 1477
   },
@@ -66,9 +66,25 @@
     "sha256": "b3c87315aae4c9f276c37168f2655dd8bd990544d7a0bbfb929664155c7ab257"
   },
   {
-    "name": "openssl-3.5.9-LICENSE",
-    "source": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.9/LICENSE.txt",
+    "name": "openssl-3.5.10-LICENSE",
+    "source": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.10/LICENSE.txt",
     "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
     "bytes": 10175
+  },
+  {
+    "name": "busybox-1.37.0-LICENSE",
+    "source": "https://busybox.net/downloads/busybox-1.37.0.tar.bz2",
+    "archiveSha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4",
+    "sourcePath": "busybox-1.37.0/LICENSE",
+    "sha256": "bbfc9843646d483c334664f651c208b9839626891d8f17604db2146962f43548",
+    "bytes": 18348
+  },
+  {
+    "name": "busybox-1.37.0-bzip2-LICENSE",
+    "source": "https://busybox.net/downloads/busybox-1.37.0.tar.bz2",
+    "archiveSha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4",
+    "sourcePath": "busybox-1.37.0/archival/libarchive/bz/LICENSE",
+    "sha256": "b5a136ed67798e51fe2e0ca0b2a21cb01b904ff0c9f7d563a6292e276607e58f",
+    "bytes": 1999
   }
 ]

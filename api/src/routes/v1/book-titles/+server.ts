@@ -4,6 +4,7 @@ import { writeAuditLog, requireOperationApi } from '#lib/server/api/admin.js';
 import { BookInputError, bookErrorResponse, nextBookCode, objectBody, optionalText, recordBookChange, requiredText } from '#lib/server/api/books.js';
 import { failure, success } from '#lib/server/api/response.js';
 import { permissionOperations } from '#lib/server/auth/permissions.js';
+import { auditApiKeyMutation, requireApiKeyWriteScope } from '#lib/server/auth/api-key-write.js';
 import { getPrisma } from '#lib/server/prisma.js';
 import { lookupOpenBdBooks, openBdSourceUrl, BookLookupUnavailable } from '#lib/server/api/openbd-book-lookup.js';
 import { importOpenBdCover, type CoverImport } from '#lib/server/api/openbd-book-cover.js';
@@ -25,12 +26,16 @@ export async function POST({ locals, request, fetch }: import('./$types').Reques
 		if (rawIsbn && !isbn) throw new BookInputError([{ field: 'isbn', reason: 'INVALID_ISBN' }]);
 		if ('branchId' in body || 'employeeId' in body) return failure(422, 'INVALID_PURCHASE_SCOPE', 'The branch and requester are determined by the server.');
 		const purchase = body.purchaseRequest == null ? null : purchaseInput(body.purchaseRequest);
-		if (purchase) purchaseActor(actor, 'books.purchases.create');
+		if (purchase) {
+			requireApiKeyWriteScope(locals, 'books:purchases.write');
+			purchaseActor(actor, 'books.purchases.create');
+		}
 		// A request for a known title must not depend on an external provider.
 		const knownTitle = isbn && purchase ? await getPrisma().bookTitle.findFirst({ where: { isbn, deletedAt: null }, select: { id: true } }) : null;
 		if (knownTitle && purchase) {
 			const existing = await getPrisma().$transaction(async tx => {
-				await createPurchaseRequest(tx, actor, knownTitle.id, purchase);
+				const created = await createPurchaseRequest(tx, actor, knownTitle.id, purchase);
+				await auditApiKeyMutation(tx, locals, 'book_purchase_request', created.id, 'request_purchase');
 				return tx.bookTitle.findUniqueOrThrow({ where: { id: knownTitle.id }, select: { id: true, catalogCode: true, name: true, author: true, publisher: true, edition: true, isbn: true, notes: true, sourceProvider: true, sourceUrl: true, sourceRetrievedAt: true } });
 			});
 			return success(existing, 201);
@@ -52,7 +57,8 @@ export async function POST({ locals, request, fetch }: import('./$types').Reques
 				const existing = await tx.bookTitle.findFirst({ where: { isbn, deletedAt: null } });
 				if (existing) {
 					if (!purchase) return { duplicateTitleId: existing.id };
-					await createPurchaseRequest(tx, actor, existing.id, purchase);
+					const created = await createPurchaseRequest(tx, actor, existing.id, purchase);
+					await auditApiKeyMutation(tx, locals, 'book_purchase_request', created.id, 'request_purchase');
 					return existing;
 				}
 			}
@@ -60,7 +66,11 @@ export async function POST({ locals, request, fetch }: import('./$types').Reques
 			const item = await tx.bookTitle.create({ data: { catalogCode, name, author, publisher, edition, isbn, notes, ...(sourceUrl ? { sourceProvider: 'openbd', sourceUrl, sourceRetrievedAt: new Date() } : {}), ...(cover && cover.status !== 'unavailable' ? cover.data : {}) } });
 			await recordBookChange(tx, actor.id, 'book_title', item.id, 'create', { name, catalogCode });
 			await writeAuditLog(tx, actor.id, 'create', 'book_title', item.id);
-			if (purchase) await createPurchaseRequest(tx, actor, item.id, purchase);
+			await auditApiKeyMutation(tx, locals, 'book_title', item.id, 'create');
+			if (purchase) {
+				const created = await createPurchaseRequest(tx, actor, item.id, purchase);
+				await auditApiKeyMutation(tx, locals, 'book_purchase_request', created.id, 'request_purchase');
+			}
 			return item;
 		});
 		if ('duplicateTitleId' in created) return failure(409, 'DUPLICATE_BOOK_ISBN', 'This ISBN is already registered.', [{ field: 'isbn', reason: 'DUPLICATE_VALUE' }]);

@@ -80,7 +80,7 @@ sph_compose exec -T db sh -c 'pg_restore --exit-on-error --no-owner --no-privile
 sph_compose build migration api frontend
 sph_compose run --rm --no-deps --volume "$backup_directory:/baseline-backup" migration node scripts/baseline-existing.mjs /baseline-backup/manifest.json --if-legacy
 sph_compose run --rm --no-deps migration
-invalidate_sql='UPDATE sessions SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL; UPDATE password_reset_tokens SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL; UPDATE account_invitations SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL;'
+invalidate_sql="$(<"$SPH_REPOSITORY_ROOT/scripts/invalidate-restored-credentials.sql")"
 sph_compose exec -T db psql --no-psqlrc --set ON_ERROR_STOP=1 --username "$SPH_DATABASE_USER" --dbname "$SPH_DATABASE_NAME" --command "$invalidate_sql"
 sph_compose up -d --no-deps --force-recreate api frontend
 wait_compose_service_healthy api

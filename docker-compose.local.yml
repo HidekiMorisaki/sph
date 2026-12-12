@@ -85,6 +85,8 @@ services:
       - .env
     environment:
       TZ: Asia/Tokyo
+      SPH_API_KEY_DIGEST_SECRET: ""
+      SPH_API_KEY_GATEWAY_PROOF: ""
     volumes:
       - db_data:/var/lib/postgresql/data
     ports:
@@ -109,6 +111,8 @@ services:
       - .env
     environment:
       TZ: Asia/Tokyo
+      SPH_API_KEY_DIGEST_SECRET: ""
+      SPH_API_KEY_GATEWAY_PROOF: ""
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
       SPH_LDAP_API_CONFIGURATION_FILE: /run/sph-ldap-api/configuration.json
     volumes:
@@ -139,7 +143,12 @@ services:
       TZ: Asia/Tokyo
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
       IT_ASSET_CREDENTIAL_ENCRYPTION_KEY: ${IT_ASSET_CREDENTIAL_ENCRYPTION_KEY}
+      SPH_API_KEY_DIGEST_SECRET: ${SPH_API_KEY_DIGEST_SECRET:-}
+      SPH_API_KEY_GATEWAY_PROOF: ${SPH_API_KEY_GATEWAY_PROOF:-}
       SPH_SYSTEM_METRICS: docker
+      GATEWAY_TLS_MODE: ${GATEWAY_TLS_MODE:-local}
+      SPH_API_TRUST_GATEWAY: "1"
+      SPH_API_HTTP_PUBLISH: "${GATEWAY_HTTP_PUBLISH:-127.0.0.1:${HTTP_PORT:-3000}:80}"
       # Only gateway is published. Caddy replaces untrusted forwarding headers.
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: "1"
@@ -199,6 +208,8 @@ services:
     pull_policy: build
     container_name: sph-gateway
     restart: unless-stopped
+    environment:
+      SPH_API_KEY_GATEWAY_PROOF: ${SPH_API_KEY_GATEWAY_PROOF:-}
     volumes:
       - ./.runtime/gateway/Caddyfile:/etc/caddy/Caddyfile:ro
       - gateway_data:/data

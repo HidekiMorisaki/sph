@@ -4,6 +4,7 @@ import {bindMarkdownImages} from './markdown-images';
 import { Prisma, type Project, type ProjectTicket } from '#lib/server/generated/prisma/client.js';
 import { getPrisma } from '#lib/server/prisma.js';
 import type { AuthenticatedUser } from '#lib/server/auth/types.js';
+import { auditApiKeyMutation } from '#lib/server/auth/api-key-write.js';
 import { requireOperationApi, writeAuditLog } from '#lib/server/api/admin.js';
 import { throwApiError } from '#lib/server/api/response.js';
 import {projectSuccess as success,timeMinutes} from './time';
@@ -16,7 +17,7 @@ import {normalizeProjectCode,ticketCode,parseTicketCode} from './codes';
 type Tx=Prisma.TransactionClient;
 type Actor=AuthenticatedUser;
 type Body=Record<string,unknown>;
-type Event={locals:{user:Actor|null};params:Record<string,string|undefined>;request:Request;url:URL};
+type Event={locals:App.Locals;params:Record<string,string|undefined>;request:Request;url:URL};
 function fail(code:string,status=422):never{return throwApiError(status,code,code);}
 function missing():never{return fail('NOT_FOUND',404);}
 const allowed=(a:Actor,op:string)=>a.permissionOperations.includes('projects.'+op);
@@ -120,7 +121,7 @@ export async function detail(tx:Tx,a:Actor,projectId:number){
  const {engagementId:unused,nextTicketNumber:counter,...safe}=p;void unused;void counter;
  return {...safe,customFields:await customFieldDefinitions(tx,projectId),role,engagement,...config,members:members.map(m=>({...m,canReceiveNotifications:eligible.has(m.employeeId)})),counts,actualMinutes:minutes._sum.minutes??0,estimatedMinutes:estimate._sum.estimatedMinutes??0,operations:a.permissionOperations.filter(op=>op.startsWith('projects.'))};
 }
-async function createProject(tx:Tx,a:Actor,b:Body){
+async function createProject(tx:Tx,a:Actor,b:Body,locals:App.Locals){
  keys(b,['code','name','description','visibility','engagementId']);
  const code=normalizeProjectCode(b.code);if(!code)fail('INVALID_PROJECT_CODE');
  if(await tx.project.findUnique({where:{code},select:{id:true}}))fail('PROJECT_CODE_UNAVAILABLE',409);
@@ -136,7 +137,9 @@ async function createProject(tx:Tx,a:Actor,b:Body){
   const t=await tx.projectTicketType.create({data:{projectId:p.id,name:pair[ja?0:1],position,milestone:position===3}});
   for(const [i,s] of statuses.entries())await tx.projectTypeStatus.create({data:{projectId:p.id,typeId:t.id,statusId:s.id,position:i,initial:i===0}});
  }
- await log(tx,a,p.id,'project.created',{name:p.name,description:p.description});return success(await detail(tx,a,p.id),201);
+ await log(tx,a,p.id,'project.created',{name:p.name,description:p.description});
+ await auditApiKeyMutation(tx,locals,'project',p.id,'create');
+ return success(await detail(tx,a,p.id),201);
 }
 async function ticketRows(tx:Tx,projectId:number,url:URL){
  const q=parseListQuery(url,['id','number','title','position','dueOn','updatedAt'] as const,'position');
@@ -209,7 +212,7 @@ export async function projectApi(e:Event){
  }
  const b=method==='GET'||method==='DELETE'||isUpload?{}:await searchBody(e.request);
  return getPrisma().$transaction(async tx=>{
-  if(!path.length){if(method!=='POST')fail('METHOD_NOT_ALLOWED',405);requireOperationApi(a,'projects.create');return createProject(tx,a,b);}
+  if(!path.length){if(method!=='POST')fail('METHOD_NOT_ALLOWED',405);requireOperationApi(a,'projects.create');return createProject(tx,a,b,e.locals);}
   const projectId=await projectIdentity(tx,path[0]);
   if(method!=='GET')await tx.$queryRaw`SELECT id FROM projects WHERE id=${projectId} FOR UPDATE`;
   const {p,role,admin}=await access(tx,a,projectId,method!=='GET',['members','settings','custom-fields'].includes(path[1]??'')||path.length===1&&method!=='GET');
@@ -224,9 +227,17 @@ export async function projectApi(e:Event){
     let engagementId=p.engagementId;if(b.engagementId!==undefined){requireOperationApi(a,'engagements.read');engagementId=b.engagementId===null?null:id(b.engagementId);if(engagementId&&!await tx.engagement.findFirst({where:{id:engagementId,deletedAt:null}}))fail('INVALID_ENGAGEMENT');}
     await bindMarkdownImages(tx,a,str(b.description??p.description,5000,true,true),{targetType:'project',projectId,ticketId:null,commentId:null});
     await tx.project.update({where:{id:projectId},data:{name:str(b.name??p.name,128,false),description:str(b.description??p.description,5000,true,true),visibility:option(b.visibility??p.visibility,['private','internal']),status:option(b.status??p.status,['active','on_hold','completed','archived']),engagementId,revision:{increment:1}}});
-    await log(tx,a,projectId,'project.updated',{fields:Object.keys(b)});return success(await detail(tx,a,projectId));
+    await log(tx,a,projectId,'project.updated',{fields:Object.keys(b)});
+    await auditApiKeyMutation(tx,e.locals,'project',projectId,'update');
+    return success(await detail(tx,a,projectId));
    }
-   if(method==='DELETE'){requireOperationApi(a,'projects.delete');if(Number(e.url.searchParams.get('revision'))!==p.revision)fail('REVISION_CONFLICT',409);await tx.project.update({where:{id:projectId},data:{deletedAt:new Date(),revision:{increment:1}}});await log(tx,a,projectId,'project.deleted',{});return success(null);}
+   if(method==='DELETE'){
+    requireOperationApi(a,'projects.delete');if(Number(e.url.searchParams.get('revision'))!==p.revision)fail('REVISION_CONFLICT',409);
+    await tx.project.update({where:{id:projectId},data:{deletedAt:new Date(),revision:{increment:1}}});
+    await log(tx,a,projectId,'project.deleted',{});
+    await auditApiKeyMutation(tx,e.locals,'project',projectId,'delete');
+    return success(null);
+   }
   }
   if(path[1]==='history'&&path.length===2&&method==='GET'){
    return historyResponse(tx,e.url,p);
@@ -261,7 +272,9 @@ export async function projectApi(e:Event){
     const custom=await saveCustomValues(tx,projectId,t.id,t.typeId,b.customFields,true);
     await log(tx,a,projectId,'ticket.custom_fields_updated',JSON.parse(JSON.stringify(custom)),t.id);
     await bindMarkdownImages(tx,a,t.description,{targetType:'ticket',projectId,ticketId:t.id,commentId:null});
-    await tx.project.update({where:{id:projectId},data:{nextTicketNumber:{increment:1},revision:{increment:1}}});await log(tx,a,projectId,'ticket.created',{title:t.title,number:t.number,description:t.description},t.id);await notify(tx,a,t,t.assigneeId?'project.assigned':'project.ticket.created',recipients);return success(await ticketDetail(tx,projectId,t.id),201);
+    await tx.project.update({where:{id:projectId},data:{nextTicketNumber:{increment:1},revision:{increment:1}}});await log(tx,a,projectId,'ticket.created',{title:t.title,number:t.number,description:t.description},t.id);await notify(tx,a,t,t.assigneeId?'project.assigned':'project.ticket.created',recipients);
+    await auditApiKeyMutation(tx,e.locals,'project_ticket',t.id,'create');
+    return success(await ticketDetail(tx,projectId,t.id),201);
    }
    fail('METHOD_NOT_ALLOWED',405);
   }
@@ -318,6 +331,7 @@ export async function projectApi(e:Event){
   }else missing();
   await tx.projectTicket.update({where:{id:ticketId},data:{revision:{increment:1}}});await tx.project.update({where:{id:projectId},data:{revision:{increment:1}}});
   if(path.length>3)await log(tx,a,projectId,'ticket.'+path[3]+'.'+method.toLowerCase(),changeDetail,ticketId);
+  else await auditApiKeyMutation(tx,e.locals,'project_ticket',ticketId,method==='DELETE'?'delete':'update');
   result=method==='DELETE'&&path.length===3?null:await ticketDetail(tx,projectId,ticketId);return success(result);
  },{timeout:30000}).catch(error=>{if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002'&&Array.isArray(error.meta?.target)&&error.meta.target.includes('code'))fail('PROJECT_CODE_UNAVAILABLE',409);if(error instanceof Prisma.PrismaClientKnownRequestError&&['P2002','P2003','P2004','P2034'].includes(error.code))fail('PROJECT_DATA_CONFLICT',409);throw error;});
 }

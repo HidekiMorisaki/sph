@@ -57,7 +57,7 @@ try {
 	Invoke-Compose -Arguments @('build', 'migration', 'api', 'frontend')
 	Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--volume', "${backupDirectory}:/baseline-backup", 'migration', 'node', 'scripts/baseline-existing.mjs', '/baseline-backup/manifest.json', '--if-legacy')
 	Invoke-Compose -Arguments @('run', '--rm', '--no-deps', 'migration')
-	$invalidateSql = "UPDATE sessions SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL; UPDATE password_reset_tokens SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL; UPDATE account_invitations SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL;"
+	$invalidateSql = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'invalidate-restored-credentials.sql')
 	Invoke-Compose -Arguments @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--set', 'ON_ERROR_STOP=1', '--username', $identity.User, '--dbname', $identity.Database, '--command', $invalidateSql)
 	Invoke-Compose -Arguments @('up', '-d', '--no-deps', '--force-recreate', 'api', 'frontend')
 	Wait-ComposeServiceHealthy -Service 'api'

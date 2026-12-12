@@ -12,15 +12,15 @@
   },
   {
     "name": "Go standard library",
-    "version": "1.26.11",
-    "source": "https://raw.githubusercontent.com/golang/go/go1.26.11/LICENSE",
+    "version": "1.26.12",
+    "source": "https://raw.githubusercontent.com/golang/go/go1.26.12/LICENSE",
     "files": [
       {
-        "name": "go-1.26.11-LICENSE",
+        "name": "go-1.26.12-LICENSE",
         "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
       },
       {
-        "name": "go-1.26.11-PATENTS",
+        "name": "go-1.26.12-PATENTS",
         "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
       }
     ]
@@ -1642,21 +1642,21 @@
   },
   {
     "name": "golang.org/x/crypto",
-    "version": "0.59.0",
-    "source": "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip",
+    "version": "0.60.0",
+    "source": "https://proxy.golang.org/golang.org/x/crypto/@v/v0.60.0.zip",
     "files": [
       {
-        "name": "golang.org/x/crypto@v0.59.0/LICENSE",
+        "name": "golang.org/x/crypto@v0.60.0/LICENSE",
         "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
-        "retainedIn": "security-updates-2026-11-14.txt"
+        "retainedIn": "security-updates-2026-12-11.txt"
       },
       {
-        "name": "golang.org/x/crypto@v0.59.0/PATENTS",
+        "name": "golang.org/x/crypto@v0.60.0/PATENTS",
         "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
-        "retainedIn": "security-updates-2026-11-14.txt"
+        "retainedIn": "security-updates-2026-12-11.txt"
       }
     ],
-    "archiveSha256": "b5cff645013a39d6b3348dce3c53eb452de71309f9a6831c5b12b3f8d6caf1d2"
+    "archiveSha256": "9e6c799df7d9d95a47ca1773ba0d141ca6068059c9169bc79c18fe0e5b5e27a1"
   },
   {
     "name": "golang.org/x/crypto/x509roots/fallback",
@@ -1682,21 +1682,21 @@
   },
   {
     "name": "golang.org/x/net",
-    "version": "0.62.0",
-    "source": "https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.zip",
+    "version": "0.64.0",
+    "source": "https://proxy.golang.org/golang.org/x/net/@v/v0.64.0.zip",
     "files": [
       {
-        "name": "golang.org/x/net@v0.62.0/LICENSE",
+        "name": "golang.org/x/net@v0.64.0/LICENSE",
         "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
-        "retainedIn": "security-updates-2026-11-14.txt"
+        "retainedIn": "security-updates-2026-12-11.txt"
       },
       {
-        "name": "golang.org/x/net@v0.62.0/PATENTS",
+        "name": "golang.org/x/net@v0.64.0/PATENTS",
         "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
-        "retainedIn": "security-updates-2026-11-14.txt"
+        "retainedIn": "security-updates-2026-12-11.txt"
       }
     ],
-    "archiveSha256": "50e869800f4921e910eb6550369f937c7187d130a7f7f78a26ef9b589a7071a6"
+    "archiveSha256": "d6118fb0b4e314f520d73c7e3eed71f5442cdeeb49e6ef141b8826f95d5080d7"
   },
   {
     "name": "golang.org/x/oauth2",

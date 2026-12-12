@@ -310,7 +310,8 @@ for (const [root,key] of Object.entries({ldapAuthority:"ldap_authority",ldapEngi
 	wait_compose_service_healthy db
 	get_database_identity
 	[[ "$SPH_DATABASE_NAME" == "$database" ]] || { echo 'The restored PostgreSQL database name differs from the checkpoint.' >&2; return 1; }
-	local invalidate='BEGIN; UPDATE sessions SET deleted_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE deleted_at IS NULL; UPDATE password_reset_tokens SET deleted_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE deleted_at IS NULL; UPDATE account_invitations SET deleted_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE deleted_at IS NULL; COMMIT;'
+	local invalidate
+	invalidate="$(<"$SPH_REPOSITORY_ROOT/scripts/invalidate-restored-credentials.sql")"
 	sph_compose exec -T db psql --no-psqlrc --set ON_ERROR_STOP=1 --username "$SPH_DATABASE_USER" --dbname "$SPH_DATABASE_NAME" --command "$invalidate"
 	sph_compose up -d --no-build --force-recreate
 	wait_migration_succeeded

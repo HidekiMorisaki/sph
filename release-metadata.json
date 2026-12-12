@@ -3,6 +3,15 @@
 	"repositoryUrl": "https://github.com/HidekiMorisaki/sph",
 	"revisionHistory": [
 		{
+			"version": "0.10.0",
+			"releasedAt": "2026-12-12",
+			"changeGroups": {
+				"newFeatures": ["v0_10_0_personal_api_keys", "v0_10_0_internal_http_api_keys", "v0_10_0_personal_api_key_replacement_and_revocation", "v0_10_0_admin_api_key_revocation"],
+				"improvements": ["v0_10_0_runtime_security", "v0_10_0_windows_checkpoint_restore", "v0_10_0_restore_revokes_api_keys"],
+				"bugFixes": []
+			}
+		},
+		{
 			"version": "0.9.0",
 			"releasedAt": "2026-12-02",
 			"changeGroups": {

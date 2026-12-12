@@ -167,6 +167,24 @@ function Write-SphImageOverride {
 	[IO.File]::WriteAllText($Path, (@{services = $services} | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
 }
 
+function Resolve-SphCheckpointReaderImage {
+	[CmdletBinding()]
+	param([string]$PreviousImage)
+	if ($PSBoundParameters.ContainsKey('PreviousImage')) {
+		if ($PreviousImage -cnotmatch '^sha256:[0-9a-f]{64}$') { throw 'A local SPH checkpoint reader is required.' }
+		try {
+			$localImageIds = (Invoke-ExternalCommand -FilePath 'docker' -Arguments @('image', 'ls', '--all', '--no-trunc', '--format', '{{.ID}}') -Capture) -split '\r?\n'
+		} catch { throw "Unable to list local Docker images for checkpoint recovery. $($_.Exception.Message)" }
+		if ($localImageIds -ccontains $PreviousImage) { return $PreviousImage }
+		Write-Warning 'The previous LDAP initialization image is unavailable locally. Building the SPH checkpoint reader.'
+	}
+	try {
+		$reader = Invoke-ExternalCommand -FilePath 'docker' -Arguments @('build', '--quiet', '--target', 'checkpoint-reader', '-f', (Join-Path $script:RepositoryRoot 'ldap/Dockerfile'), $script:RepositoryRoot) -Capture
+	} catch { throw "Unable to build the SPH checkpoint reader. $($_.Exception.Message)" }
+	if ($reader -cnotmatch '^sha256:[0-9a-f]{64}$') { throw 'A local SPH checkpoint reader is required.' }
+	return $reader
+}
+
 function Restore-SphLdapCheckpoint {
 	param([string]$BackupDirectory, [string]$ConfirmDatabaseName)
 	$archive = Join-Path $BackupDirectory 'images.tar'
@@ -218,11 +236,9 @@ function Restore-SphLdapCheckpoint {
 				}
 			}
 		}
-		$helper = $previousImages['ldap-initialization']
-		if (-not $helper) {
-			$helper = Invoke-ExternalCommand -FilePath 'docker' -Arguments @('build', '--quiet', '--target', 'checkpoint-reader', '-f', (Join-Path $script:RepositoryRoot 'ldap/Dockerfile'), $script:RepositoryRoot) -Capture
-		}
-		if ($helper -notmatch '^sha256:[0-9a-f]{64}$') { throw 'A local SPH checkpoint reader is required.' }
+		$readerParameters = @{}
+		if ($previousImages.Contains('ldap-initialization')) { $readerParameters.PreviousImage = $previousImages['ldap-initialization'] }
+		$helper = Resolve-SphCheckpointReaderImage @readerParameters
 		Invoke-ExternalCommand -FilePath 'docker' -Arguments @('volume', 'create', $stage) -Capture | Out-Null
 		$manifest = Invoke-SphCheckpointCommand -Arguments @('run', '--rm', '--network', 'none', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
 			'--mount', "type=bind,source=$bundle,target=/host-checkpoint,readonly", '--mount', "type=volume,source=$stage,target=/checkpoint", $helper, 'node', '/app/checkpoint-bundle-cli.mjs', 'stage')
@@ -286,7 +302,7 @@ function Restore-SphLdapCheckpoint {
 		Wait-ComposeServiceHealthy -Service 'db'
 		$identity = Get-DatabaseIdentity
 		if ($identity.Database -cne $manifest.databaseName) { throw 'The restored PostgreSQL database name differs from the checkpoint.' }
-		$invalidate = 'BEGIN; UPDATE sessions SET deleted_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE deleted_at IS NULL; UPDATE password_reset_tokens SET deleted_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE deleted_at IS NULL; UPDATE account_invitations SET deleted_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE deleted_at IS NULL; COMMIT;'
+		$invalidate = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'invalidate-restored-credentials.sql')
 		Invoke-Compose -Arguments @('exec', '-T', 'db', 'psql', '--no-psqlrc', '--set', 'ON_ERROR_STOP=1', '--username', $identity.User, '--dbname', $identity.Database, '--command', $invalidate)
 		Invoke-Compose -Arguments @('up', '-d', '--no-build', '--force-recreate')
 		Wait-MigrationSucceeded

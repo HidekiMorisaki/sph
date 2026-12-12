@@ -1,4 +1,22 @@
 {
+	"personalApiKeys": {
+		"title": "社内 HTTP での API キー利用",
+		"confirmationTitle": "社内 HTTP で API キーを許可",
+		"enabled": "許可中",
+		"disabled": "未許可",
+		"inactive": "以前の許可設定が保存されています。この接続には適用されません。",
+		"unavailable": "この接続先は社内 HTTP の許可対象外です。",
+		"enable": "API キーの HTTP 利用を許可",
+		"disable": "API キーの HTTP 利用許可を解除",
+		"warning": "API キーに付与された読み取り・書き込み権限が社内 HTTP にも適用されます。パスワードや API キー、IT 資産の認証情報を含む送受信データは、暗号化されずにネットワークを通ります。",
+		"currentPassword": "現在のパスワード",
+		"loadFailed": "API キーの利用設定を取得できませんでした。",
+		"saveFailed": "API キーの利用設定を保存できませんでした。",
+		"saved": "API キーの利用設定を保存しました。",
+		"conflict": "設定が変更されました。最新の内容を確認して操作し直してください。",
+		"invalidPassword": "現在のパスワードを確認できませんでした。",
+		"limited": "試行回数の上限に達しました。時間をおいて再試行してください。"
+	},
 	"otherTab": "その他",
 	"masterManagementTab": "マスター管理",
 	"financialTab": "経営状況",

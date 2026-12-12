@@ -9,9 +9,20 @@ info:
     IT asset, calendar-assignment, and financial operations check that branch on
     the server. Moving an asset to another branch is rejected. Role assignment,
     branch creation, and global configuration require a system administrator.
+    Supported business data operations accept a browser session or X-API-Key.
+    Sending both returns 400 MIXED_AUTHENTICATION. Key access requires the selected
+    resource, eligible transport, and the owner's current permissions. Writes also
+    require the specified key scopes and Content-Type: application/json, including
+    bodyless requests. HTTPS, local-only loopback HTTP, and approved
+    internal HTTP are eligible. HTTP carries credentials and data in plaintext.
+    The API audits key-authenticated writes in the same transaction as the change.
 servers:
-  - url: http://localhost:3000
-    description: Local gateway
+  - url: '{baseUrl}'
+    description: SPH gateway for the target installation.
+    variables:
+      baseUrl:
+        default: http://localhost:3000
+        description: Use the scheme, host, and optional port configured at installation, with no trailing slash or API version path.
 tags:
   - name: Health
   - name: Authentication
@@ -23,6 +34,9 @@ tags:
   - name: Locations
   - name: Work calendars
   - name: System settings
+  - name: Books
+  - name: Projects
+  - name: Personal API keys
 paths:
   /v1/employee-analytics:
     get:
@@ -270,7 +284,7 @@ paths:
         - $ref: '#/components/parameters/Offset'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/SortOrder'
-        - { name: from, in: query, required: true, schema: { type: string, format: date, minimum: '2011-01-01' } }
+        - { name: from, in: query, required: true, description: Earliest supported date is 2011-01-01., schema: { type: string, format: date } }
         - { name: to, in: query, required: true, schema: { type: string, format: date } }
         - { name: countryCode, in: query, description: Holiday country; defaults to Japan for existing clients., schema: { type: string, enum: [JP, US], default: JP } }
         - { name: sortBy, in: query, schema: { type: string, enum: [calendarDate, kind, name], default: calendarDate } }
@@ -598,7 +612,8 @@ paths:
       tags: [Employees]
       operationId: listEmployees
       description: Employee representations include request-time derived `age`, `lengthOfService`, and `employmentStatus` values. Current employees are returned by default; retired and soft-deleted employees can be included independently.
-      security: [{ sessionCookie: [] }]
+      summary: Requires the employees resource when using a personal API key.
+      security: [{ sessionCookie: [] }, { personalApiKey: [] }]
       parameters:
         - $ref: '#/components/parameters/Offset'
         - $ref: '#/components/parameters/Limit'
@@ -625,28 +640,77 @@ paths:
           in: query
           description: Include a 48px PNG data URL in each returned employee's `avatar` field. Only images for employees on the authorized page are loaded; absent and soft-deleted avatars are null.
           schema: { type: boolean, default: false }
+        - { name: teamIds, in: query, description: Comma-separated distinct positive team IDs. Requires teams.read., schema: { type: string } }
+        - { name: includeColumns, in: query, description: Include column metadata. Requires employee management permission., schema: { type: boolean, default: false } }
+        - { name: skillIds, in: query, description: Comma-separated list of up to 100 distinct positive skill IDs., schema: { type: string } }
+        - { name: skillMode, in: query, schema: { type: string, enum: [all, any], default: all } }
+        - { name: minProficiency, in: query, description: Requires skillIds., schema: { type: integer, minimum: 1, maximum: 3, default: 1 } }
+        - { name: participationStatus, in: query, schema: { type: string, enum: ['', planned, active, ended, none] } }
+        - { name: endingWithinDays, in: query, description: Filters active participations ending within this many days. Omit participationStatus or set it to active., schema: { type: integer, minimum: 1, maximum: 3650 } }
         - name: sortBy
           in: query
           schema:
             type: string
-            enum: [id, employee, employeeCode, firstName, lastName, age, lengthOfService, department, group, position, employmentType, branch, roles, hiredAt, createdAt, updatedAt]
+            enum: [id, employee, employeeCode, firstName, lastName, age, lengthOfService, department, group, teams, position, employmentType, branch, roles, hiredAt, createdAt, updatedAt]
             default: employeeCode
       responses:
-        '200': { $ref: '#/components/responses/ListSuccess' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '200':
+          description: Successful paginated list
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/ListEnvelope'}
+                - {properties: {data: {type: array, items: {$ref: '#/components/schemas/EmployeeListItem'}}}}
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403':
+          description: API error
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+        '422':
+          description: API error
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
     post:
       tags: [Employees]
       operationId: createEmployee
-      security: [{ sessionCookie: [] }]
+      description: |
+        Requires employees.create and scoped employee management permission. A personal API key requires the employees resource and `employees:create`.
+        Existing role assignment rules and the sensitive-request transport guard for account invitations apply.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
       requestBody: { $ref: '#/components/requestBodies/EmployeeWrite' }
       responses:
-        '201': { $ref: '#/components/responses/Created' }
-        '400': { $ref: '#/components/responses/EmployeeValidationError' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/EmployeeConflict' }
+        '201':
+          description: Successful creation.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 201}, data: {$ref: '#/components/schemas/EmployeeCreated'}}}
+        '400': {$ref: '#/components/responses/EmployeeValidationError'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '409': {$ref: '#/components/responses/EmployeeConflict'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
   /v1/employees/branch-options:
     get:
       tags: [Employees]
@@ -668,25 +732,91 @@ paths:
   /v1/employees/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Employees]
+      operationId: getEmployee
+      description: Returns employee details with derived workforce values and allowed operation indicators. Team data requires teams.read.
+        An API key requires the employees resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/EmployeeDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404':
+          description: Resource not found or hidden by applicable visibility rules.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
     patch:
       tags: [Employees]
       operationId: updateEmployee
-      security: [{ sessionCookie: [] }]
+      description: |
+        Requires employees.update and scoped employee management permission. A personal API key requires the employees resource and `employees:update`.
+        Existing role assignment and branch restrictions apply.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
       requestBody: { $ref: '#/components/requestBodies/EmployeeWrite' }
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '400': { $ref: '#/components/responses/EmployeeValidationError' }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/EmployeeConflict' }
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/EmployeeRead'}}}
+        '400': {$ref: '#/components/responses/EmployeeValidationError'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/EmployeeConflict'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
     delete:
       tags: [Employees]
       operationId: deleteEmployee
-      security: [{ sessionCookie: [] }]
+      description: |
+        Requires employees.delete and scoped employee management permission. A personal API key requires the employees resource and `employees:delete`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/SoftDeleted'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
   /v1/roles:
     get:
       tags: [Roles]
@@ -970,7 +1100,8 @@ paths:
     get:
       tags: [Assets]
       operationId: listItAssets
-      security: [{ sessionCookie: [] }]
+      summary: Requires the it-assets resource when using a personal API key.
+      security: [{ sessionCookie: [] }, { personalApiKey: [] }]
       parameters:
         - $ref: '#/components/parameters/Offset'
         - $ref: '#/components/parameters/Limit'
@@ -1002,57 +1133,156 @@ paths:
         - name: storageId
           in: query
           schema: { type: integer, minimum: 1 }
+        - { name: typeIds, in: query, description: Comma-separated list of up to 500 distinct positive type IDs., schema: { type: string } }
+        - { name: branchId, in: query, description: Must be within the caller's branch scope., schema: { type: integer, minimum: 1 } }
+        - { name: unassigned, in: query, description: Restrict results to assets without an active assignment., schema: { type: boolean, default: false } }
       responses:
-        '200': { $ref: '#/components/responses/ListSuccess' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '200':
+          description: Successful paginated list
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/ListEnvelope'}
+                - {properties: {data: {type: array, items: {$ref: '#/components/schemas/ItAssetRead'}}}}
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403':
+          description: API error
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+        '422':
+          description: API error
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
     post:
       tags: [Assets]
       operationId: createItAsset
-      description: Creates an IT asset. Omit assetTag or send null to allocate the next available three-digit code; a supplied code must use the selected type prefix and exactly three digits.
-      security: [{ sessionCookie: [] }]
+      description: |
+        Creates an IT asset. Omit assetTag or send null to allocate the next available three-digit code. A supplied code must use the selected type prefix and exactly three digits.
+        Requires assets.create and scoped asset management permission. A personal API key requires the it-assets resource and `it-assets:create`.
+        Inline credential changes require the existing credential permissions and the `it-assets:credentials.write` scope for key requests.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
       requestBody: { $ref: '#/components/requestBodies/ItAssetWrite' }
       responses:
-        '201': { $ref: '#/components/responses/Created' }
-        '400': { $ref: '#/components/responses/ItAssetValidationError' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/ItAssetConflict' }
+        '201':
+          description: Successful creation.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 201}, data: {$ref: '#/components/schemas/ItAssetRead'}}}
+        '400': {$ref: '#/components/responses/ItAssetValidationError'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '409': {$ref: '#/components/responses/ItAssetConflict'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
   /v1/it-assets/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
     get:
       tags: [Assets]
       operationId: getItAsset
-      security: [{ sessionCookie: [] }]
+      summary: Requires the it-assets resource when using a personal API key.
+      security: [{ sessionCookie: [] }, { personalApiKey: [] }]
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '401': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {data: {$ref: '#/components/schemas/ItAssetRead'}}}
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404':
+          description: API error
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
     patch:
       tags: [Assets]
       operationId: updateItAsset
-      description: Updates an IT asset. Omit assetTag or send null to preserve it for the same type or allocate a three-digit code after a type change. A supplied new code must use the selected type prefix and exactly three digits. An unchanged legacy four-digit code remains valid.
-      security: [{ sessionCookie: [] }]
+      description: |
+        Updates an IT asset. Omit assetTag or send null to preserve it for the same type or allocate a three-digit code after a type change. A supplied new code must use the selected type prefix and exactly three digits. An unchanged legacy four-digit code remains valid.
+        Requires assets.update and scoped asset management permission. A personal API key requires the it-assets resource and `it-assets:update`.
+        Inline credential changes require the existing credential permissions and the `it-assets:credentials.write` scope for key requests.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
       requestBody: { $ref: '#/components/requestBodies/ItAssetWrite' }
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '400': { $ref: '#/components/responses/ItAssetValidationError' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/ItAssetConflict' }
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/ItAssetRead'}}}
+        '400': {$ref: '#/components/responses/ItAssetValidationError'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/ItAssetConflict'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
     delete:
       tags: [Assets]
       operationId: deleteItAsset
-      security: [{ sessionCookie: [] }]
+      description: |
+        Requires assets.delete and scoped asset management permission. A personal API key requires the it-assets resource and `it-assets:delete`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/SoftDeleted'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
   /v1/it-assets/{id}/credentials:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -1076,8 +1306,11 @@ paths:
     put:
       tags: [Assets]
       operationId: setItAssetCredential
-      description: System and server administrators only. Encrypts and replaces an asset password; the password is never returned by this endpoint.
-      security: [{ sessionCookie: [] }]
+      description: |
+        Encrypts and replaces an asset password. The response contains the credential type and configuration status.
+        Requires assets.credentials.update and scoped assets.credentials.write permission.
+        A personal API key requires the it-assets resource and `it-assets:credentials.write`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
       requestBody:
         required: true
         content:
@@ -1088,21 +1321,51 @@ paths:
               properties:
                 password: { type: string, minLength: 1, maxLength: 1024, writeOnly: true }
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '400': { $ref: '#/components/responses/Error' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/AssetCredentialConfigured'}}}
+        '400': {$ref: '#/components/responses/ApiKeyWriteBadRequest'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
     delete:
       tags: [Assets]
       operationId: clearItAssetCredential
-      description: System and server administrators only. Logically deletes the selected asset credential.
-      security: [{ sessionCookie: [] }]
+      description: |
+        Logically deletes the selected asset credential.
+        Requires assets.credentials.update and scoped assets.credentials.write permission.
+        A personal API key requires the it-assets resource and `it-assets:credentials.write`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
       responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/AssetCredentialCleared'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
   /v1/it-assets/{id}/credential-accesses:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -1165,18 +1428,863 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '404': { $ref: '#/components/responses/Error' }
+  /v1/book-titles:
+    get:
+      tags: [Books]
+      operationId: listBookTitles
+      description: Lists active titles. The purchase filter matches open requests in the caller’s available branches. An API key requires
+        the books resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters:
+      - {$ref: '#/components/parameters/Offset'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/SortOrder'}
+      - {name: sortBy, in: query, schema: {type: string, enum: [name, author, isbn, createdAt], default: name}}
+      - {name: q, in: query, schema: {type: string, maxLength: 200}, description: 'Search title, author, or ISBN.'}
+      - {name: purchaseRequests, in: query, schema: {type: boolean}, description: Set to true to require an open purchase request.}
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/ListEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {type: array, items: {$ref: '#/components/schemas/BookTitleListItem'}}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    post:
+      tags: [Books]
+      operationId: createBookTitle
+      description: >-
+        Creates a catalog title or attaches a purchase request to an existing title selected by ISBN. Requires books.read and books.titles.create.
+        A personal API key requires the books resource and `books:create`. A non-null purchaseRequest also requires books.purchases.create
+        and the `books:purchases.write` scope for key requests. The server determines the requester and branch.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BookTitleCreate'}}}}
+      responses:
+        '201':
+          description: Successful creation.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 201}, data: {$ref: '#/components/schemas/BookTitleCreated'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/BookWriteUnavailable'}
+  /v1/book-titles/{id}:
+    get:
+      tags: [Books]
+      operationId: getBookTitle
+      description: Returns a title with its active copies and their storage locations. An API key requires the books resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/BookTitleDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404':
+          description: Resource not found or hidden by applicable visibility rules.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    patch:
+      tags: [Books]
+      operationId: updateBookTitle
+      description: >-
+        Updates bibliographic fields and notes, or refreshes an openBD record. Imported fields remain source-managed.
+        Requires books.titles.update and title management permission. A personal API key requires the books resource and `books:update`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BookTitleUpdate'}}}}
+      responses:
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/BookTitleUpdated'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/BookWriteUnavailable'}
+    delete:
+      tags: [Books]
+      operationId: deleteBookTitle
+      description: >-
+        Logically deletes a title that has no purchase history, active copies or active reservations.
+        Requires books.titles.delete and title management permission. A personal API key requires the books resource and `books:delete`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/RecordId'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/book-copies:
+    get:
+      tags: [Books]
+      operationId: listBookCopies
+      description: Lists active copies and loan status. Borrower details require book management permission at the copy’s branch. An API
+        key requires the books resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters:
+      - {$ref: '#/components/parameters/Offset'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/SortOrder'}
+      - {name: sortBy, in: query, schema: {type: string, enum: [copyCode, purchasedOn, createdAt], default: copyCode}}
+      - {name: titleId, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/ListEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {type: array, items: {$ref: '#/components/schemas/BookCopyListItem'}}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    post:
+      tags: [Books]
+      operationId: createBookCopies
+      description: >-
+        Registers 1 to 100 copies in an idempotent batch. Requires books.copies.create and scoped book management permission.
+        A personal API key requires the books resource and `books:create`. For key requests, a non-null purchaseOrderId also requires
+        `books:purchases.write` and books.purchases.manage for the order's branch. The key owner must be its principal or deputy.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/BookIdempotencyKey'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BookCopyBatchCreate'}}}}
+      responses:
+        '201':
+          description: Successful creation.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 201}, data: {$ref: '#/components/schemas/BookCopyBatchResult'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/book-copies/{id}:
+    get:
+      tags: [Books]
+      operationId: getBookCopy
+      description: Returns a copy with title and storage details. An API key requires the books resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/BookCopyDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404':
+          description: Resource not found or hidden by applicable visibility rules.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    patch:
+      tags: [Books]
+      operationId: updateBookCopy
+      description: >-
+        Updates a copy and its purchase amount and currency. Requires books.copies.update and scoped book management permission.
+        A personal API key requires the books resource and `books:update`. Existing branch and circulation checks apply.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BookCopyUpdate'}}}}
+      responses:
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/BookCopyRead'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    delete:
+      tags: [Books]
+      operationId: deleteBookCopy
+      description: >-
+        Logically deletes a copy. Existing branch, loan and reservation checks apply. Requires books.copies.delete and scoped book management permission.
+        A personal API key requires the books resource and `books:delete`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/RecordId'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/projects:
+    get:
+      tags: [Projects]
+      operationId: listProjects
+      description: Lists visible projects. Search matches name, code and description. An API key requires the projects resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters:
+      - {$ref: '#/components/parameters/Offset'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/SortOrder'}
+      - name: sortBy
+        in: query
+        schema: {type: string, enum: [id, code, name, status, visibility, createdAt, updatedAt], default: name}
+      - {name: search, in: query, schema: {type: string, maxLength: 500}}
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/ListEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {type: array, items: {$ref: '#/components/schemas/ProjectRead'}}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    post:
+      tags: [Projects]
+      operationId: createProject
+      description: >-
+        Creates a project and assigns its creator as a manager. Requires projects.read and projects.create. A personal API key requires the projects resource and `projects:create`. Linking an engagement requires engagements.read.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProjectCreate'}}}}
+      responses:
+        '201':
+          description: Successful creation.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 201}, data: {$ref: '#/components/schemas/ProjectDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/projects/{project}:
+    get:
+      tags: [Projects]
+      operationId: getProject
+      description: Returns project membership, configuration and totals. Engagement data requires engagements.read. An API key requires
+        the projects resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters:
+      - name: project
+        in: path
+        required: true
+        schema: {type: string, pattern: '^(?:[1-9][0-9]{0,9}|[A-Z][A-Z0-9_]{0,63})$'}
+        description: Positive numeric project ID up to 2147483647 or uppercase project code.
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/ProjectDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404':
+          description: Resource not found or hidden by applicable visibility rules.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    patch:
+      tags: [Projects]
+      operationId: updateProject
+      description: >-
+        Updates a project at the current revision. Requires projects.read, projects.update and manager access under the existing project rules. A personal API key requires the projects resource and `projects:update`. Updating the engagement requires engagements.read.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/ProjectIdentity'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProjectUpdate'}}}}
+      responses:
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/ProjectDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    delete:
+      tags: [Projects]
+      operationId: deleteProject
+      description: >-
+        Logically deletes a project at the current revision. Requires projects.read, projects.delete and manager access under the existing project rules. A personal API key requires the projects resource and `projects:delete`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/ProjectIdentity'}, {$ref: '#/components/parameters/ProjectRevision'}]
+      responses:
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {type: 'null'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/projects/{project}/tickets:
+    get:
+      tags: [Projects]
+      operationId: listProjectTickets
+      description: Lists tickets in a visible project. Search matches title and description. Pagination metadata includes ticket relations.
+        An API key requires the tickets resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters:
+      - name: project
+        in: path
+        required: true
+        schema: {type: string, pattern: '^(?:[1-9][0-9]{0,9}|[A-Z][A-Z0-9_]{0,63})$'}
+        description: Positive numeric project ID up to 2147483647 or uppercase project code.
+      - {$ref: '#/components/parameters/Offset'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/SortOrder'}
+      - {name: sortBy, in: query, schema: {type: string, enum: [id, number, title, position, dueOn, updatedAt], default: position}}
+      - {name: search, in: query, schema: {type: string, maxLength: 500}}
+      - {name: typeId, in: query, schema: {type: integer, minimum: 1}}
+      - {name: statusId, in: query, schema: {type: integer, minimum: 1}}
+      - {name: assigneeId, in: query, schema: {type: integer, minimum: 1}}
+      - name: parentId
+        in: query
+        schema: {oneOf: [{type: integer, minimum: 1}, {const: root}]}
+        description: Use root for tickets without a parent.
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/ListEnvelope'}
+                - properties:
+                    responseCode: {const: 200}
+                    data: {type: array, items: {$ref: '#/components/schemas/TicketListItem'}}
+                    meta: {required: [relations], properties: {relations: {type: array, items: {$ref: '#/components/schemas/TicketRelationRead'}}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404':
+          description: Resource not found or hidden by applicable visibility rules.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    post:
+      tags: [Projects]
+      operationId: createProjectTicket
+      description: >-
+        Creates a ticket and assigns its number. Requires projects.read, projects.tickets.create and project edit access. A personal API key requires the tickets resource and `tickets:create`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/ProjectIdentity'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TicketCreate'}}}}
+      responses:
+        '201':
+          description: Successful creation.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 201}, data: {$ref: '#/components/schemas/TicketDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/projects/{project}/tickets/{ticket}:
+    get:
+      tags: [Projects]
+      operationId: getProjectTicket
+      description: Returns a ticket with comments, checklists, time entries, watchers and attachment metadata. Attachment content uses
+        a separate route. An API key requires the tickets resource.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters:
+      - name: project
+        in: path
+        required: true
+        schema: {type: string, pattern: '^(?:[1-9][0-9]{0,9}|[A-Z][A-Z0-9_]{0,63})$'}
+        description: Positive numeric project ID up to 2147483647 or uppercase project code.
+      - name: ticket
+        in: path
+        required: true
+        schema: {type: string, pattern: '^(?:[1-9][0-9]{0,9}|[A-Z][A-Z0-9_]{0,63}-[0-9]{4,10})$'}
+        description: Positive numeric ticket ID up to 2147483647 or canonical ticket code for this project, such as DEMO-0001.
+      responses:
+        '200':
+          description: Successful response.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/TicketDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404':
+          description: Resource not found or hidden by applicable visibility rules.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    patch:
+      tags: [Projects]
+      operationId: updateProjectTicket
+      description: >-
+        Updates a ticket at the current revision. Requires projects.read, projects.tickets.update and project edit access. A personal API key requires the tickets resource and `tickets:update`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/ProjectIdentity'}, {$ref: '#/components/parameters/TicketIdentity'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TicketUpdate'}}}}
+      responses:
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/TicketDetail'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    delete:
+      tags: [Projects]
+      operationId: deleteProjectTicket
+      description: >-
+        Logically deletes a ticket at the current revision. Tickets with active children cannot be deleted. Requires projects.read, projects.tickets.delete and project edit access. A personal API key requires the tickets resource and `tickets:delete`.
+      security: [{sessionCookie: []}, {personalApiKey: []}]
+      parameters: [{$ref: '#/components/parameters/ProjectIdentity'}, {$ref: '#/components/parameters/TicketIdentity'}, {$ref: '#/components/parameters/ProjectRevision'}]
+      responses:
+        '200':
+          description: Successful write.
+          headers:
+            X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+            X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+            X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {type: 'null'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/ApiKeyWriteInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/me/api-keys:
+    get:
+      tags: [Personal API keys]
+      operationId: listPersonalApiKeys
+      description: Lists key metadata for the signed-in owner.
+      security: [{sessionCookie: []}]
+      parameters:
+      - {$ref: '#/components/parameters/Offset'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/SortOrder'}
+      - {name: sortBy, in: query, schema: {type: string, enum: [createdAt, id, name, expiresAt, lastUsedAt], default: createdAt}}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/ListEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {type: array, items: {$ref: '#/components/schemas/PersonalApiKeyMetadata'}}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+    post:
+      tags: [Personal API keys]
+      operationId: issuePersonalApiKey
+      description: >-
+        Issues a key after same-origin, transport and current-password checks. Select resources for reads and supply writeScopes to allow writes.
+        Copy the credential from this response.
+      security: [{sessionCookie: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PersonalApiKeyIssue'}}}}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 201}, data: {$ref: '#/components/schemas/PersonalApiKeyIssued'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '415': {$ref: '#/components/responses/ApiKeyJsonRequired'}
+        '422': {$ref: '#/components/responses/ApiKeyIssueInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/me/api-keys/{id}:
+    delete:
+      tags: [Personal API keys]
+      operationId: revokePersonalApiKey
+      description: Revokes the owner’s key after same-origin, transport and current-password checks. A repeated revocation succeeds.
+      security: [{sessionCookie: []}]
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, pattern: '^[A-Za-z0-9_-]{22}$'}
+        description: Public key identifier.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ApiKeyPasswordConfirmation'}}}}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/SuccessEnvelope'}, {properties: {responseCode: {const: 200}, data: {type: 'null'}}}]}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/ApiKeyMissing'}
+        '415': {$ref: '#/components/responses/ApiKeyJsonRequired'}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/me/api-keys/{id}/rotations:
+    post:
+      tags: [Personal API keys]
+      operationId: rotatePersonalApiKey
+      description: >-
+        Atomically replaces the owner’s key after same-origin, transport and current-password checks.
+        Keeps the resources and write scopes and starts the full original duration again. Expired keys can be replaced unless revoked.
+      security: [{sessionCookie: []}]
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, pattern: '^[A-Za-z0-9_-]{22}$'}
+        description: Public key identifier.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ApiKeyPasswordConfirmation'}}}}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 201}, data: {$ref: '#/components/schemas/PersonalApiKeyIssued'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/ApiKeyMissing'}
+        '409': {description: API_KEY_ALREADY_REVOKED., content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+        '415': {$ref: '#/components/responses/ApiKeyJsonRequired'}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+  /v1/employees/{employeeId}/api-keys/{keyId}:
+    delete:
+      tags: [Personal API keys]
+      operationId: revokeEmployeeApiKey
+      description: Audited emergency revocation. Requires a same-origin browser session with system.manage and system.api_keys.revoke.
+        Available while internal HTTP key access is disabled.
+      security: [{sessionCookie: []}]
+      parameters:
+      - {name: employeeId, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 2147483647}}
+      - {name: keyId, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{22}$'}}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/SuccessEnvelope'}, {properties: {responseCode: {const: 200}, data: {type: 'null'}}}]}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '404': {$ref: '#/components/responses/ApiKeyMissing'}
+  /v1/api-key-settings:
+    get:
+      tags: [Personal API keys]
+      operationId: getApiKeySettings
+      description: Requires a browser session with system.manage and system.api_keys.settings.read.
+      security: [{sessionCookie: []}]
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/ApiKeySettings'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
+    patch:
+      tags: [Personal API keys]
+      operationId: updateApiKeySettings
+      description: Requires a same-origin browser session with system.manage and system.api_keys.settings.update. Enabling requires an
+        eligible Caddy connection and the current password. The change and audit record are saved atomically.
+      security: [{sessionCookie: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ApiKeySettingsUpdate'}}}}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/SuccessEnvelope'}
+                - {properties: {responseCode: {const: 200}, data: {$ref: '#/components/schemas/ApiKeySettings'}}}
+        '400': {$ref: '#/components/responses/MixedAuthentication'}
+        '401': {$ref: '#/components/responses/ApiKeyUnauthorized'}
+        '403': {$ref: '#/components/responses/ApiKeyForbidden'}
+        '409':
+          description: CONCURRENT_CHANGE. Reload settings before retrying.
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+        '415': {$ref: '#/components/responses/ApiKeyJsonRequired'}
+        '422': {$ref: '#/components/responses/ApiKeyInvalid'}
+        '429': {$ref: '#/components/responses/ApiKeyRateLimited'}
+        '503': {$ref: '#/components/responses/ApiKeyUnavailable'}
 components:
   securitySchemes:
-    sessionCookie:
+    sessionCookie: {type: apiKey, in: cookie, name: equipment_session}
+    personalApiKey:
       type: apiKey
-      in: cookie
-      name: equipment_session
+      in: header
+      name: X-API-Key
+      description: Scoped personal API key. A session cookie and key on the same request return 400.
   parameters:
     Id:
       name: id
       in: path
       required: true
       schema: { type: integer, minimum: 1 }
+    ProjectIdentity:
+      name: project
+      in: path
+      required: true
+      schema: {type: string, pattern: '^(?:[1-9][0-9]{0,9}|[A-Z][A-Z0-9_]{0,63})$'}
+      description: Positive numeric project ID up to 2147483647 or uppercase project code.
+    TicketIdentity:
+      name: ticket
+      in: path
+      required: true
+      schema: {type: string, pattern: '^(?:[1-9][0-9]{0,9}|[A-Z][A-Z0-9_]{0,63}-[0-9]{4,10})$'}
+      description: Positive numeric ticket ID up to 2147483647 or canonical ticket code for this project, such as DEMO-0001.
+    ProjectRevision:
+      name: revision
+      in: query
+      required: true
+      schema: {type: integer, minimum: 1}
+      description: Current project or ticket revision. A missing or stale value returns 409.
+    BookIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, pattern: '^[A-Za-z0-9_-]{16,100}$'}
+      description: Retrying the same key and body as the same actor returns the prior result when current authorization allows it.
     Master:
       name: master
       in: path
@@ -1204,7 +2312,14 @@ components:
       name: sortOrder
       in: query
       description: Case-insensitive sort direction. Responses normalize the value to lowercase.
-      schema: { type: string, enum: [asc, desc, ASC, DESC], default: asc }
+      schema: { type: string, pattern: '^(?:[aA][sS][cC]|[dD][eE][sS][cC])$', default: asc }
+  headers:
+    Retry-After: {description: Seconds until the applicable window resets., schema: {type: integer, minimum: 1}}
+    X-RateLimit-Limit: {description: Maximum count in the applicable limit window., schema: {type: integer, minimum: 1}}
+    X-RateLimit-Remaining: {description: Remaining count in the applicable limit window., schema: {type: integer, minimum: 0}}
+    X-RateLimit-Reset:
+      description: Reset time of the applicable UTC hour or minute window in Unix seconds.
+      schema: {type: integer, format: int64}
   requestBodies:
     WorkCalendarWrite:
       required: true
@@ -1304,7 +2419,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
     EmployeeValidationError:
-      description: Employee input validation failed. `error.details` identifies each invalid field and its reason.
+      description: Employee input validation or mixed authentication. For input validation, `error.details` identifies each invalid field and its reason.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
@@ -1314,7 +2429,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
     ItAssetValidationError:
-      description: IT asset input validation failed. The response uses `VALIDATION_ERROR`, and `error.details` identifies each invalid field and its reason.
+      description: IT asset input validation or mixed authentication. Input validation uses `VALIDATION_ERROR` and reports the fields and reasons in `error.details`.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
@@ -1353,7 +2468,818 @@ components:
                   message: An IT asset already uses this value.
                   details:
                     - { field: serialNumber, reason: This manufacturer and serial number combination is already in use. }
+    MixedAuthentication:
+      description: Both a session cookie and X-API-Key were supplied.
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyUnauthorized:
+      description: Missing or invalid session, or invalid, expired, revoked, or ineligible key.
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyForbidden:
+      description: Insufficient permission, missing resource or write scope, disallowed transport or origin, or failed current-password confirmation. Missing a required key scope returns `API_KEY_SCOPE_REQUIRED`.
+      headers:
+        X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+        X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+        X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyMissing:
+      description: The key was not found for the specified owner.
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyJsonRequired:
+      description: Content-Type application/json is required.
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyInvalid:
+      description: Invalid parameter, body, or missing password confirmation.
+      headers:
+        X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+        X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+        X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyIssueInvalid:
+      description: Invalid key issuance input. Invalid writeScopes returns `INVALID_API_KEY_WRITE_SCOPES`.
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyWriteBadRequest:
+      description: Invalid write input or mixed authentication.
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyWriteInvalid:
+      description: An identifier, parameter or write body failed validation.
+      headers:
+        X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+        X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+        X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyRateLimited:
+      description: The key hourly limit, source authentication attempt limit, or employee password confirmation limit was reached.
+      headers:
+        Retry-After: {$ref: '#/components/headers/Retry-After'}
+        X-RateLimit-Limit: {$ref: '#/components/headers/X-RateLimit-Limit'}
+        X-RateLimit-Remaining: {$ref: '#/components/headers/X-RateLimit-Remaining'}
+        X-RateLimit-Reset: {$ref: '#/components/headers/X-RateLimit-Reset'}
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    ApiKeyUnavailable:
+      description: Key authentication or issuance, password verification, or settings data is unavailable.
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    BookWriteUnavailable:
+      description: Key authentication or bibliographic lookup is temporarily unavailable.
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
   schemas:
+    PersonalApiKeyWriteScopes:
+      type: array
+      maxItems: 17
+      uniqueItems: true
+      items:
+        type: string
+        enum:
+          - 'employees:create'
+          - 'employees:update'
+          - 'employees:delete'
+          - 'it-assets:create'
+          - 'it-assets:update'
+          - 'it-assets:delete'
+          - 'it-assets:credentials.write'
+          - 'books:create'
+          - 'books:update'
+          - 'books:delete'
+          - 'books:purchases.write'
+          - 'projects:create'
+          - 'projects:update'
+          - 'projects:delete'
+          - 'tickets:create'
+          - 'tickets:update'
+          - 'tickets:delete'
+    PersonalApiKeyMetadata:
+      type: object
+      required: [id, name, resources, writeScopes, hourlyLimit, expiresAt, lastUsedAt, revokedAt, createdAt, status]
+      properties:
+        id: {type: string, pattern: '^[A-Za-z0-9_-]{22}$'}
+        name: {type: string, minLength: 1, maxLength: 120}
+        resources:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items: {type: string, enum: [employees, it-assets, books, projects, tickets]}
+        writeScopes: {$ref: '#/components/schemas/PersonalApiKeyWriteScopes'}
+        hourlyLimit: {type: integer, minimum: 1, maximum: 10000}
+        expiresAt: {type: string, format: date-time}
+        lastUsedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+        revokedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+        createdAt: {type: string, format: date-time}
+        status: {type: string, enum: [active, expired, revoked]}
+      additionalProperties: false
+    PersonalApiKeyIssued:
+      type: object
+      required: [id, name, resources, writeScopes, hourlyLimit, expiresAt, lastUsedAt, revokedAt, createdAt, status, key]
+      properties:
+        id: {type: string, pattern: '^[A-Za-z0-9_-]{22}$'}
+        name: {type: string, minLength: 1, maxLength: 120}
+        resources:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items: {type: string, enum: [employees, it-assets, books, projects, tickets]}
+        writeScopes: {$ref: '#/components/schemas/PersonalApiKeyWriteScopes'}
+        hourlyLimit: {type: integer, minimum: 1, maximum: 10000}
+        expiresAt: {type: string, format: date-time}
+        lastUsedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+        revokedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+        createdAt: {type: string, format: date-time}
+        status: {type: string, enum: [active, expired, revoked]}
+        key:
+          type: string
+          pattern: ^sph_[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$
+          readOnly: true
+          description: One-time credential returned only on issue or replacement.
+      additionalProperties: false
+    ApiKeyPasswordConfirmation:
+      type: object
+      required: [currentPassword]
+      properties: {currentPassword: {type: string, minLength: 1, maxLength: 1024, writeOnly: true}}
+    PersonalApiKeyIssue:
+      type: object
+      required: [name, resources, currentPassword]
+      properties:
+        name:
+          type: string
+          pattern: '^\s*[^\s\x00-\x1F\x7F](?:[^\x00-\x1F\x7F]{0,118}[^\s\x00-\x1F\x7F])?\s*$'
+          description: Surrounding whitespace is removed. The trimmed name must be 1 to 120 UTF-16 code units without ASCII control characters.
+        resources:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items: {type: string, enum: [employees, it-assets, books, projects, tickets]}
+        writeScopes:
+          $ref: '#/components/schemas/PersonalApiKeyWriteScopes'
+          default: []
+          description: Optional. Each scope requires its corresponding resource in resources.
+        currentPassword: {type: string, minLength: 1, maxLength: 1024, writeOnly: true}
+        expiresInDays: {type: [integer, 'null'], minimum: 1, maximum: 90, default: 90, description: Null uses the default.}
+        hourlyLimit: {type: [integer, 'null'], minimum: 1, maximum: 10000, default: 1000, description: Null uses the default.}
+    ApiKeySettings:
+      type: object
+      required: [allowInternalHttp, internalHttpAvailable, internalHttpActive, revision]
+      properties:
+        allowInternalHttp: {type: boolean, description: Whether an approval is saved.}
+        internalHttpAvailable: {type: boolean, description: Whether the current connection is eligible for approval.}
+        internalHttpActive: {type: boolean, description: Whether the saved approval applies to the current connection.}
+        revision: {type: integer, minimum: 1}
+      additionalProperties: false
+    ApiKeySettingsUpdate:
+      type: object
+      required: [allowInternalHttp, expectedRevision]
+      properties:
+        allowInternalHttp: {type: boolean}
+        expectedRevision: {type: integer, minimum: 1, maximum: 2147483646}
+        currentPassword: {description: Required when enabling. Ignored when disabling.}
+      additionalProperties: false
+      if: {properties: {allowInternalHttp: {const: true}}}
+      then:
+        required: [currentPassword]
+        properties: {currentPassword: {type: string, minLength: 1, maxLength: 1024, writeOnly: true}}
+    EmployeeRead:
+      allOf:
+      - {$ref: '#/components/schemas/EmployeeDerivedFields'}
+      - type: object
+        required: [id, employeeCode, firstName, lastName]
+        properties:
+          id: {type: integer}
+          employeeCode: {type: string}
+          firstName: {type: string}
+          lastName: {type: string}
+          gender: {type: string}
+          birthDate: {type: string, format: date-time}
+          hiredAt: {type: string, format: date-time}
+          employmentTypeId: {type: integer}
+          branchId: {type: integer}
+          createdAt: {type: string, format: date-time}
+          updatedAt: {type: string, format: date-time}
+          deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+          middleName: {anyOf: [{type: string}, {type: 'null'}]}
+          nameKana: {anyOf: [{type: string}, {type: 'null'}]}
+          bloodType: {anyOf: [{type: string}, {type: 'null'}]}
+          postalCode: {anyOf: [{type: string}, {type: 'null'}]}
+          countryCode: {anyOf: [{type: string}, {type: 'null'}]}
+          prefecture: {anyOf: [{type: string}, {type: 'null'}]}
+          city: {anyOf: [{type: string}, {type: 'null'}]}
+          streetAddress: {anyOf: [{type: string}, {type: 'null'}]}
+          buildingName: {anyOf: [{type: string}, {type: 'null'}]}
+          mobilePhone: {anyOf: [{type: string}, {type: 'null'}]}
+          email: {anyOf: [{type: string}, {type: 'null'}]}
+          notes: {anyOf: [{type: string}, {type: 'null'}]}
+          retiredAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+          deletionScheduledOn: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+          groupId: {anyOf: [{type: integer}, {type: 'null'}]}
+          departmentId: {anyOf: [{type: integer}, {type: 'null'}]}
+          primaryDepartmentId: {anyOf: [{type: integer}, {type: 'null'}]}
+          positionId: {anyOf: [{type: integer}, {type: 'null'}]}
+          primaryPositionId: {anyOf: [{type: integer}, {type: 'null'}]}
+          group: {anyOf: [{type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}, {type: 'null'}]}
+          departmentRef: {anyOf: [{type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}, {type: 'null'}]}
+          position: {anyOf: [{type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}, {type: 'null'}]}
+          teamIds: {type: array, items: {type: integer}}
+          departmentIds: {type: array, items: {type: integer}}
+          positionIds: {type: array, items: {type: integer}}
+          teamNames: {type: string}
+          departmentNames: {type: string}
+          positionNames: {type: string}
+          teams: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+          departments: {type: array, items: {type: object}}
+          positions: {type: array, items: {type: object}}
+          roles: {type: array, items: {type: object}}
+          socialLinks: {type: array, items: {type: object}}
+          canIssueInvitation: {type: boolean}
+          branch: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+          employmentType: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+    EmployeeListItem:
+      allOf:
+      - {$ref: '#/components/schemas/EmployeeRead'}
+      - type: object
+        properties:
+          avatar: {type: [string, 'null'], description: Included only when includeAvatar is true.}
+    EmployeeDetail:
+      allOf:
+      - {$ref: '#/components/schemas/EmployeeRead'}
+      - type: object
+        required: [allowedOperations]
+        properties:
+          allowedOperations:
+            type: object
+            required: [update, delete, invite]
+            properties: {update: {type: boolean}, delete: {type: boolean}, invite: {type: boolean}}
+    ItAssetRead:
+      type: object
+      required: [id, assetTag, typeId, statusId, storageId, purchasedOn, type, status, storage, assignments]
+      properties:
+        id: {type: integer}
+        assetTag: {type: string}
+        typeId: {type: integer}
+        statusId: {type: integer}
+        storageId: {type: integer}
+        manufacturerId: {type: [integer, 'null']}
+        cpuTypeId: {type: [integer, 'null']}
+        operatingSystemId: {type: [integer, 'null']}
+        ramGb: {type: [integer, 'null']}
+        modelNumber: {type: [string, 'null']}
+        serialNumber: {type: [string, 'null']}
+        hostname: {type: [string, 'null']}
+        loginUsername: {type: [string, 'null']}
+        adminUsername: {type: [string, 'null']}
+        managementConsoleUrl: {type: [string, 'null']}
+        managementConsoleUsername: {type: [string, 'null']}
+        ipAddress1: {type: [string, 'null']}
+        ipAddress2: {type: [string, 'null']}
+        notes: {type: [string, 'null']}
+        purchasedOn: {type: string, format: date-time}
+        purchaseAmount: {type: [string, 'null'], description: Decimal amount serialized as a string.}
+        purchaseCurrency: {type: [string, 'null']}
+        disposalOn: {type: [string, 'null'], format: date-time}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        deletedAt: {type: [string, 'null'], format: date-time}
+        type: {type: object}
+        status: {type: object}
+        manufacturer: {type: [object, 'null']}
+        cpuType: {type: [object, 'null']}
+        operatingSystem: {type: [object, 'null']}
+        storage: {type: object, properties: {room: {type: object, properties: {branch: {type: object}}}}}
+        assignments: {type: array, maxItems: 1, items: {type: object, properties: {employee: {type: object}}}}
+    RecordId:
+      type: object
+      required: [id]
+      properties:
+        id: {type: integer, minimum: 1}
+    SoftDeleted:
+      allOf:
+      - {$ref: '#/components/schemas/RecordId'}
+      - type: object
+        required: [deleted]
+        properties:
+          deleted: {const: true}
+    EmployeeCreated:
+      allOf:
+      - {$ref: '#/components/schemas/EmployeeRead'}
+      - type: object
+        properties:
+          invitationUrl: {type: string, description: Included when the caller's permissions and transport allow account invitation issuance.}
+          invitationExpiresAt: {type: string, format: date-time}
+          invitationValidityMinutes: {type: integer, minimum: 1}
+    AssetCredentialStatus:
+      type: object
+      required: [credentialType, configured]
+      properties:
+        credentialType: {type: string, enum: [admin, login, management_console]}
+        configured: {type: boolean}
+    AssetCredentialConfigured:
+      allOf:
+      - {$ref: '#/components/schemas/AssetCredentialStatus'}
+      - {properties: {configured: {const: true}}}
+    AssetCredentialCleared:
+      allOf:
+      - {$ref: '#/components/schemas/AssetCredentialStatus'}
+      - {properties: {configured: {const: false}}}
+    BookTitleFields:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 500}
+        author: {type: [string, 'null'], maxLength: 500}
+        publisher: {type: [string, 'null'], maxLength: 255}
+        edition: {type: [string, 'null'], maxLength: 100}
+        isbn: {type: [string, 'null'], maxLength: 32}
+        notes: {type: [string, 'null'], maxLength: 5000}
+    BookTitleCreate:
+      allOf:
+      - {$ref: '#/components/schemas/BookTitleFields'}
+      - type: object
+        required: [name]
+        properties:
+          sourceUrl: {type: [string, 'null'], maxLength: 500, description: Import from the openBD source URL corresponding to the ISBN.}
+          purchaseRequest:
+            type: [object, 'null']
+            properties:
+              quantity: {type: [integer, 'null'], minimum: 1, maximum: 100, default: 1}
+              reason: {type: [string, 'null'], maxLength: 5000, description: Required if the requester's branch already has a copy.}
+    BookTitleUpdate:
+      oneOf:
+      - allOf:
+        - {$ref: '#/components/schemas/BookTitleFields'}
+        - anyOf: [{required: [name]}, {required: [author]}, {required: [publisher]}, {required: [edition]}, {required: [isbn]}, {required: [notes]}]
+          not: {required: [refreshSource], properties: {refreshSource: {const: true}}}
+      - type: object
+        required: [refreshSource]
+        additionalProperties: false
+        properties:
+          refreshSource: {const: true}
+    BookTitleCreated:
+      allOf:
+      - {$ref: '#/components/schemas/BookTitleRead'}
+      - type: object
+        properties:
+          coverStatus: {enum: [stored, missing, unavailable, null]}
+    BookTitleUpdated:
+      anyOf:
+      - {$ref: '#/components/schemas/BookTitleRead'}
+      - allOf:
+        - {$ref: '#/components/schemas/RecordId'}
+        - type: object
+          required: [coverStatus]
+          properties:
+            coverStatus: {type: string, enum: [stored, missing, unavailable, manual]}
+    DateInput:
+      oneOf:
+      - {type: string, format: date, pattern: '^\d{4}-\d{2}-\d{2}$'}
+      - {type: string, maxLength: 0}
+      - {type: 'null'}
+    BookCopyFields:
+      type: object
+      required: [purchaseAmount, purchaseCurrency]
+      properties:
+        storageId: {type: integer, minimum: 1}
+        purchaseAmount:
+          description: Tax-inclusive amount with up to two decimal places. Use a decimal string for fractional amounts.
+          oneOf:
+          - {type: string, pattern: '^\d{1,14}(?:\.\d{1,2})?$'}
+          - {type: integer, minimum: 0, maximum: 99999999999999}
+        purchaseCurrency: {type: string, pattern: '^[A-Z]{3}$'}
+        notes: {type: [string, 'null'], maxLength: 5000}
+    BookCopyBatchCreate:
+      type: object
+      required: [titleId, copies]
+      properties:
+        titleId: {type: integer, minimum: 1}
+        purchasedOn: {$ref: '#/components/schemas/DateInput'}
+        purchaseOrderId: {type: [integer, 'null'], minimum: 1}
+        copies:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            allOf:
+            - {$ref: '#/components/schemas/BookCopyFields'}
+            - type: object
+              required: [storageId]
+              properties:
+                copyCode: {type: [string, 'null'], maxLength: 40, description: Omit or send null to allocate the next available copy code.}
+                status: {type: [string, 'null'], enum: [available, unavailable, null], default: available}
+    BookCopyUpdate:
+      allOf:
+      - {$ref: '#/components/schemas/BookCopyFields'}
+      - type: object
+        properties:
+          purchasedOn: {$ref: '#/components/schemas/DateInput'}
+          status: {type: string, enum: [available, unavailable]}
+    BookCopyBatchResult:
+      type: array
+      items:
+        type: object
+        required: [id, copyCode, storageId, purchaseAmount, purchaseCurrency]
+        properties:
+          id: {type: integer}
+          copyCode: {type: string}
+          storageId: {type: integer}
+          purchaseAmount: {type: string, description: Decimal amount serialized as a string.}
+          purchaseCurrency: {type: string}
+    BookTitleRead:
+      type: object
+      required: [id, name, author, isbn, publisher, edition, catalogCode, notes, sourceProvider, sourceUrl, sourceRetrievedAt]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        author: {anyOf: [{type: string}, {type: 'null'}]}
+        isbn: {anyOf: [{type: string}, {type: 'null'}]}
+        publisher: {anyOf: [{type: string}, {type: 'null'}]}
+        edition: {anyOf: [{type: string}, {type: 'null'}]}
+        catalogCode: {type: string}
+        notes: {anyOf: [{type: string}, {type: 'null'}]}
+        sourceProvider: {anyOf: [{type: string}, {type: 'null'}]}
+        sourceUrl: {anyOf: [{type: string}, {type: 'null'}]}
+        sourceRetrievedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+    BookTitleListItem:
+      allOf:
+      - {$ref: '#/components/schemas/BookTitleRead'}
+      - type: object
+        required: [copyCount, purchaseRequestCount, rentable]
+        properties: {copyCount: {type: integer, minimum: 0}, purchaseRequestCount: {type: integer, minimum: 0}, rentable: {type: boolean}}
+    BookTitleDetail:
+      allOf:
+      - {$ref: '#/components/schemas/BookTitleRead'}
+      - type: object
+        required: [copies]
+        properties:
+          copies:
+            type: array
+            items:
+              type: object
+              required: [id, copyCode, status, storageId, purchaseAmount, purchaseCurrency, storage]
+              properties:
+                id: {type: integer}
+                copyCode: {type: string}
+                status: {type: string}
+                storageId: {type: integer}
+                purchaseAmount: {type: [string, 'null'], description: Decimal amount serialized as a string.}
+                purchaseCurrency: {anyOf: [{type: string}, {type: 'null'}]}
+                storage:
+                  type: object
+                  required: [name, branchId, room]
+                  properties:
+                    name: {type: string}
+                    branchId: {type: integer}
+                    room:
+                      type: object
+                      required: [name, branch]
+                      properties: {name: {type: string}, branch: {type: object, required: [name], properties: {name: {type: string}}}}
+    BookCopyRead:
+      type: object
+      required: [id, copyCode, status, storageId, purchaseAmount, purchaseCurrency, titleId, purchasedOn, notes]
+      properties:
+        id: {type: integer}
+        copyCode: {type: string}
+        status: {type: string}
+        storageId: {type: integer}
+        purchaseAmount: {type: [string, 'null'], description: Decimal amount serialized as a string.}
+        purchaseCurrency: {anyOf: [{type: string}, {type: 'null'}]}
+        titleId: {type: integer}
+        purchasedOn: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+        notes: {anyOf: [{type: string}, {type: 'null'}]}
+    BookCopyListItem:
+      allOf:
+      - {$ref: '#/components/schemas/BookCopyRead'}
+      - type: object
+        required: [title, storage, onLoan, loans]
+        properties:
+          title:
+            type: object
+            required: [name, author, isbn]
+            properties: {name: {type: string}, author: {anyOf: [{type: string}, {type: 'null'}]}, isbn: {anyOf: [{type: string}, {type: 'null'}]}}
+          storage:
+            type: object
+            required: [name, branchId, room]
+            properties:
+              name: {type: string}
+              branchId: {type: integer}
+              room:
+                type: object
+                required: [name, branch]
+                properties: {name: {type: string}, branch: {type: object, required: [name], properties: {name: {type: string}}}}
+          onLoan: {type: boolean}
+          loans:
+            type: array
+            maxItems: 1
+            items:
+              type: object
+              required: [id, employee, dueOn]
+              properties:
+                id: {type: integer}
+                employee:
+                  type: object
+                  required: [id, employeeCode, firstName, lastName]
+                  properties: {id: {type: integer}, employeeCode: {type: string}, firstName: {type: string}, lastName: {type: string}}
+                dueOn: {type: string, format: date-time}
+            description: Empty when the caller cannot see borrower details.
+    BookCopyDetail:
+      allOf:
+      - {$ref: '#/components/schemas/BookCopyRead'}
+      - type: object
+        required: [title, storage]
+        properties:
+          title:
+            type: object
+            required: [id, name, author, isbn, publisher, edition]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              author: {anyOf: [{type: string}, {type: 'null'}]}
+              isbn: {anyOf: [{type: string}, {type: 'null'}]}
+              publisher: {anyOf: [{type: string}, {type: 'null'}]}
+              edition: {anyOf: [{type: string}, {type: 'null'}]}
+          storage:
+            type: object
+            required: [id, name, branchId, room]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              branchId: {type: integer}
+              room:
+                type: object
+                required: [name, branch]
+                properties: {name: {type: string}, branch: {type: object, required: [name], properties: {name: {type: string}}}}
+    ProjectCreate:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code: {type: string, pattern: '^\s*[A-Za-z][A-Za-z0-9_]{0,63}\s*$', description: Canonical codes use uppercase.}
+        name: {type: string, minLength: 1, maxLength: 128}
+        description: {type: [string, 'null'], maxLength: 5000, default: ''}
+        visibility: {enum: [private, internal, null], default: private}
+        engagementId: {anyOf: [{$ref: '#/components/schemas/PositiveIdInput'}, {type: 'null'}]}
+    ProjectUpdate:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      properties:
+        revision: {type: integer, minimum: 1}
+        name: {type: [string, 'null'], minLength: 1, maxLength: 128}
+        description: {type: [string, 'null'], maxLength: 5000}
+        visibility: {enum: [private, internal, null]}
+        status: {enum: [active, on_hold, completed, archived, null]}
+        engagementId: {anyOf: [{$ref: '#/components/schemas/PositiveIdInput'}, {type: 'null'}], description: Null clears the engagement link.}
+    TicketWriteFields:
+      type: object
+      properties:
+        revision: {type: integer, minimum: 1, description: Required on update.}
+        title: {type: [string, 'null'], minLength: 1, maxLength: 255}
+        description: {type: [string, 'null'], maxLength: 20000}
+        typeId: {$ref: '#/components/schemas/PositiveIdInput'}
+        statusId: {$ref: '#/components/schemas/PositiveIdInput'}
+        parentId: {anyOf: [{$ref: '#/components/schemas/PositiveIdInput'}, {type: 'null'}]}
+        assigneeId: {anyOf: [{$ref: '#/components/schemas/PositiveIdInput'}, {type: 'null'}]}
+        priority: {enum: [low, normal, high, urgent, null]}
+        startsOn: {$ref: '#/components/schemas/DateInput'}
+        dueOn: {$ref: '#/components/schemas/DateInput'}
+        estimatedMinutes: {type: number, minimum: 0, maximum: 100000000, multipleOf: 0.01}
+        position: {type: [integer, 'null'], minimum: 0, maximum: 2147483647}
+        labels: {type: array, maxItems: 20, items: {type: string, maxLength: 64}}
+        customFields: {type: object, propertyNames: {pattern: '^[1-9]\d*$'}, description: Values keyed by project custom field ID.}
+        mentionIds: {type: [array, 'null'], maxItems: 50, items: {type: integer, minimum: 1, maximum: 2147483647}}
+      additionalProperties: false
+    TicketCreate:
+      allOf:
+      - {$ref: '#/components/schemas/TicketWriteFields'}
+      - type: object
+        required: [title, typeId]
+        properties:
+          title: {type: string}
+    TicketUpdate:
+      allOf:
+      - {$ref: '#/components/schemas/TicketWriteFields'}
+      - type: object
+        required: [revision]
+    ProjectRead:
+      type: object
+      required: [id, code, name, description, visibility, status, revision, createdAt, updatedAt, deletedAt]
+      properties:
+        id: {type: integer}
+        code: {type: string}
+        name: {type: string}
+        description: {type: string}
+        visibility: {type: string, enum: [private, internal]}
+        status: {type: string, enum: [active, on_hold, completed, archived]}
+        revision: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+    ProjectDetail:
+      allOf:
+      - {$ref: '#/components/schemas/ProjectRead'}
+      - type: object
+        required: [role, engagement, types, statuses, typeStatuses, members, counts, customFields, actualMinutes, estimatedMinutes, operations]
+        properties:
+          role: {type: string, enum: [manager, editor, viewer, reader]}
+          engagement:
+            anyOf:
+            - type: object
+              required: [id, name, code, contractStartsOn, contractEndsOn]
+              properties:
+                id: {type: integer}
+                name: {type: string}
+                code: {type: string}
+                contractStartsOn: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                contractEndsOn: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+            - {type: 'null'}
+          types:
+            type: array
+            items:
+              type: object
+              required: [id, projectId, createdAt, updatedAt, deletedAt, name, position, milestone]
+              properties:
+                id: {type: integer}
+                projectId: {type: integer}
+                createdAt: {type: string, format: date-time}
+                updatedAt: {type: string, format: date-time}
+                deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                name: {type: string}
+                position: {type: integer}
+                milestone: {type: boolean}
+          statuses:
+            type: array
+            items:
+              type: object
+              required: [id, projectId, createdAt, updatedAt, deletedAt, name, position, category]
+              properties:
+                id: {type: integer}
+                projectId: {type: integer}
+                createdAt: {type: string, format: date-time}
+                updatedAt: {type: string, format: date-time}
+                deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                name: {type: string}
+                position: {type: integer}
+                category: {type: string}
+          typeStatuses:
+            type: array
+            items:
+              type: object
+              required: [id, projectId, createdAt, updatedAt, deletedAt, typeId, statusId, position, initial]
+              properties:
+                id: {type: integer}
+                projectId: {type: integer}
+                createdAt: {type: string, format: date-time}
+                updatedAt: {type: string, format: date-time}
+                deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                typeId: {type: integer}
+                statusId: {type: integer}
+                position: {type: integer}
+                initial: {type: boolean}
+          members:
+            type: array
+            items:
+              type: object
+              required: [id, projectId, createdAt, updatedAt, deletedAt, employeeId, role, employee, canReceiveNotifications]
+              properties:
+                id: {type: integer}
+                projectId: {type: integer}
+                createdAt: {type: string, format: date-time}
+                updatedAt: {type: string, format: date-time}
+                deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                employeeId: {type: integer}
+                role: {type: string}
+                employee:
+                  type: object
+                  required: [id, employeeCode, firstName, lastName]
+                  properties: {id: {type: integer}, employeeCode: {type: string}, firstName: {type: string}, lastName: {type: string}}
+                canReceiveNotifications: {type: boolean}
+          counts:
+            type: array
+            items: {type: object, required: [statusId, _count], properties: {statusId: {type: integer}, _count: {type: integer}}}
+          customFields: {type: array, items: {type: object}}
+          actualMinutes: {type: number}
+          estimatedMinutes: {type: number}
+          operations: {type: array, items: {type: string}}
+    TicketRead:
+      type: object
+      required: [id, projectId, number, typeId, statusId, authorId, position, revision, parentId, assigneeId, title, description, priority,
+        code, parentCode, startsOn, dueOn, estimatedMinutes, labels, customFields, createdAt, updatedAt, deletedAt]
+      properties:
+        id: {type: integer}
+        projectId: {type: integer}
+        number: {type: integer}
+        typeId: {type: integer}
+        statusId: {type: integer}
+        authorId: {type: integer}
+        position: {type: integer}
+        revision: {type: integer}
+        parentId: {anyOf: [{type: integer}, {type: 'null'}]}
+        assigneeId: {anyOf: [{type: integer}, {type: 'null'}]}
+        title: {type: string}
+        description: {type: string}
+        priority: {type: string}
+        code: {type: string}
+        parentCode: {anyOf: [{type: string}, {type: 'null'}]}
+        startsOn: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+        dueOn: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+        estimatedMinutes: {type: number}
+        labels: {type: array, items: {type: string}}
+        customFields: {type: object}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+    TicketListItem:
+      allOf:
+      - {$ref: '#/components/schemas/TicketRead'}
+      - {type: object, required: [actualMinutes], properties: {actualMinutes: {type: number}}}
+    TicketDetail:
+      allOf:
+      - {$ref: '#/components/schemas/TicketRead'}
+      - type: object
+        required: [comments, checklists, timeEntries, attachments, watchers]
+        properties:
+          comments:
+            type: array
+            items:
+              type: object
+              required: [id, ticketId, recordKey, createdAt, updatedAt, deletedAt, authorId, revision, body, author]
+              properties:
+                id: {type: integer}
+                ticketId: {type: integer}
+                recordKey: {type: string, format: uuid}
+                createdAt: {type: string, format: date-time}
+                updatedAt: {type: string, format: date-time}
+                deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                authorId: {type: integer}
+                revision: {type: integer}
+                body: {type: string}
+                author:
+                  type: object
+                  required: [id, employeeCode, firstName, lastName]
+                  properties: {id: {type: integer}, employeeCode: {type: string}, firstName: {type: string}, lastName: {type: string}}
+          checklists:
+            type: array
+            items:
+              type: object
+              required: [id, ticketId, recordKey, createdAt, updatedAt, deletedAt, text, completed, position]
+              properties:
+                id: {type: integer}
+                ticketId: {type: integer}
+                recordKey: {type: string, format: uuid}
+                createdAt: {type: string, format: date-time}
+                updatedAt: {type: string, format: date-time}
+                deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                text: {type: string}
+                completed: {type: boolean}
+                position: {type: integer}
+          timeEntries:
+            type: array
+            items:
+              type: object
+              required: [id, ticketId, recordKey, createdAt, updatedAt, deletedAt, employeeId, revision, workDate, minutes, note, employee]
+              properties:
+                id: {type: integer}
+                ticketId: {type: integer}
+                recordKey: {type: string, format: uuid}
+                createdAt: {type: string, format: date-time}
+                updatedAt: {type: string, format: date-time}
+                deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                employeeId: {type: integer}
+                revision: {type: integer}
+                workDate: {type: string, format: date-time}
+                minutes: {type: number}
+                note: {type: string}
+                employee:
+                  type: object
+                  required: [id, employeeCode, firstName, lastName]
+                  properties: {id: {type: integer}, employeeCode: {type: string}, firstName: {type: string}, lastName: {type: string}}
+          attachments:
+            type: array
+            items:
+              type: object
+              required: [id, ticketId, recordKey, createdAt, updatedAt, deletedAt, uploaderId, size, name, mime]
+              properties:
+                id: {type: integer}
+                ticketId: {type: integer}
+                recordKey: {type: string, format: uuid}
+                createdAt: {type: string, format: date-time}
+                updatedAt: {type: string, format: date-time}
+                deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+                uploaderId: {type: integer}
+                size: {type: integer}
+                name: {type: string}
+                mime: {type: string}
+              additionalProperties: false
+          watchers: {type: array, items: {type: object, required: [employeeId], properties: {employeeId: {type: integer}}}}
+    TicketRelationRead:
+      type: object
+      required: [id, projectId, createdAt, updatedAt, deletedAt, fromId, toId, kind, fromCode, toCode]
+      properties:
+        id: {type: integer}
+        projectId: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        deletedAt: {anyOf: [{type: string, format: date-time}, {type: 'null'}]}
+        fromId: {type: integer}
+        toId: {type: integer}
+        kind: {type: string}
+        fromCode: {anyOf: [{type: string}, {type: 'null'}]}
+        toCode: {anyOf: [{type: string}, {type: 'null'}]}
     EmployeeAnalytics:
       type: object
       required: [referenceDate, fromYear, period, demographicTotal, summary, ageGroups, genders, annual]
@@ -1635,7 +3561,7 @@ components:
         credentials:
           type: object
           writeOnly: true
-          description: Optional atomic credential changes. Requires asset credential write permission. Omitted credential types remain unchanged.
+          description: Optional atomic credential changes. Requires asset credential write permission and, when using a personal API key, the it-assets:credentials.write scope. Omitted credential types remain unchanged.
           additionalProperties: false
           properties:
             admin: { $ref: '#/components/schemas/AssetCredentialChange' }
@@ -1761,7 +3687,3 @@ components:
           '200': { $ref: '#/components/responses/Success' }
           '404': { $ref: '#/components/responses/Error' }
           '409': { $ref: '#/components/responses/Error' }
-x-planned-security:
-  apiKey:
-    header: X-API-Key
-    note: API key issuance and authorization scopes are intentionally deferred until the access matrix is approved.

@@ -66,4 +66,11 @@ ldap/sph-plain-check.c
 ldap/sph-stringprep.c
 ldap/sph.schema
 api/scripts/start-production.mjs
-licenses/runtime/openssl-3.5.9-LICENSE
+licenses/runtime/openssl-3.5.10-LICENSE
+licenses/runtime/node-22.24.0-LICENSE
+licenses/runtime/busybox-1.37.0-LICENSE
+licenses/runtime/busybox-1.37.0-bzip2-LICENSE
+licenses/runtime/musl-1.2.6-COPYRIGHT
+licenses/runtime/gcc-15.2.0-COPYING.RUNTIME
+licenses/runtime/gcc-15.2.0-COPYING3
+licenses/caddy/security-updates-2026-12-11.txt

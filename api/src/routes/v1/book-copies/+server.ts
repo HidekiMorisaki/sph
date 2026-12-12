@@ -1,4 +1,4 @@
-import { receivePurchaseCopies } from '#lib/server/api/book-purchases.js';
+import { purchaseActor, receivePurchaseCopies, requirePurchaseManager } from '#lib/server/api/book-purchases.js';
 import { purchaseMoney } from '#lib/server/api/purchase-money.js';
 import { writeAuditLog, requireOperationApi } from '#lib/server/api/admin.js';
 import { requireScopedOperationApi } from '#lib/server/api/branch-access.js';
@@ -7,7 +7,10 @@ import { BookInputError, bookErrorResponse, contentHash, dateField, nextBookCode
 import { listMeta, parseListQuery } from '#lib/server/api/query.js';
 import { failure, success, throwApiError } from '#lib/server/api/response.js';
 import { permissionOperations } from '#lib/server/auth/permissions.js';
+import { auditApiKeyMutation, requireApiKeyWriteScope } from '#lib/server/auth/api-key-write.js';
 import { hasOwnBranchPermissionOperation, hasPermissionOperation } from '#lib/server/auth/permissions.js';
+import type { AuthenticatedUser } from '#lib/server/auth/types.js';
+import type { Prisma } from '#lib/server/generated/prisma/client.js';
 import { getPrisma } from '#lib/server/prisma.js';
 
 type CopyInput = { storageId: number; status: 'available' | 'unavailable'; notes: string | null; copyCode: string | null; purchaseAmount: string; purchaseCurrency: string };
@@ -36,6 +39,13 @@ function parseCopies(body: Record<string, unknown>) {
 	return { titleId, purchasedOn, copies, purchaseOrderId: body.purchaseOrderId == null ? null : positiveId(body.purchaseOrderId, 'purchaseOrderId') };
 }
 
+async function requireKeyPurchaseReceipt(tx: Prisma.TransactionClient, actor: AuthenticatedUser, orderId: number) {
+	purchaseActor(actor, 'books.purchases.manage');
+	const order = await tx.bookPurchaseOrder.findFirst({ where: { id: orderId, deletedAt: null }, select: { branchId: true } });
+	if (!order) throwApiError(404, 'NOT_FOUND', 'Purchase order not found.');
+	await requirePurchaseManager(tx, actor, order.branchId);
+}
+
 export async function GET({ locals, url }: import('./$types').RequestEvent) {
 	const actor = requireOperationApi(locals.user, permissionOperations.bookRead);
 	const query = parseListQuery(url, ['copyCode', 'purchasedOn', 'createdAt'] as const, 'copyCode');
@@ -57,28 +67,39 @@ export async function POST({ locals, request }: import('./$types').RequestEvent)
 	const { actor, branchId } = requireScopedOperationApi(locals.user, permissionOperations.bookManage);
 	const key = request.headers.get('Idempotency-Key');
 	if (!key || !/^[A-Za-z0-9_-]{16,100}$/.test(key)) return failure(422, 'INVALID_IDEMPOTENCY_KEY', 'Idempotency-Key must be 16–100 ASCII characters.');
-	let hash = '';
 	try {
 		const parsed = parseCopies(objectBody(await request.json().catch(() => null)));
-		hash = contentHash(parsed);
-		const existingResult = async () => {
-			const batch = await getPrisma().bookCopyBatch.findUnique({ where: { requestKey: key } });
+		if (parsed.purchaseOrderId !== null) requireApiKeyWriteScope(locals, 'books:purchases.write');
+		const hash = contentHash(parsed);
+		const storageIds = [...new Set(parsed.copies.map(row => row.storageId))];
+		const existingResult = async (tx: Prisma.TransactionClient) => {
+			const batch = await tx.bookCopyBatch.findUnique({ where: { requestKey: key } });
 			if (!batch) return null;
 			if (batch.actorId !== actor.id || batch.bodyHash !== hash || !batch.result) return failure(409, 'IDEMPOTENCY_KEY_REUSED', 'Idempotency-Key was used for another request.');
+			if (locals.apiKeyWrite && branchId !== null) {
+				const branchStorage = { branchId, deletedAt: null, room: { deletedAt: null, branch: { deletedAt: null } } };
+				// The cached response still refers to the original storage locations.
+				const original = await tx.storage.count({ where: { id: { in: storageIds }, ...branchStorage } });
+				if (original !== storageIds.length) throwApiError(403, 'BRANCH_ACCESS_DENIED', 'Branch access is required.');
+				const visible = await tx.bookCopy.count({ where: { batchId: batch.id, deletedAt: null, storage: branchStorage } });
+				if (visible !== parsed.copies.length) throwApiError(403, 'BRANCH_ACCESS_DENIED', 'Branch access is required.');
+			}
+			if (locals.apiKeyWrite && parsed.purchaseOrderId !== null) await requireKeyPurchaseReceipt(tx, actor, parsed.purchaseOrderId);
 			return success(batch.result, 201);
 		};
-		const previous = await existingResult();
-		if (previous) return previous;
-		const created = await getPrisma().$transaction(async tx => {
+		const database = getPrisma();
+		return await database.$transaction(async tx => {
 			await lockBookQueue(tx, parsed.titleId);
+			const previous = await existingResult(tx);
+			if (previous) return previous;
 			await tx.$queryRaw`SELECT id FROM book_titles WHERE id=${parsed.titleId} FOR UPDATE`;
 			if (!await tx.bookTitle.count({ where: { id: parsed.titleId, deletedAt: null } })) throw new BookInputError([{ field: 'titleId', reason: 'NOT_FOUND' }]);
-			const storageIds = [...new Set(parsed.copies.map(row => row.storageId))];
 			const storage = await tx.storage.findMany({ where: { id: { in: storageIds }, deletedAt: null, room: { deletedAt: null, branch: { deletedAt: null } } }, select: { id: true, branchId: true } });
 			const storageById = new Map(storage.map(row => [row.id, row]));
 			if (branchId !== null && parsed.copies.some(row => storageById.get(row.storageId)?.branchId !== branchId)) throwApiError(403, 'BRANCH_ACCESS_DENIED', 'Branch access is required.');
 			const invalidStorage = parsed.copies.flatMap((row, index) => storageById.has(row.storageId) ? [] : [{ field: `copies[${index}].storageId`, reason: 'NOT_FOUND' }]);
 			if (invalidStorage.length) throw new BookInputError(invalidStorage);
+			if (locals.apiKeyWrite && parsed.purchaseOrderId !== null) await requireKeyPurchaseReceipt(tx, actor, parsed.purchaseOrderId);
 			const manualCodes = parsed.copies.flatMap(row => row.copyCode ? [row.copyCode] : []);
 			const usedCodes = await tx.bookCopy.findMany({ where: { copyCode: { in: manualCodes } }, select: { copyCode: true } });
 			const used = new Set(usedCodes.map(row => row.copyCode));
@@ -91,20 +112,24 @@ export async function POST({ locals, request }: import('./$types').RequestEvent)
 				const copy = await tx.bookCopy.create({ data: { titleId: parsed.titleId, storageId: row.storageId, purchasedOn: parsed.purchasedOn, purchaseAmount: row.purchaseAmount, purchaseCurrency: row.purchaseCurrency, status: row.status, notes: row.notes, copyCode, batchId: batch.id } });
 				await recordBookChange(tx, actor.id, 'book_copy', copy.id, 'create', { titleId: copy.titleId, copyCode, storageId: copy.storageId, purchaseAmount: copy.purchaseAmount?.toString(), purchaseCurrency: copy.purchaseCurrency });
 				await writeAuditLog(tx, actor.id, 'create', 'book_copy', copy.id);
+				await auditApiKeyMutation(tx, locals, 'book_copy', copy.id, 'create');
 				result.push({ id: copy.id, copyCode, storageId: copy.storageId, purchaseAmount: copy.purchaseAmount?.toString(), purchaseCurrency: copy.purchaseCurrency });
 			}
-			if (parsed.purchaseOrderId) await receivePurchaseCopies(tx, actor, parsed.purchaseOrderId, parsed.titleId, result, storage);
+			if (parsed.purchaseOrderId !== null) {
+				await receivePurchaseCopies(tx, actor, parsed.purchaseOrderId, parsed.titleId, result, storage);
+				await auditApiKeyMutation(tx, locals, 'book_purchase_order', parsed.purchaseOrderId, 'receive_purchase');
+			}
 			await tx.bookCopyBatch.update({ where: { id: batch.id }, data: { result } });
 			for (const branch of new Set(storage.filter(place => parsed.copies.some(copy => copy.storageId === place.id)).map(place => place.branchId))) await reconcileBookQueue(tx, parsed.titleId, branch, businessDate());
-			return result;
+			return success(result, 201);
+		}).catch(async error => {
+			if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+				const previous = await database.$transaction(existingResult);
+				if (previous) return previous;
+			}
+			throw error;
 		});
-		return success(created, 201);
 	} catch (error) {
-		if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
-			const batch = await getPrisma().bookCopyBatch.findUnique({ where: { requestKey: key } });
-			if (batch) return batch.actorId === actor.id && batch.bodyHash === hash && batch.result
-				? success(batch.result, 201) : failure(409, 'IDEMPOTENCY_KEY_REUSED', 'Idempotency-Key was used for another request.');
-		}
 		return bookErrorResponse(error) ?? Promise.reject(error);
 	}
 }

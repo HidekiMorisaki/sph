@@ -1,10 +1,10 @@
 # Runtime source and license record
 
-The v0.8.0 security baseline pins Node 22.23.5, PostgreSQL 16.16 and Go 1.26.11
+The v0.10.0 security baseline pins Node 22.24.0, PostgreSQL 16.16 and Go 1.26.12
 on Alpine 3.24. Exact image indexes are pinned in the Dockerfiles. The adjacent
 manifest identifies the versioned upstream originals, source archive hashes and
 notice hashes reviewed before adoption. Node's complete embedded-component
-license text is identical to the 22.23.4 text; package managers remain excluded.
+license text is identical to the 22.23.5 text; package managers remain excluded.
 Go's BSD notice and patent grant are unchanged and retained verbatim.
 
 Alpine changes reviewed for this update include apk-tools/libapk 3.0.9 (GPLv2),
@@ -32,12 +32,16 @@ a separate full distribution review, including copyleft corresponding-source
 requirements; this record does not authorize image publication.
 
 API, frontend, migration, PostgreSQL and LDAP install Alpine's libcrypto3 and
-libssl3 with a minimum revision of 3.5.9-r1. The LDAP initialization job also
+libssl3 with a minimum revision of 3.5.10-r0 and require BusyBox 1.37.0-r32 or later. The LDAP initialization job also
 uses the matching Alpine OpenSSL command-line tool for installation-owned
-certificates. Upstream OpenSSL 3.5.9's Apache-2.0 license is retained as
-`openssl-3.5.9-LICENSE` and identified in the manifest. Alpine publishes the
+certificates. Upstream OpenSSL 3.5.10's Apache-2.0 license is retained as
+`openssl-3.5.10-LICENSE` and identified in the manifest. Alpine publishes the
 packaging and security patches under its signed stable branch.
 
-Node 22.23.5 reports its embedded OpenSSL as 3.5.9. The installer helper and
-offline checkpoint reader use the pinned Node base. Track these copies
-separately when checking the OpenSSL advisories and image contents.
+Node 22.24.0 reports its embedded OpenSSL as 3.5.10. The offline checkpoint
+reader copies Node and its required musl and GCC runtime libraries from the
+pinned Node base into a scratch image. It carries no Alpine package manager
+or BusyBox. The manifest includes musl's original attribution and the GCC
+license and Runtime Library Exception. BusyBox's GPLv2 and bzip2 notices are
+retained for the other runtime images; Alpine's stable packaging contains the
+security patch and corresponding source references for revision r32.
