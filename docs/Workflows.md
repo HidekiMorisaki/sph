@@ -146,6 +146,11 @@ inside narrow canvases. Every card has the same 3px border on all four sides;
 selection changes the border color. Vertical resizing uses row height independently
 of column width. Existing grid coordinates and submitted versions are preserved.
 
+Position and size in Properties sets the left and right columns and the top
+and bottom rows, inclusive. Apply checks the grid and records one undo step.
+Cancel and Escape leave the layout unchanged. The side column button beside
+Form layout also accepts both column widths without dragging.
+
 The Components and Properties columns resize independently by dragging their
 separators. Inputs, palettes and actions follow their column width, wrapping when
 needed. A minimum canvas width is retained, with automatic adjustment on narrower

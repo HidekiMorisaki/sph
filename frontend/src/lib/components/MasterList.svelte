@@ -1,4 +1,7 @@
 <script lang="ts">
+ import ReorderActions from "./ReorderActions.svelte";
+ let reorderActions: ReorderActions;
+	import ActionButton from './ActionButton.svelte';
 	import ListCardTitle from './ListCardTitle.svelte';
 	import DragHandleIcon from './DragHandleIcon.svelte';
 	import { COMPACT_CONTENT_QUERY } from '#lib/responsive-layout.js';
@@ -25,8 +28,8 @@
 	type Column = { key: string; label: string; value?: (item: any) => string | number | null | undefined; cell?: Snippet<[any]>; width?: number | string; align?: 'left' | 'center' | 'right'; headerNoWrap?: boolean; sortable?: boolean; searchKeys?: string[] };
 	type TreeParent = { id: number; label: string; order?: number; ancestor?: { id: number; label: string; order?: number } };
 	type TreeGroup = { id: number; label: string; order?: number; children: Row[]; groups: TreeGroup[] };
-	let { mobileItem, searchState = $bindable<SearchState | undefined>(), endpoint, columns, title, listHeading, description, initialSortBy = 'code', pageSizeStorageKey, sortStorageKey, minTableWidth = 720, searchParam = 'search', queryParams = {}, edgePagination = true, unpaged = false, hideColumnHeaders = false, showNameIcon = false, treeParent, canManage = false, canDetail, actionLabel, usageLabel, headerActions, footerLeading, toolbarFilters, loadingLabel, emptyLabel, reorderEndpoint, reorderHint, reorderSavingLabel, onReorderError, onReordered, onDetail, onLoaded }: {
-		mobileItem?: Snippet<[any]>; searchState?: SearchState; endpoint: string; columns: Column[]; title: string; listHeading?: string; description?: string; initialSortBy?: string; pageSizeStorageKey?: string; sortStorageKey?: string; minTableWidth?: number; searchParam?: string; queryParams?: Record<string, string | number | boolean>; edgePagination?: boolean; unpaged?: boolean; hideColumnHeaders?: boolean; showNameIcon?: boolean; treeParent?: (item: Row) => TreeParent | null; canManage?: boolean; canDetail?: Permission; actionLabel?: (item: Row) => string; usageLabel?: (count: number) => string; headerActions?: Snippet; footerLeading?: Snippet; toolbarFilters?: Snippet; loadingLabel?: string; emptyLabel?: string; reorderEndpoint?: string; reorderHint?: string; reorderSavingLabel?: string; onReorderError?: (reason: 'conflict' | 'forbidden' | 'failed') => void; onReordered?: (orderedIds: number[]) => void;
+	let { mobileItem, searchState = $bindable<SearchState | undefined>(), endpoint, columns, title, listHeading, description, initialSortBy = 'code', pageSizeStorageKey, sortStorageKey, minTableWidth = 720, searchParam = 'search', queryParams = {}, hideEmptyPagination = false, edgePagination = true, unpaged = false, hideColumnHeaders = false, showNameIcon = false, treeParent, canManage = false, canDetail, actionLabel, usageLabel, headerActions, footerLeading, toolbarFilters, loadingLabel, emptyLabel, reorderEndpoint, reorderHint, reorderSavingLabel, onReorderError, onReordered, onDetail, onLoaded }: {
+		mobileItem?: Snippet<[any]>; searchState?: SearchState; endpoint: string; columns: Column[]; title: string; listHeading?: string; description?: string; initialSortBy?: string; pageSizeStorageKey?: string; sortStorageKey?: string; minTableWidth?: number; searchParam?: string; queryParams?: Record<string, string | number | boolean>; hideEmptyPagination?: boolean; edgePagination?: boolean; unpaged?: boolean; hideColumnHeaders?: boolean; showNameIcon?: boolean; treeParent?: (item: Row) => TreeParent | null; canManage?: boolean; canDetail?: Permission; actionLabel?: (item: Row) => string; usageLabel?: (count: number) => string; headerActions?: Snippet; footerLeading?: Snippet; toolbarFilters?: Snippet; loadingLabel?: string; emptyLabel?: string; reorderEndpoint?: string; reorderHint?: string; reorderSavingLabel?: string; onReorderError?: (reason: 'conflict' | 'forbidden' | 'failed') => void; onReordered?: (orderedIds: number[]) => void;
 		onLoaded?: (items: Row[], meta: Record<string, any>) => void;
 		onDetail?: (item: Row, trigger: HTMLElement | null) => void;
 	} = $props();
@@ -77,10 +80,12 @@
 	let pointerStart: { id: number; pointerId: number; x: number; y: number } | null = null;
 	let timer: number;
 	let controller: AbortController | null = null;
+	let disposed = false;
 	let queryParamsReady = false;
 	let queryParamsKey = $derived(JSON.stringify(queryParams));
  let externalSearchVersion=$derived(searchState?.initializing ? undefined : searchState?.version);
 	const sizes = [10, 20, 30, 40, 50];
+	let showPagination = $derived(!hideEmptyPagination || total > 0);
 	let pageCount = $derived(Math.max(1, Math.ceil(total / effectivePageSize)));
 	let first = $derived(total ? (page - 1) * effectivePageSize + 1 : 0);
 	let last = $derived(Math.min(page * effectivePageSize, total));
@@ -115,6 +120,7 @@
 	}
 	function pointerDown(event: PointerEvent, item: Row) {
 		if (!reorderEndpoint || !canManage || reorderSaving || items.length < 2 || !event.isPrimary || event.button !== 0) return;
+		reorderActions.press(event);
 		pointerStart = { id: item.id, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
 		(event.currentTarget as HTMLButtonElement).setPointerCapture(event.pointerId);
 	}
@@ -187,8 +193,9 @@
 		finally { reorderSaving = false; }
 	}
 	export async function refresh() {
-		if (searchState?.initializing) { loading = true; return; }
+		if (disposed) return;
 		controller?.abort();
+		if (searchState?.initializing) { controller = null; loading = true; return; }
 		const current = new AbortController(); controller = current;
 		loading = !unpaged || !items.length || loadedEndpoint !== endpoint; error = ''; errorDismissed = false;
 		if(searchState) searchState = {...searchState,loading:true,success:false,error:false};
@@ -222,15 +229,31 @@
 		timer = window.setTimeout(() => { appliedSearch = search.trim(); page = 1; void refresh(); }, 350);
 	}
 	function changeSort(key: string) { if(searchState){const order=activeSortBy===key&&sortOrder==='asc'?'desc':'asc';sortBy=key;sortOrder=order;page=1;searchState={...searchState,definition:{...searchState.definition,sortBy:key,sortOrder:order}};void refresh();return;} const nextOrder = activeSortBy === key && sortOrder === 'asc' ? 'desc' : 'asc'; sortOrder = nextOrder; sortBy = key; if (persistedSortKey) localStorage.setItem(persistedSortKey, JSON.stringify({ field: key, order: nextOrder })); page = 1; void refresh(); }
-	function changePage(next: number) { if (next < 1 || next > pageCount || next === page) return; page = next; void refresh().then(() => { if(mobileItem && matchMedia(COMPACT_CONTENT_QUERY).matches) listElement?.scrollIntoView({block:'start'}); }); }
+	async function changePage(next: number) {
+		if (next < 1 || next > pageCount || next === page) return;
+		page = next;
+		await refresh();
+		await tick();
+		if (page === next && mobileItem && matchMedia(COMPACT_CONTENT_QUERY).matches) {
+			listElement?.scrollIntoView({block:'start'});
+		}
+	}
 	function changeSize(next: number) { if(searchState)searchState={...searchState,definition:{...searchState.definition,limit:next}};pageSize = next; page = 1; localStorage.setItem(storageKey, String(next)); void refresh(); }
 	$effect(() => { if(untrack(()=>Boolean(searchState)))return; endpoint; initialSortBy; storageKey; persistedSortKey; searchParam; unpaged; if (typeof window !== 'undefined') { page = 1; search = ''; appliedSearch = ''; let nextSortBy = initialSortBy; let nextSortOrder: 'asc' | 'desc' = 'asc'; if (persistedSortKey) { try { const storedSort = JSON.parse(localStorage.getItem(persistedSortKey) ?? 'null') as { field?: unknown; order?: unknown } | null; const allowed = untrack(() => columns.some((column) => column.key === storedSort?.field && column.sortable !== false)); if (storedSort && typeof storedSort.field === 'string' && allowed && (storedSort.order === 'asc' || storedSort.order === 'desc')) { nextSortBy = storedSort.field; nextSortOrder = storedSort.order; } else if (localStorage.getItem(persistedSortKey) !== null) localStorage.removeItem(persistedSortKey); } catch { localStorage.removeItem(persistedSortKey); } } sortBy = nextSortBy; sortOrder = nextSortOrder; if (!unpaged) { const stored = Number(localStorage.getItem(storageKey)); pageSize = sizes.includes(stored) ? stored : 10; } untrack(() => void refresh()); } });
 	$effect(() => { if(untrack(()=>Boolean(searchState)))return; queryParamsKey; if (typeof window !== 'undefined') { if (queryParamsReady) { page = 1; untrack(() => void refresh()); } else queryParamsReady = true; } });
 	$effect(() => { visibleSearchSignature; if (untrack(()=>Boolean(searchState))) { if(searchSignatureReady)untrack(()=>void refresh());else searchSignatureReady=true;return; } if (typeof window !== 'undefined') { if (searchSignatureReady && untrack(() => appliedSearch)) { page = 1; untrack(() => void refresh()); } else searchSignatureReady = true; } });
  $effect(()=>{const version=externalSearchVersion;if(version===undefined||typeof window==='undefined')return;untrack(()=>{if(!searchState)return;sortBy=searchState.definition.sortBy;sortOrder=searchState.definition.sortOrder;pageSize=sizes.includes(searchState.definition.limit)?searchState.definition.limit:10;if(pageSize!==searchState.definition.limit)searchState={...searchState,definition:{...searchState.definition,limit:pageSize}};page=1;void refresh();});});
 
-	onMount(() => () => { clearTimeout(timer); controller?.abort(); });
+	onMount(() => () => { disposed = true; clearTimeout(timer); controller?.abort(); controller = null; });
 </script>
+<ReorderActions bind:this={reorderActions} />
+
+{#snippet listFailure()}
+ <div class="list-failure">
+  {#if !errorDismissed}<StatusNotice message={error === 'loadFailed' ? formatLocaleTemplate(commonText.listLoadFailed, title) : commonText.signInRequired} tone="error" onDismiss={() => errorDismissed = true} />{/if}
+  {#if error === 'loadFailed'}<ActionButton onclick={() => void refresh()}>{commonText.retryList}</ActionButton>{/if}
+ </div>
+{/snippet}
 
 {#snippet paginationControls()}
 	<button type="button" class="pagination-edge" aria-label={commonText.firstPage} disabled={page === 1} onclick={() => changePage(1)}><PaginationIcon direction="first" /></button>
@@ -243,7 +266,7 @@
 {#snippet itemRow(item: Row, treeDepth: 0 | 1 | 2)}
 			{@const canOpenDetail = detailAllowed(item)}
 			<tr data-row-id={item.id} class:detail-row={canOpenDetail} class:tree-child={treeDepth > 0} class:tree-grandchild={treeDepth === 2} class:drag-source={draggedId === item.id} class:drop-before={dropTargetId === item.id && !dropAfter} class:drop-after={dropTargetId === item.id && dropAfter} tabindex={canOpenDetail ? 0 : undefined} aria-label={canOpenDetail ? formatLocaleTemplate(commonText.viewDetails, itemLabel(item)) : undefined} onclick={(event) => rowClick(event, item)} onkeydown={(event) => rowKeydown(event, item)}>
-				{#each columns as column, index}<td data-label={index > 0 ? column.label : undefined} style:padding-left={index === 0 && treeDepth > 0 ? treeDepth === 2 ? '58px' : '38px' : undefined} style:text-align={column.align}>{#if column.cell}{@render column.cell(item)}{:else}{@const value = column.value?.(item) ?? ''}{#if showNameIcon && column.key === 'name'}<span class="name-with-icon">{#if reorderEndpoint && canManage && items.length > 1}<button class="name-reorder-handle" class:dragging={draggedId === item.id} type="button" disabled={reorderSaving} aria-label={`${reorderHint}: ${itemLabel(item)}`} title={reorderHint} onpointerdown={(event) => pointerDown(event, item)} onpointermove={pointerMove} onpointerup={pointerUp} onpointercancel={pointerCancel} onkeydown={(event) => reorderKeydown(event, item)}><DragHandleIcon size={16} class="name-reorder-icon" /></button>{:else}<DragHandleIcon size={16} class="name-reorder-icon" />{/if}<span class="name-icon-label">{value}</span>{#if unpaged && reorderEndpoint && canManage && items.length > 1}<span class="mobile-order-actions"><button type="button" disabled={reorderSaving || !neighbor(item,-1)} aria-label={`${commonText.moveUp}: ${itemLabel(item)}`} onclick={()=>moveNeighbor(item,-1)}>↑</button><button type="button" disabled={reorderSaving || !neighbor(item,1)} aria-label={`${commonText.moveDown}: ${itemLabel(item)}`} onclick={()=>moveNeighbor(item,1)}>↓</button></span>{/if}{#if typeof item.usageCount === 'number'}<span class="usage-badge" aria-label={usageLabelFor(item.usageCount)} title={usageLabelFor(item.usageCount)}>{item.usageCount}</span>{/if}</span>{:else if ['name', 'displayName'].includes(column.key) && typeof item.usageCount === 'number'}<span class="name-with-usage"><span>{value}</span><span class="usage-badge" aria-label={usageLabelFor(item.usageCount)} title={usageLabelFor(item.usageCount)}>{item.usageCount}</span></span>{:else}{value}{/if}{/if}</td>{/each}
+				{#each columns as column, index}<td data-label={index > 0 ? column.label : undefined} style:padding-left={index === 0 && treeDepth > 0 ? treeDepth === 2 ? '58px' : '38px' : undefined} style:text-align={column.align}>{#if column.cell}{@render column.cell(item)}{:else}{@const value = column.value?.(item) ?? ''}{#if showNameIcon && column.key === 'name'}<span class="name-with-icon">{#if reorderEndpoint && canManage && items.length > 1}<button class="name-reorder-handle" class:dragging={draggedId === item.id} type="button" disabled={reorderSaving} aria-label={`${reorderHint}: ${itemLabel(item)}`} title={reorderHint} aria-haspopup="dialog" onclick={event=>reorderActions.open(event,{up:neighbor(item,-1)?()=>moveNeighbor(item,-1):undefined,down:neighbor(item,1)?()=>moveNeighbor(item,1):undefined})} onpointerdown={(event) => pointerDown(event, item)} onpointermove={pointerMove} onpointerup={pointerUp} onpointercancel={pointerCancel} onkeydown={(event) => reorderKeydown(event, item)}><DragHandleIcon size={16} class="name-reorder-icon" /></button>{:else}<DragHandleIcon size={16} class="name-reorder-icon" />{/if}<span class="name-icon-label">{value}</span>{#if unpaged && reorderEndpoint && canManage && items.length > 1}<span class="mobile-order-actions"><button type="button" disabled={reorderSaving || !neighbor(item,-1)} aria-label={`${commonText.moveUp}: ${itemLabel(item)}`} onclick={()=>moveNeighbor(item,-1)}>↑</button><button type="button" disabled={reorderSaving || !neighbor(item,1)} aria-label={`${commonText.moveDown}: ${itemLabel(item)}`} onclick={()=>moveNeighbor(item,1)}>↓</button></span>{/if}{#if typeof item.usageCount === 'number'}<span class="usage-badge" aria-label={usageLabelFor(item.usageCount)} title={usageLabelFor(item.usageCount)}>{item.usageCount}</span>{/if}</span>{:else if ['name', 'displayName'].includes(column.key) && typeof item.usageCount === 'number'}<span class="name-with-usage"><span>{value}</span><span class="usage-badge" aria-label={usageLabelFor(item.usageCount)} title={usageLabelFor(item.usageCount)}>{item.usageCount}</span></span>{:else}{value}{/if}{/if}</td>{/each}
 			</tr>
 {/snippet}
 
@@ -265,15 +288,15 @@
 	{#if mobileItem}<div class="mobile-sort"><select aria-label={commonText.sortBy} value={activeSortBy} onchange={event => { if(event.currentTarget.value !== activeSortBy) changeSort(event.currentTarget.value); }}>{#each columns.filter(column => column.sortable !== false) as column}<option value={column.key}>{column.label}</option>{/each}</select><select class="mobile-sort-direction" aria-label={commonText.sortDirection} value={sortOrder} onchange={event => { if(event.currentTarget.value !== sortOrder) changeSort(activeSortBy); }}><option value="asc">{commonText.ascending}</option><option value="desc">{commonText.descending}</option></select></div>{/if}
 	</div>
 	{/if}
-	<div class="master-toolbar-pagination"><p>{formatLocaleTemplate(commonText.showing, first, last, total)}</p><div class="master-pagination-actions"><div class="page-size">{commonText.showPrefix} <PageSizePicker value={pageSize} options={sizes} label={commonText.entriesPerPage} onChange={changeSize} /> {commonText.showSuffix}</div><nav aria-label={formatLocaleTemplate(commonText.pages, title)}>{@render paginationControls()}</nav></div></div>
+	<div class="master-toolbar-pagination"><p>{#if !error && !loading && !searchState?.initializing}{formatLocaleTemplate(commonText.showing, first, last, total)}{/if}</p>{#if showPagination}<div class="master-pagination-actions"><div class="page-size">{commonText.showPrefix} <PageSizePicker value={pageSize} options={sizes} label={commonText.entriesPerPage} onChange={changeSize} /> {commonText.showSuffix}</div><nav aria-label={formatLocaleTemplate(commonText.pages, title)}>{@render paginationControls()}</nav></div>{/if}</div>
 </div>
 {/if}
 </div>
 {#if mobileItem && compactMode}
 <div class="mobile-results" aria-busy={loading}>
- <p class="mobile-result-count" role="status">{formatLocaleTemplate(commonText.showing, first, last, total)}</p>
+ <p class="mobile-result-count" role="status">{#if !error && !loading && !searchState?.initializing}{formatLocaleTemplate(commonText.showing, first, last, total)}{/if}</p>
  {#if loading || searchState?.initializing}<div class="mobile-state"><LoadingSpinner label={loadingLabel ?? commonText.loading} /></div>
- {:else if error}<div class="mobile-state">{#if !errorDismissed}<StatusNotice message={commonText[error]} tone="error" onDismiss={() => errorDismissed = true} />{/if}</div>
+ {:else if error}<div class="mobile-state">{@render listFailure()}</div>
  {:else if !items.length}<p class="mobile-state">{emptyLabel ?? commonText.noItems}</p>
  {:else}<ul class="mobile-items">{#each items as item (item.id)}{@const canOpenDetail = detailAllowed(item)}<li class="mobile-row" class:mobile-detail-row={canOpenDetail} data-row-id={item.id}>{#if canOpenDetail}<button type="button" class="mobile-detail-button" aria-label={formatLocaleTemplate(commonText.viewDetails, itemLabel(item))} onclick={event => onDetail?.(item, event.currentTarget)}></button>{/if}<div class="mobile-item-content">{@render mobileItem(item)}</div>{#if canOpenDetail}<span class="mobile-chevron" aria-hidden="true">›</span>{/if}</li>{/each}</ul>{/if}
 </div>
@@ -281,11 +304,11 @@
 <div class="master-scroll app-table-scroll">
 	<table style={`min-width:${minTableWidth}px`}>
 		<colgroup>{#each columns as column}<col style:width={typeof column.width === 'string' ? column.width : `${column.width ?? 100 / columns.length}%`} />{/each}</colgroup>
-		<thead class:sr-only={hideColumnHeaders}><tr>{#each columns as column}<th style:white-space={column.headerNoWrap ? 'nowrap' : undefined} style:text-align={column.align} aria-sort={hideColumnHeaders || column.sortable === false ? undefined : activeSortBy === column.key ? sortOrder === 'asc' ? 'ascending' : 'descending' : 'none'}>{#if hideColumnHeaders || column.sortable === false}<span class="column-label">{column.label}</span>{:else}<button type="button" class="sort-button" onclick={() => changeSort(column.key)}>{column.label}<span class="sort-indicator" class:ascending={activeSortBy === column.key && sortOrder === 'asc'} class:descending={activeSortBy === column.key && sortOrder === 'desc'} aria-hidden="true"></span></button>{/if}</th>{/each}</tr></thead>
+		<thead class:sr-only={hideColumnHeaders}><tr>{#each columns as column}<th style:white-space={column.headerNoWrap ? 'nowrap' : undefined} style:text-align={column.align} aria-sort={hideColumnHeaders || column.sortable === false ? undefined : activeSortBy === column.key ? sortOrder === 'asc' ? 'ascending' : 'descending' : 'none'}>{#if hideColumnHeaders || column.sortable === false}<span class="column-label">{column.label}</span>{:else}<button type="button" class="sort-button" onclick={() => changeSort(column.key)}><span class="sort-label">{column.label}</span><span class="sort-indicator" class:ascending={activeSortBy === column.key && sortOrder === 'asc'} class:descending={activeSortBy === column.key && sortOrder === 'desc'} aria-hidden="true"></span></button>{/if}</th>{/each}</tr></thead>
 		<tbody>
-			{#if loading || searchState?.initializing}<tr><td class="empty" colspan={columns.length}><LoadingSpinner label={loadingLabel ?? commonText.loading} /></td></tr>
-			{:else if error}<tr><td class="empty" colspan={columns.length}>{#if !errorDismissed}<StatusNotice message={commonText[error]} tone="error" onDismiss={() => errorDismissed = true} />{/if}</td></tr>
-			{:else if !items.length}<tr><td class="empty" colspan={columns.length}>{emptyLabel ?? commonText.noItems}</td></tr>
+			{#if loading || searchState?.initializing}<tr><td class="empty" colspan={columns.length}><div class="list-state"><LoadingSpinner label={loadingLabel ?? commonText.loading} /></div></td></tr>
+			{:else if error}<tr><td class="empty" colspan={columns.length}><div class="list-state">{@render listFailure()}</div></td></tr>
+			{:else if !items.length}<tr><td class="empty" colspan={columns.length}><div class="list-state">{emptyLabel ?? commonText.noItems}</div></td></tr>
 			{:else if treeParent}
 				{#each treeGroups as group (group.id)}
 					{@const rootKey = `root:${group.id}`}
@@ -303,7 +326,7 @@
 		</tbody>
 	</table>
 </div>
-{#if !unpaged}<footer class="master-footer" class:has-leading={Boolean(footerLeading)}>{#if footerLeading}<div class="master-footer-leading">{@render footerLeading()}</div>{:else}<p>{formatLocaleTemplate(commonText.showing, first, last, total)}</p>{/if}<nav aria-label={formatLocaleTemplate(commonText.pages, title)}>{@render paginationControls()}</nav></footer>{/if}
+{#if !unpaged && showPagination}<footer class="master-footer" class:has-leading={Boolean(footerLeading)}>{#if footerLeading}<div class="master-footer-leading">{@render footerLeading()}</div>{:else}<p>{#if !error && !loading && !searchState?.initializing}{formatLocaleTemplate(commonText.showing, first, last, total)}{/if}</p>{/if}<nav aria-label={formatLocaleTemplate(commonText.pages, title)}>{@render paginationControls()}</nav></footer>{/if}
 </div>
 {#if reorderSaving}<span class="sr-only" role="status">{reorderSavingLabel}</span>{/if}
 
@@ -325,13 +348,18 @@
 	.master-pagination-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--sph-space-12px);min-width:0;max-width:100%;margin-left:auto}
 	.master-toolbar-pagination nav{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sph-space-4px);margin-left:auto}
 	.master-toolbar-pagination .pagination-numbers{display:contents}
-	.master-scroll{flex:none;overflow-x:auto}
+	.master-scroll{flex:none;overflow-x:auto;container-type:inline-size}
+	.list-state{position:sticky;left:var(--sph-space-16px);width:min(100%,calc(100cqi - 32px));white-space:normal}
+	.list-failure{display:flex;flex-direction:column;align-items:center;gap:var(--sph-space-8px)}
 	table{width:100%;min-width:720px;table-layout:fixed;border-collapse:collapse;font-size:var(--font-size-body)}
 	th{position:sticky;top:0;z-index:2;padding:var(--sph-space-8px) var(--sph-space-16px);background:var(--surface-secondary);color:var(--muted);font-size:var(--font-size-support);font-weight:var(--sph-weight-700);letter-spacing:.3px;text-align:left;text-transform:uppercase}
 	td{padding:var(--sph-space-8px) var(--sph-space-16px);color:var(--text-secondary);font-size:var(--font-size-body);vertical-align:middle;border-bottom:1px solid var(--border-light);overflow-wrap:anywhere}
 	.empty{height:96px;color:var(--muted);text-align:center}
 	@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.empty{text-align:left;padding-left:var(--sph-space-16px)}}
 	.column-label{text-transform:uppercase}
+	tbody tr[data-row-id]{height:var(--list-row-height,48px)}
+	:global(html[data-list-density="compact"]) tbody tr[data-row-id] td{padding-block:var(--sph-space-4px)}
+	:global(html[data-list-density="comfortable"]) tbody tr[data-row-id] td{padding-block:var(--sph-space-12px)}
 	tbody tr:hover{background:var(--surface-hover,var(--surface-secondary))}
 	tbody tr.detail-row{cursor:pointer}
 	.tree-parent-row{background:color-mix(in srgb,var(--surface-secondary) 30%,var(--surface))}
@@ -357,7 +385,8 @@
 	.name-reorder-handle:hover{background:var(--surface-hover,var(--surface-secondary))!important;cursor:grab}
 	.name-reorder-handle.dragging{cursor:grabbing}
 	.name-reorder-handle:focus-visible{outline:2px solid var(--sph-color-accent);outline-offset:2px}
-	.sort-button{display:inline-flex;align-items:center;gap:var(--sph-space-6px);margin:0;padding:0;background:transparent!important;color:var(--muted)!important;border:0;border-radius:var(--sph-radius-2px);text-align:left;font:inherit;letter-spacing:inherit;text-transform:uppercase;cursor:pointer}
+	th:has(.sort-button){padding-inline:var(--sph-space-8px)}
+	.sort-label{min-width:0;overflow-wrap:anywhere;text-transform:none}.sort-button{max-width:100%;display:inline-flex;align-items:center;gap:var(--sph-space-6px);margin:0;padding:0;background:transparent!important;color:var(--muted)!important;border:0;border-radius:var(--sph-radius-2px);text-align:left;font:inherit;letter-spacing:inherit;text-transform:uppercase;cursor:pointer}
 	.sort-button:focus-visible{outline:2px solid var(--sph-color-accent);outline-offset:3px}
 	.sort-indicator{position:relative;flex:none;width:10px;height:14px;opacity:.75}
 	.sort-indicator::before,.sort-indicator::after{position:absolute;left:1px;width:0;height:0;content:'';border-right:4px solid transparent;border-left:4px solid transparent}
@@ -385,6 +414,7 @@
 
  .mobile-results,.mobile-settings-toggle,.mobile-sort,.mobile-page-number{display:none}
  @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){
+  .mobile-layout{scroll-margin-top:calc(56px + var(--sph-space-8px))}
   .mobile-layout .master-controls{overflow:visible;max-height:none}
   .mobile-search-filters{display:flex;flex-direction:column;gap:var(--sph-space-12px);padding:var(--sph-space-12px);border-bottom:1px solid var(--border-light)}
   .mobile-search-filters :global(.search-box){width:100%;min-width:0}
@@ -426,6 +456,7 @@
  .unpaged colgroup{display:none}.unpaged tbody{display:block}
  .unpaged thead:not(.sr-only),.unpaged thead:not(.sr-only) tr{display:flex;flex-wrap:wrap}.unpaged thead:not(.sr-only){border-bottom:1px solid var(--border)}
  .unpaged thead th{display:block;position:static;box-shadow:none;padding:var(--sph-space-4px) var(--sph-space-8px)}.unpaged .sort-button{min-height:44px}
+ .unpaged tbody tr[data-row-id]{height:auto;min-height:44px}
  .unpaged tbody tr{display:block;padding:var(--sph-space-8px) var(--sph-space-12px);border-bottom:1px solid var(--border-light)}
  .unpaged tbody td{display:block;padding:var(--sph-space-3px) 0!important;border:0;text-align:left!important;overflow-wrap:anywhere}
  .unpaged tbody td[data-label]:not([data-label=''])::before{content:attr(data-label) ': ';color:var(--muted);font-size:var(--font-size-support)}
@@ -434,7 +465,7 @@
  .unpaged .name-with-icon{display:flex;gap:var(--sph-space-8px);width:100%;min-height:44px}.unpaged .name-icon-label{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
  .unpaged .name-reorder-handle{display:none}
  .unpaged .mobile-order-actions{display:flex;flex:none;gap:var(--sph-space-4px);margin-left:auto}
- .mobile-order-actions button{width:44px;min-height:44px;border:1px solid var(--border);border-radius:var(--sph-radius-4px);background:var(--surface);color:var(--action-primary);font:inherit}.mobile-order-actions button:disabled{opacity:.4}
+ .mobile-order-actions button{width:44px;min-height:44px;border:1px solid var(--border);border-radius:var(--sph-radius-4px);background:var(--surface);color:var(--action-primary-text);font:inherit}.mobile-order-actions button:disabled{opacity:.4}
  .unpaged .master-header{flex-direction:row;align-items:center;gap:var(--sph-space-8px);padding:var(--sph-space-12px)}.unpaged .master-header>div:first-child{flex:1;min-width:0}.unpaged .master-header-actions{width:auto}
  .unpaged .master-header-actions :global(.app-add-icon){width:44px;height:44px}
 }

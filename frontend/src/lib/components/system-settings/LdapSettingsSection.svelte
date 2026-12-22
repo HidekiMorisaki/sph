@@ -172,7 +172,7 @@
 {/snippet}
 
 <div id="ldap-settings-status" class="ldap-settings-panel" role="tabpanel" aria-labelledby="ldap-settings-status-tab" hidden={activeTab!=='status'} tabindex="0">
-    <FormSection title={text.status} action={refreshSettings}>
+    <FormSection title={text.status} hideTitle action={refreshSettings}>
         <div class="status-content">
             {#if error}<StatusNotice message={error} tone="error" onDismiss={()=>error=''} />{/if}
             {#if loading}<LoadingSpinner label={common.loading} compact />{:else if settings}
@@ -216,7 +216,7 @@
 <div id="ldap-settings-groups" class="ldap-settings-panel" role="tabpanel" aria-labelledby="ldap-settings-groups-tab" hidden={activeTab!=='groups'} tabindex="0">
     {#if notice}<StatusNotice message={notice} tone="success" onDismiss={()=>notice=''} />{/if}
     {#snippet actions()}{#if canManage}<AddButton label={text.add} onclick={()=>open('add')} />{/if}{/snippet}
-    <MasterList bind:this={list} endpoint="/v1/ldap-groups" {columns} title={text.groups} listHeading={text.groups} description="" initialSortBy="name" minTableWidth={540} headerActions={actions} emptyLabel={text.empty} onDetail={(group,trigger)=>open('detail',group as Group,trigger)} />
+    <MasterList bind:this={list} endpoint="/v1/ldap-groups" {columns} title={text.groups} listHeading="" description="" initialSortBy="name" minTableWidth={540} headerActions={actions} emptyLabel={text.empty} onDetail={(group,trigger)=>open('detail',group as Group,trigger)} />
 </div>
 
 <div id="ldap-settings-service-accounts" class="ldap-settings-panel" role="tabpanel" aria-labelledby="ldap-settings-service-accounts-tab" hidden={activeTab!=='service-accounts'} tabindex="0">

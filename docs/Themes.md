@@ -21,3 +21,9 @@ Iframes receive only defaults and allowlisted host tokens. SDK context retains t
 For fresh installations, m0046 seeds exactly seven current official 1.0.1 releases. Initial master setup enables all seven. Old official definitions and their seed/placement migration blocks are not bundled. Existing catalogue updates follow the compatibility and permission-preservation rules in [Widgets](Widgets.md); fresh-install seed generation is not an existing-environment upgrade procedure.
 
 Run `node scripts/build-widget-catalogue.mjs --check` and `node scripts/build-widget-seed.mjs --check` from the product root to check synchronization. Seed generation with `--write` changes only fresh-install SQL and does not connect to a database.
+
+## List density
+
+Appearance previews three minimum table row heights in the common MasterList. Compact uses 36px, Standard 48px and Comfortable 60px. Multi-line content can expand rows. Mobile cards keep their touch targets. Cancel or leave the tab to discard the preview.
+
+Migration m0062 adds employee_settings.list_density (VARCHAR(16), non-null, default standard). Session-only GET and PATCH /v1/personal-settings return data.listDensity. PATCH requires timeZone, displayLanguage and displayCurrency. Omit listDensity to preserve it, or supply compact, standard or comfortable. Null and unknown values return 400 VALIDATION_ERROR. Only the signed-in employee can update this preference. The update and audit entry share a transaction. GET /v1/auth/session exposes data.user.listDensity for request-scoped SSR. Missing or invalid settings fall back to standard. Unauthenticated requests return 401. No browser storage or Widget SDK access is needed.

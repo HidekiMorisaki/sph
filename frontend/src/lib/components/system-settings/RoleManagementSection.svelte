@@ -15,6 +15,7 @@
 	import MasterRecordDetailModal from '#lib/components/MasterRecordDetailModal.svelte';
 	import DetailActionButtons from '#lib/components/DetailActionButtons.svelte';
 	import ModalBackdrop from '#lib/components/ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
 	import { formSnapshot } from '#lib/modalForm.js';
 	import { granularPermissionLabel } from '#lib/granular-permission-labels.js';
@@ -215,6 +216,7 @@
 	}
 
 	async function save() {
+		if (saving) return;
 		if ((!selected && !isAdding) || selected?.isSystemManagement || (!isAdding && !hasUnsavedChanges && !permissionsChanged) || !validate()) return;
 		saving = true;
 		formError = '';
@@ -311,7 +313,7 @@
 
 {#if reorderError}<StatusNotice message={reorderError} tone="error" onDismiss={() => reorderError = ''} />{/if}
 {#if deleteError}<StatusNotice message={deleteError} tone="error" onDismiss={() => deleteError = ''} />{/if}
-<MasterList bind:this={list} endpoint="/v1/roles" title={text.roles} listHeading={text.roles} description={text.rolesDescription} {columns} canManage canDetail headerActions={listActions} initialSortBy="sortOrder" unpaged hideColumnHeaders showNameIcon usageLabel={(count) => formatLocaleTemplate(text.roleAssignments, count)} minTableWidth={0} reorderEndpoint="/v1/system-setting-orders/roles" reorderHint={text.reorderHint} reorderSavingLabel={text.reorderSaving} onReorderError={(reason) => reorderError = reason === 'conflict' ? text.reorderConflict : reason === 'forbidden' ? text.reorderForbidden : text.reorderFailed} onDetail={(item, trigger) => { forgetDetailReturn(trigger, 'role-detail-title'); detailRole = item as Role; returnFocus = trigger; if (!permissions.length) void loadPermissions(); }} emptyLabel={text.noRoles} />
+<MasterList bind:this={list} endpoint="/v1/roles" title={text.roles} listHeading="" description={text.rolesDescription} {columns} canManage canDetail headerActions={listActions} initialSortBy="sortOrder" unpaged hideColumnHeaders showNameIcon usageLabel={(count) => formatLocaleTemplate(text.roleAssignments, count)} minTableWidth={0} reorderEndpoint="/v1/system-setting-orders/roles" reorderHint={text.reorderHint} reorderSavingLabel={text.reorderSaving} onReorderError={(reason) => reorderError = reason === 'conflict' ? text.reorderConflict : reason === 'forbidden' ? text.reorderForbidden : text.reorderFailed} onDetail={(item, trigger) => { forgetDetailReturn(trigger, 'role-detail-title'); detailRole = item as Role; returnFocus = trigger; if (!permissions.length) void loadPermissions(); }} emptyLabel={text.noRoles} />
 
 {#if detailRole}<MasterRecordDetailModal tabbed detailsLabel={text.permissionHeading} title={`${text.roles} ${common.detail}`} titleId="role-detail-title" sectionTitle={common.basicInformation} closeLabel={common.close} {returnFocus} endpoint="/v1/roles" itemId={detailRole.id} fields={[{ key: 'name', label: text.name, value: detailRole.name }, { key: 'notes', label: text.notes, value: detailRole.notes }]} hiddenHistoryFields={['sortOrder']} onClose={() => detailRole = null}>
 	{#snippet headerActions()}{#if detailRole && !detailRole.isSystemManagement}<DetailActionButtons editing={false} editLabel={common.edit} deleteLabel={common.delete} disabled={removing} onEdit={() => { const item = detailRole!; const row = returnFocus; detailBeforeEdit = item; detailRole = null; openEdit(item, row); }} onDelete={() => void remove(detailRole!)} />{/if}{/snippet}
@@ -336,7 +338,7 @@
 {#if selected || isAdding}
 	<ModalBackdrop>
 		<dialog bind:this={dialogElement} class="role-dialog app-modal app-modal--compact" open aria-modal="true" aria-labelledby="role-dialog-title">
-			<header><h2 id="role-dialog-title">{isAdding ? text.addRole : text.editRole}</h2><IconActionButton class="app-modal-close" type="button" aria-label={text.closeRoleDialog} disabled={saving} onclick={requestClose} data-button-scope="button-ff387708e7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
+			<header><h2 id="role-dialog-title">{isAdding ? text.addRole : text.editRole}</h2><ModalMove/><IconActionButton class="app-modal-close" type="button" aria-label={text.closeRoleDialog} disabled={saving} onclick={requestClose} data-button-scope="button-ff387708e7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
 			<form class="app-modal-form" novalidate onsubmit={(event) => { event.preventDefault(); void save(); }}>
 				<div class="app-modal-form-body role-form-body">{#if deleteError}<StatusNotice message={deleteError} tone="error" onDismiss={()=>deleteError=''} />{/if}<FormTabs label={text.roles} kind="role">
 					{#if formError}<StatusNotice title={text.roleSaveHeading} message={formError} tone="error" onDismiss={() => formError = ''} />{/if}

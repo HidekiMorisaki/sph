@@ -2,6 +2,7 @@
  import ModalActionButton from '#lib/components/ModalActionButton.svelte';
 	import { onMount, onDestroy, tick, untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
+	import { applyListDensity, listDensities, listDensityOrDefault, type ListDensity } from '#lib/themes/list-density.js';
 	import { themes, DEFAULT_THEME_ID, setThemeId, normalizeAppearance, type ThemeId } from '#lib/themes/appearance.js';
 	import { apiData } from '#lib/api.js';
 	import AssetManagementShell from '#lib/components/AssetManagementShell.svelte';
@@ -30,7 +31,7 @@
 	type ProfileForm = Omit<EmployeeProfile, 'id' | 'birthDate'> & { birthDate: string };
 	type ProfileField = keyof ProfileForm;
 	type SocialLinkValues = Record<SocialLinkPlatform, string>;
-	type PersonalSettings = LocalizationSettings & { themeId: ThemeId };
+	type PersonalSettings = LocalizationSettings & { themeId: ThemeId; listDensity: ListDensity };
 	const bloodTypes = ['A', 'B', 'AB', 'O'].map((value) => ({ value, label: value }));
 	const languageOptions = displayLanguageOptions();
 	const fallbackTimeZones = ['Asia/Tokyo', 'UTC', 'America/Los_Angeles', 'America/New_York', 'Europe/London', 'Europe/Paris'];
@@ -68,6 +69,8 @@
 	let currentPasswordInput = $state<HTMLInputElement>();
 	let activeSection = $state('profile');
 	let savedLocalization = $state<LocalizationSettings>({ ...DEFAULT_LOCALIZATION });
+	let savedDensity = $state<ListDensity>('standard');
+	let selectedDensity = $state<ListDensity>('standard');
 	let savedTheme = $state<ThemeId>(DEFAULT_THEME_ID);
 	let selectedTheme = $state<ThemeId>(DEFAULT_THEME_ID);
 	let appearanceSaving = $state(false);
@@ -75,10 +78,11 @@
 	let appearanceFailed = $state(false);
 	let preferencesLoaded = false;
 	const appearanceText = $derived($appliedLocalization.displayLanguage === 'ja'
-		? { title: '外観', theme: 'テーマ', themes: { slate: 'デフォルト', default: 'ダーク2026', warm: '暖色2026' }, save: '保存', cancel: 'キャンセル', saved: 'テーマを保存しました。', failed: 'テーマを保存できませんでした。もう一度お試しください。' }
-		: { title: 'Appearance', theme: 'Theme', themes: { slate: 'Default', default: 'Dark2026', warm: 'Warm2026' }, save: 'Save', cancel: 'Cancel', saved: 'Theme saved.', failed: 'Unable to save the theme. Please try again.' });
+		? { title: '外観', density: '一覧の表示密度', options: { compact: 'コンパクト', standard: '標準', comfortable: 'ゆったり' }, preview: 'プレビュー', rows: ['総務部', '営業部', '開発部'], theme: 'テーマ', themes: { slate: 'デフォルト', default: 'ダーク2026', warm: '暖色2026' }, save: '保存', cancel: 'キャンセル', saved: '外観を保存しました。', failed: '外観を保存できませんでした。もう一度お試しください。' }
+		: { title: 'Appearance', density: 'List density', options: { compact: 'Compact', standard: 'Standard', comfortable: 'Comfortable' }, preview: 'Preview', rows: ['Administration', 'Sales', 'Engineering'], theme: 'Theme', themes: { slate: 'Default', default: 'Dark2026', warm: 'Warm2026' }, save: 'Save', cancel: 'Cancel', saved: 'Appearance saved.', failed: 'Unable to save appearance settings. Please try again.' });
 	function cancelTheme() {
 		if (!preferencesLoaded) return;
+		selectedDensity = savedDensity;
 		selectedTheme = savedTheme;
 		setThemeId(savedTheme);
 		appearanceMessage = '';
@@ -97,9 +101,12 @@
 		appearanceMessage = '';
 		appearanceFailed = false;
 		try {
-			const response = await fetch('/v1/personal-settings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...savedLocalization, themeId: selectedTheme }) });
+			const response = await fetch('/v1/personal-settings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...savedLocalization, themeId: selectedTheme, listDensity: selectedDensity }) });
 			if (!response.ok) throw new Error('Theme save failed');
 			const saved = await apiData<PersonalSettings>(response);
+			savedDensity = listDensityOrDefault(saved.listDensity);
+			selectedDensity = savedDensity;
+			applyListDensity(savedDensity);
 			savedTheme = normalizeAppearance(saved).themeId;
 			selectedTheme = savedTheme;
 			setThemeId(savedTheme);
@@ -141,6 +148,9 @@
 			const settings = await apiData<PersonalSettings>(settingsResponse);
 			localization = { timeZone: settings.timeZone, displayLanguage: settings.displayLanguage, displayCurrency: settings.displayCurrency };
 			savedLocalization = { ...localization };
+			savedDensity = listDensityOrDefault(settings.listDensity);
+			selectedDensity = savedDensity;
+			applyListDensity(savedDensity);
 			savedTheme = normalizeAppearance(settings).themeId;
 			selectedTheme = savedTheme;
 			preferencesLoaded = true;
@@ -275,7 +285,7 @@
 				<div inert={appearanceSaving}><PageTabs bind:active={activeSection} label={text.sections} idPrefix="personal-setting" panelPrefix="" storageKey="personal-settings-tab" tabs={[{id:'profile',label:text.profile},{id:'social-links',label:text.socialLinks},{id:'localization',label:text.localization},{id:'appearance',label:appearanceText.title},{id:'password',label:text.password},{id:'api-keys',label:text.apiKeys.tab}]}  /></div>
 				<div class="settings-content">
 					<div id="profile" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-profile-tab" hidden={activeSection !== 'profile'} tabindex="0">
-						<header><div><h2 id="profile-title">{text.profile}</h2><p>{text.profileDescription}</p></div></header>
+						<header><p>{text.profileDescription}</p></header>
 						<AvatarEditor {text} />
 						<form novalidate onsubmit={(event) => { event.preventDefault(); void saveProfile(); }}>
 							<div class="form-body profile-form-body">
@@ -306,7 +316,7 @@
 </div>
 
 					<div id="social-links" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-social-links-tab" hidden={activeSection !== 'social-links'} tabindex="0">
-						<header><div><h2 id="social-links-title">{text.socialLinks}</h2><p>{text.socialDescription}</p></div></header>
+						<header><p>{text.socialDescription}</p></header>
 						<form novalidate onsubmit={(event) => { event.preventDefault(); void saveSocialLinks(); }}><div class="form-body social-links-grid">
 							{#if socialLinksMessage}<StatusNotice message={fieldError(socialLinksMessage)} tone={socialLinksMessage === 'socialSaved' ? 'success' : 'error'} onDismiss={() => socialLinksMessage = ''} />{/if}
 							{#each socialLinkPlatforms as site}
@@ -316,30 +326,39 @@
 					</div>
 
 					<div id="localization" class="settings-card localization-card" role="tabpanel" aria-labelledby="personal-setting-localization-tab" hidden={activeSection !== 'localization'} tabindex="0">
-						<header><div><h2 id="localization-title">{text.localization}</h2><p>{text.localizationDescription}</p></div></header>
+						{#snippet localizationHelp()}{text.localizationDescription}{/snippet}
 						<form novalidate onsubmit={(event) => { event.preventDefault(); void saveLocalization(); }}><div class="form-body compact-grid">
 							{#if localizationMessage}<StatusNotice message={fieldError(localizationMessage)} tone={localizationMessage === 'localizationSaved' ? 'success' : 'error'} onDismiss={() => localizationMessage = ''} />{/if}
-							<SearchSelect label={text.timeZone} field="timeZone" value={localization.timeZone} options={timeZoneOptions} required error={localizationErrors.timeZone ? fieldError(localizationErrors.timeZone) : ''} onSelect={(value) => { localization.timeZone = value; localizationMessage = ''; }} />
+							<SearchSelect help={localizationHelp} label={text.timeZone} field="timeZone" value={localization.timeZone} options={timeZoneOptions} required error={localizationErrors.timeZone ? fieldError(localizationErrors.timeZone) : ''} onSelect={(value) => { localization.timeZone = value; localizationMessage = ''; }} />
 							<SearchSelect label={text.displayLanguage} field="displayLanguage" value={localization.displayLanguage} options={languageOptions} required error={localizationErrors.displayLanguage ? fieldError(localizationErrors.displayLanguage) : ''} onSelect={(value) => { localization.displayLanguage = value as DisplayLanguage; localizationMessage = ''; }} />
 							<SearchSelect label={text.displayCurrency} field="displayCurrency" value={localization.displayCurrency} options={currencyOptions} searchable={false} required error={localizationErrors.displayCurrency ? fieldError(localizationErrors.displayCurrency) : ''} onSelect={(value) => { localization.displayCurrency = value as FinancialCurrency; localizationMessage = ''; }} />
 						</div><footer><ModalActionButton class="app-primary-action" type="submit" disabled={localizationSaving} variant="primary" data-button-scope="button-c83417162b">{localizationSaving ? text.saving : text.saveLocalization}</ModalActionButton></footer></form>
 					</div>
 
 					<div id="appearance" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-appearance-tab" hidden={activeSection !== 'appearance'} tabindex="0">
-						<header><h2>{appearanceText.title}</h2></header>
 						{#if appearanceMessage}<StatusNotice message={appearanceMessage} tone={appearanceFailed ? 'error' : 'success'} onDismiss={() => appearanceMessage = ''} />{/if}
 						<form onsubmit={(event) => { event.preventDefault(); void saveAppearance(); }}>
 							<div class="form-body"><fieldset disabled={appearanceSaving} class="theme-options"><legend>{appearanceText.theme}</legend>
-								{#each themes as theme}<label class="theme-option"><input type="radio" name="themeId" value={theme.id} checked={selectedTheme === theme.id} onchange={() => previewTheme(theme.id)} /><span>{appearanceText.themes[theme.id]}</span></label>{/each}
-							</fieldset></div>
-							<footer class="appearance-actions"><ModalActionButton variant="secondary" disabled={appearanceSaving} onclick={cancelTheme}>{appearanceText.cancel}</ModalActionButton><ModalActionButton type="submit" disabled={appearanceSaving || selectedTheme === savedTheme}>{appearanceSaving ? text.saving : appearanceText.save}</ModalActionButton></footer>
+								{#each themes as theme}<label class="theme-option"><input type="radio" name="themeId" value={theme.id} checked={selectedTheme === theme.id} onchange={() => previewTheme(theme.id)} /><span class="palette" aria-hidden="true" data-palette={theme.id}></span><span>{appearanceText.themes[theme.id]}</span></label>{/each}
+							</fieldset>
+							<fieldset disabled={appearanceSaving} class="theme-options">
+								<legend>{appearanceText.density}</legend>
+								{#each listDensities as density}
+									<label class="theme-option"><input type="radio" name="listDensity" value={density} bind:group={selectedDensity} onchange={() => appearanceMessage = ''} /><span>{appearanceText.options[density]}</span></label>
+								{/each}
+							</fieldset>
+							<div class="density-preview" data-list-density={selectedDensity}>
+								<strong>{appearanceText.preview}</strong>
+								{#each appearanceText.rows as row}<div>{row}</div>{/each}
+							</div></div>
+							<footer class="appearance-actions"><ModalActionButton variant="secondary" disabled={appearanceSaving} onclick={cancelTheme}>{appearanceText.cancel}</ModalActionButton><ModalActionButton type="submit" disabled={appearanceSaving || (selectedTheme === savedTheme && selectedDensity === savedDensity)}>{appearanceSaving ? text.saving : appearanceText.save}</ModalActionButton></footer>
 						</form>
 					</div>
 					<div id="api-keys" role="tabpanel" aria-labelledby="personal-setting-api-keys-tab" hidden={activeSection !== 'api-keys'} tabindex="0">
 						{#if activeSection === 'api-keys'}<ApiKeys />{/if}
 					</div>
 					<div id="password" class="settings-card" role="tabpanel" aria-labelledby="personal-setting-password-tab" hidden={activeSection !== 'password'} tabindex="0">
-						<header><div><h2 id="password-title">{text.password}</h2><p>{text.passwordDescription}</p></div></header>
+						<header><p>{text.passwordDescription}</p></header>
 						<form novalidate onsubmit={(event) => { event.preventDefault(); void changePassword(); }}><div class="form-body password-grid">
 							{#if migrationPasswordResetRequired}<StatusNotice message={text.commonAuthenticationPasswordReset} tone="info" onDismiss={() => migrationPasswordResetRequired = false} />{/if}
 							{#if passwordMessage}<StatusNotice message={fieldError(passwordMessage)} tone={passwordMessage === 'passwordChanged' ? 'success' : 'error'} onDismiss={() => passwordMessage = ''} />{/if}
@@ -356,9 +375,13 @@
 </AssetManagementShell>
 
 <style>
+	.density-preview{max-width:32rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px)}
+	.density-preview strong,.density-preview div{display:flex;align-items:center;padding:var(--sph-space-4px) var(--sph-space-16px)}
+	.density-preview strong{min-height:36px;color:var(--text-secondary);font-weight:var(--sph-weight-500)}
+	.density-preview div{min-height:var(--list-row-height);border-top:1px solid var(--border-light)}
 	.theme-options{display:flex;flex-wrap:wrap;gap:var(--sph-space-16px);margin:0;padding:0;border:0}.theme-options legend{margin-bottom:var(--sph-space-12px);font-size:var(--font-size-body);font-weight:var(--sph-weight-500)}.theme-options .theme-option{display:flex;align-items:center;width:auto;min-height:44px;gap:var(--sph-space-8px);cursor:pointer}.theme-options .theme-option input{width:18px;height:18px;accent-color:var(--sph-color-accent)}.settings-card footer.appearance-actions{gap:var(--sph-space-12px)}
-	.settings-page{width:100%}.settings-layout{min-width:0}.settings-content{display:flex;min-width:0;flex-direction:column;gap:var(--sph-space-20px);isolation:isolate;container:settings-content / inline-size}.settings-card{position:relative;scroll-margin-top:72px;background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--shadow)}.localization-card{z-index:2}.settings-card>header{padding:var(--sph-space-14px) var(--sph-space-16px);border-bottom:1px solid var(--border-light);border-radius:var(--sph-radius-6px) var(--sph-radius-6px) 0 0}.settings-card h2,.settings-card p{margin:0}.settings-card h2{font-size:var(--font-size-section)}.settings-card header p{margin-top:var(--sph-space-4px);color:var(--muted);font-size:var(--font-size-support)}.form-body{display:grid;gap:var(--sph-space-16px);padding:var(--sph-space-16px);background:var(--bg)}.form-body :global(.app-form-section-grid){grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sph-space-14px)}.form-body label{display:grid;width:100%;max-width:480px;gap:var(--sph-space-6px);min-width:0;color:var(--text);font-size:var(--font-size-support);font-weight:var(--sph-weight-500)}.form-body label span i{color:var(--danger);font-style:normal}.form-body input{width:100%;max-width:480px;height:36px;padding:0 var(--sph-space-12px);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--sph-radius-4px);font-size:var(--font-size-body)}.form-body :global(.form-select-field),.form-body :global(.custom-date){width:100%;max-width:480px}.form-body :global(.form-select-options){visibility:hidden}.form-body input::placeholder{color:var(--sph-color-placeholder-light)}.form-body input:hover{border-color:var(--text-secondary)}.form-body input:focus{outline:0;border-color:var(--sph-color-accent);box-shadow:var(--sph-shadow-focus)}.form-body input[aria-invalid='true']{border-color:var(--danger);box-shadow:var(--sph-shadow-invalid-border)}.form-body label small{color:var(--danger);font-size:var(--font-size-support);font-weight:var(--sph-weight-400);line-height:var(--sph-leading-1-6)}.form-body label .field-hint{color:var(--muted)}.form-body label .field-error{font-weight:var(--sph-weight-500)}.wide{grid-column:auto}.compact-grid,.social-links-grid,.password-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.social-link-label{display:flex;align-items:center;gap:var(--sph-space-7px)}.social-link-label :global(.social-link-icon){color:var(--text-secondary)}.password-grid{align-items:start}.settings-card footer{display:flex;justify-content:flex-end;padding:var(--sph-space-14px) var(--sph-space-16px);background:var(--surface);border-top:1px solid var(--border-light);border-radius:0 0 var(--sph-radius-6px) var(--sph-radius-6px)}.password-requirements{grid-row:auto;grid-column:auto;padding:var(--sph-space-12px);background:var(--surface-secondary);border:1px solid var(--border);border-radius:var(--sph-radius-5px)}.password-requirements strong{font-size:var(--font-size-support)}.password-requirements ul{display:grid;gap:var(--sph-space-6px);margin:var(--sph-space-9px) 0 0;padding:0;list-style:none}.password-requirements li{display:flex;gap:var(--sph-space-7px);color:var(--muted);font-size:var(--font-size-support)}.password-requirements li.met{color:var(--sph-color-success-text)}.page-state{padding:var(--sph-space-24px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-	.settings-card footer :global(.app-primary-action[data-button-scope="button-c83417162b"]){width:100%}
+	.settings-page{width:100%}.settings-layout{min-width:0}.settings-content{display:flex;min-width:0;flex-direction:column;gap:var(--sph-space-20px);isolation:isolate;container:settings-content / inline-size}.settings-card{position:relative;scroll-margin-top:72px;background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--shadow)}.localization-card{z-index:2}.settings-card>header{padding:var(--sph-space-14px) var(--sph-space-16px);border-bottom:1px solid var(--border-light);border-radius:var(--sph-radius-6px) var(--sph-radius-6px) 0 0}.settings-card header p{margin:0;color:var(--muted);font-size:var(--font-size-support)}.form-body{display:grid;gap:var(--sph-space-16px);padding:var(--sph-space-16px);background:var(--bg)}.form-body :global(.app-form-section-grid){grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sph-space-14px)}.form-body label{display:grid;width:100%;max-width:480px;gap:var(--sph-space-6px);min-width:0;color:var(--text);font-size:var(--font-size-support);font-weight:var(--sph-weight-500)}.form-body label span i{color:var(--danger);font-style:normal}.form-body input{width:100%;max-width:480px;height:36px;padding:0 var(--sph-space-12px);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--sph-radius-4px);font-size:var(--font-size-body)}.form-body :global(.form-select-field),.form-body :global(.custom-date){width:100%;max-width:480px}.form-body :global(.form-select-options){visibility:hidden}.form-body input::placeholder{color:var(--sph-color-placeholder-light)}.form-body input:hover{border-color:var(--text-secondary)}.form-body input:focus{outline:0;border-color:var(--sph-color-accent);box-shadow:var(--sph-shadow-focus)}.form-body input[aria-invalid='true']{border-color:var(--danger);box-shadow:var(--sph-shadow-invalid-border)}.form-body label small{color:var(--danger);font-size:var(--font-size-support);font-weight:var(--sph-weight-400);line-height:var(--sph-leading-1-6)}.form-body label .field-hint{color:var(--muted)}.form-body label .field-error{font-weight:var(--sph-weight-500)}.wide{grid-column:auto}.compact-grid,.social-links-grid,.password-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.social-link-label{display:flex;align-items:center;gap:var(--sph-space-7px)}.social-link-label :global(.social-link-icon){color:var(--text-secondary)}.password-grid{align-items:start}.settings-card footer{display:flex;justify-content:flex-end;padding:var(--sph-space-14px) var(--sph-space-16px);background:var(--surface);border-top:1px solid var(--border-light);border-radius:0 0 var(--sph-radius-6px) var(--sph-radius-6px)}.password-requirements{grid-row:auto;grid-column:auto;padding:var(--sph-space-12px);background:var(--surface-secondary);border:1px solid var(--border);border-radius:var(--sph-radius-5px)}.password-requirements strong{font-size:var(--font-size-support)}.password-requirements ul{display:grid;gap:var(--sph-space-6px);margin:var(--sph-space-9px) 0 0;padding:0;list-style:none}.password-requirements li{display:flex;gap:var(--sph-space-7px);color:var(--muted);font-size:var(--font-size-support)}.password-requirements li.met{color:var(--sph-color-success-text)}.page-state{padding:var(--sph-space-24px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+	.settings-card footer :global(.app-primary-action[data-button-scope="button-c83417162b"]){width:auto}
 	.password-requirements{display:grid;grid-template-columns:1fr;grid-column:1/-1;align-items:start;gap:var(--sph-space-6px);padding:0;background:transparent;border:0;border-radius:0}.password-requirements strong{font-weight:var(--sph-weight-500)}.password-requirements ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sph-space-6px) var(--sph-space-16px);margin:0;padding:var(--sph-space-10px) var(--sph-space-12px);background:var(--surface-secondary);border:1px solid var(--border);border-radius:var(--sph-radius-5px)}.password-requirements li{align-items:center}
 	:global(html[data-theme='dark']) .form-body input::placeholder{color:var(--sph-color-placeholder-dark)}
 	@container settings-content (max-width:1200px){.form-body :global(.app-form-section-grid),.compact-grid,.social-links-grid,.password-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -380,4 +403,12 @@
 	.profile-form-body :global(.app-form-section-grid > :has([name='email'])){--profile-field-width:272px}
 	.profile-form-body :global(.app-form-section-grid > .postal-lookup){flex-basis:100%;width:100%}
 [role='tabpanel']:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+
+ #appearance,#localization,#password,#social-links{max-width:56rem}
+ .settings-card :is(.compact-grid,.social-links-grid,.password-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+ .palette{width:64px;height:40px;flex:none;box-sizing:border-box;border:1px solid var(--border);border-left:14px solid var(--sidebar);border-radius:var(--sph-radius-4px);background:var(--bg);display:grid;align-content:center;gap:var(--sph-space-4px);padding:var(--sph-space-6px)}
+ .palette::before,.palette::after{content:'';background:var(--surface);height:8px}
+ .palette::after{background:var(--primary);width:55%}
+ .palette[data-palette="default"]{--sidebar:#1a2332;--bg:var(--sph-color-page-light);--surface:white;--primary:#1abb9c}
+ :global(html[data-theme='dark']) .palette[data-palette="default"]{--bg:#0f1623;--surface:#1a2332}
 </style>

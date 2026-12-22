@@ -18,6 +18,7 @@ export function containDialogTab(event: KeyboardEvent, dialog: HTMLDialogElement
   if (!first || !dialog.contains(focus) || focus === dialog ||
       (event.shiftKey ? focus === first : focus === last)) {
     event.preventDefault();
-    ((event.shiftKey ? last : first) ?? dialog).focus({ preventScroll: true });
+    // Wrapping can land outside the visible part of a scrollable dialog.
+    ((event.shiftKey ? last : first) ?? dialog).focus();
   }
 }

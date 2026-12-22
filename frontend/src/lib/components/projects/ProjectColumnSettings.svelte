@@ -18,10 +18,10 @@
 </script>
 <DetailModal title={tr('表示項目','Display columns')} titleId="project-column-title" closeLabel={tr('閉じる','Close')} {returnFocus} onClose={()=>{if(!busy)onclose();}}>
  {#if error}<StatusNotice message={error} tone="error" onDismiss={()=>error=''}/>{/if}
- <p>{tr('表示する項目をON/OFFで切り替え、左のハンドルをドラッグして順序を変更します。少なくとも1項目をONにしてください。','Toggle columns on or off and drag the handles on the left to reorder. Keep at least one column on.')}</p>
+ <p>{tr('表示する項目を 1 つ以上選んでください。左のハンドルを押すと上下に移動できます。ドラッグでも並べ替えられます。','Select at least one column. Press a handle on the left to move a column up or down, or drag it into place.')}</p>
  <div class="column-options"><SortableList ids={order.map(columnId)} label={tr('表示項目の順序を変更','Reorder display columns')} labelFor={columnLabel} disabled={busy} onreorder={ids=>order=ids.map(columnKey)}>
  {#snippet children(id:number)}{@const key=columnKey(id)}<div class="option" data-column={key}><span>{columnLabel(id)}</span><StatusSwitch width={52} checked={selected.includes(key)} label={columnLabel(id)} disabled={busy||(selected.length===1&&selected.includes(key))} onclick={()=>toggle(key)}/></div>{/snippet}
  </SortableList></div>
  {#snippet actions()}<ActionButton label={tr('初期設定に戻す','Restore defaults')} disabled={busy} onclick={()=>{selected=[...defaultProjectColumns];order=[...defaultProjectColumns,...projectColumns.map(c=>c[0]).filter(c=>!defaultProjectColumns.includes(c))];}}/><ActionButton label={tr('キャンセル','Cancel')} disabled={busy} onclick={onclose}/><ActionButton label={tr('保存','Save')} variant="primary" disabled={busy} onclick={save}/>{/snippet}
 </DetailModal>
-<style>.column-options{min-width:0}.option{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-bottom:1px solid var(--border);padding:6px 0}.option>span{min-width:0;overflow-wrap:anywhere}p{font-size:var(--font-size-support);color:var(--muted)}</style>
+<style>.column-options{min-width:0}.option{display:flex;align-items:center;justify-content:space-between;gap:var(--sph-space-12px);min-height:44px;border-bottom:1px solid var(--border);padding:var(--sph-space-6px) 0}.option>span{min-width:0;overflow-wrap:anywhere}p{font-size:var(--font-size-support);color:var(--muted)}</style>

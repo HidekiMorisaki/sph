@@ -73,8 +73,11 @@
 	"ascending": "昇順",
 	"descending": "降順",
 	"filters": "絞り込み",
+	"appliedCondition": "適用中：1条件",
 	"appliedConditions": "適用中：{1}条件",
 	"sortDirection": "昇順・降順",
 	"moveUp": "上へ移動",
-	"moveDown": "下へ移動"
+	"moveDown": "下へ移動",
+	"retryList": "再試行",
+	"listLoadFailed": "{1}を読み込めませんでした。"
 }

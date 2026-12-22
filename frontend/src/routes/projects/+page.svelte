@@ -40,4 +40,4 @@
 </ViewportListPage></AssetManagementShell>
 {#if creating}<ProjectForm {engagements} returnFocus={trigger} onclose={()=>creating=false} onsaved={p=>{creating=false;void goto('/projects/'+p.code+'/overview');}}/>{/if}
 {#if columnOpen&&user}<ProjectColumnSettings {columns} userId={user.id} returnFocus={columnTrigger} onclose={()=>columnOpen=false} onsaved={next=>{columns=next;columnOpen=false;}}/>{/if}
-<style>.mobile-project{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}.mobile-project p{display:flex;gap:12px;margin:0;font-size:var(--font-size-support);color:var(--text)}.mobile-project p span{flex:0 0 110px;color:var(--muted)}</style>
+<style>.mobile-project{display:grid;gap:var(--sph-space-8px);min-width:0;overflow-wrap:anywhere}.mobile-project p{display:flex;gap:var(--sph-space-12px);margin:0;font-size:var(--font-size-support);color:var(--text)}.mobile-project p span{flex:0 0 110px;color:var(--muted)}</style>

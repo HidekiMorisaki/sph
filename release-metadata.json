@@ -3,6 +3,15 @@
 	"repositoryUrl": "https://github.com/HidekiMorisaki/sph",
 	"revisionHistory": [
 		{
+			"version": "0.11.0",
+			"releasedAt": "2026-12-22",
+			"changeGroups": {
+				"newFeatures": [],
+				"improvements": ["v0_11_0_requests", "v0_11_0_theme_tokens", "v0_11_0_touch", "v0_11_0_layout_adjustments", "v0_11_0_drag_alternatives", "v0_11_0_accessibility", "v0_11_0_server_notifications", "v0_11_0_widget_guides", "v0_11_0_asset_lists", "v0_11_0_workforce_lists", "v0_11_0_daily_views", "v0_11_0_account_entry", "v0_11_0_settings", "v0_11_0_projects", "v0_11_0_form_navigation", "v0_11_0_list_density", "v0_11_0_list_search", "v0_11_0_asset_summary", "v0_11_0_financial_summary", "v0_11_0_employee_summary", "v0_11_0_ui_copy"],
+				"bugFixes": ["v0_11_0_employee_controls", "v0_11_0_storage_history", "v0_11_0_security"]
+			}
+		},
+		{
 			"version": "0.10.0",
 			"releasedAt": "2026-12-12",
 			"changeGroups": {
@@ -272,6 +281,6 @@
 		}
 	],
 	"noticeIds": [
-		"v0_9_0_development_notice"
+		"v0_11_0_development_notice"
 	]
 }

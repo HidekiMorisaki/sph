@@ -1,5 +1,5 @@
-import { localeMessages } from '#lib/locale-messages.js';
-import type { DisplayLanguage } from '#lib/localization.js';
+import { formatLocaleTemplate, localeMessages } from '#lib/locale-messages.js';
+import { formatDate, type LocalizationSettings, type DisplayLanguage } from '#lib/localization.js';
 
 export type AnalyticsData = {
 	referenceDate: string;
@@ -63,4 +63,11 @@ export function genderPieSlices(genders: AnalyticsData['genders'], total: number
 		}
 	}
 	return slices;
+}
+
+export function summaryDates(referenceDate: string, settings: LocalizationSettings) {
+	const text = analyticsText(settings.displayLanguage);
+	const end = formatDate(referenceDate, settings);
+	const start = formatDate(referenceDate.slice(0, 4) + '-01-01', settings);
+	return { asOf: text.asOf + ': ' + end, ytd: formatLocaleTemplate(text.ytd, start, end) };
 }

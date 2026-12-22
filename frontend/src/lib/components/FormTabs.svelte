@@ -28,7 +28,7 @@
 	$effect(() => { active; apply(); });
 	onMount(() => {
 		let disposed = false;
-		let lastErrors = '';
+		let lastErrors = new Set<HTMLElement>();
 		let invalidTarget: HTMLElement | null = null;
 		function reveal(target: HTMLElement) {
 			const index = sections.findIndex(section => section.contains(target));
@@ -39,7 +39,9 @@
 				if (disposed || !target.isConnected) return;
 				const control = target.matches('input:not([type=hidden]),button,select,textarea') ? target
 					: target.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]),button:not([disabled]),select,textarea');
-				control?.focus();
+				if (!control || control.matches(':disabled')) return;
+				control.focus({ preventScroll: true });
+				control.scrollIntoView({ block: 'center', inline: 'nearest' });
 			});
 		}
 		function sync() {
@@ -55,9 +57,10 @@
 				}
 			}
 			const errors = [...panels.querySelectorAll<HTMLElement>('[aria-invalid="true"],.invalid')];
-			const signature = errors.map(element => `${element.getAttribute('name') ?? element.id}:${element.getAttribute('aria-describedby') ?? ''}`).join('|');
-			if (signature && signature !== lastErrors && errors[0]) reveal(errors[0]);
-			lastErrors = signature;
+			// Clearing an error while typing must not move focus to a different field.
+			const current = errors.filter(element => element.closest('[data-form-tabs-root]') === host);
+			if (current.some(element => !lastErrors.has(element))) reveal(current[0]);
+			lastErrors = new Set(current);
 		}
 		function invalid(event: Event) {
 			event.preventDefault();
@@ -67,7 +70,7 @@
 			void tick().then(() => { invalidTarget = null; });
 		}
 		function submitted() {
-			lastErrors = '';
+			lastErrors.clear();
 			void tick().then(() => { if (!disposed) sync(); });
 		}
 		synchronize = sync;

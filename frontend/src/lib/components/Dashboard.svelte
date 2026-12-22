@@ -4,6 +4,7 @@
 	import AssetManagementShell from '#lib/components/AssetManagementShell.svelte';
 	import MasterPageHeader from '#lib/components/MasterPageHeader.svelte';
 	import AnalyticsChart from '#lib/components/AnalyticsChart.svelte';
+	import InfoPopover from '#lib/components/InfoPopover.svelte';
 	import OrganizationSummary from '#lib/components/OrganizationSummary.svelte';
 	import AnalyticsHeadcountAgeChart from '#lib/components/AnalyticsHeadcountAgeChart.svelte';
 	import AnalyticsPeriodControls from '#lib/components/AnalyticsPeriodControls.svelte';
@@ -13,7 +14,7 @@
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
 	import { analyticsRequestGate, AnalyticsRequestError, requestAnalytics, type AnalyticsFailure } from '#lib/analyticsRequests.js';
 	import { analyticsChartKeys, analyticsSelectionSaver, readAnalyticsSelection, type AnalyticsSelection, type ChartKey, type SaveStatus } from '#lib/analyticsSelection.js';
-	import { analyticsPeriodError, analyticsText, genderPieSlices, visibleAgeGroups, type AnalyticsData } from '#lib/analytics.js';
+	import { analyticsPeriodError, analyticsText, summaryDates, genderPieSlices, visibleAgeGroups, type AnalyticsData } from '#lib/analytics.js';
 	import { DISPLAY_LANGUAGES, localization } from '#lib/localization.js';
 
 	let data = $state<AnalyticsData | null>(null);
@@ -94,7 +95,7 @@
 		const request = requests.advance();
 		for (const key of analyticsChartKeys) charts[key].loading = true;
 		try {
-			const result = await requestAnalytics({ fromMonth, toMonth, referenceDate: data.referenceDate });
+			const result = await requestAnalytics({ fromMonth, toMonth, referenceDate: data.referenceDate }, fetch, request);
 			if (requests.isCurrent(request)) for (const key of analyticsChartKeys) charts[key].result = result;
 		} catch (failure) {
 			if (requests.isCurrent(request)) { periodErrorDismissed = false; periodError = failure instanceof AnalyticsRequestError ? failure.reason : 'error'; }
@@ -107,7 +108,7 @@
 		const selectedReferenceDate = referenceDate;
 		loading = true; error = null; errorDismissed = false;
 		try {
-			const result = await requestAnalytics({ referenceDate: selectedReferenceDate });
+			const result = await requestAnalytics({ referenceDate: selectedReferenceDate }, fetch, request);
 			if (!requests.isCurrent(request)) return;
 			data = result;
 			if (!today) today = data.referenceDate;
@@ -160,8 +161,9 @@
 		referenceDateOpen = false;
 		try {
 			const { prepareAnalyticsPdfDownload } = await import('#lib/analyticsPdfDownload.js');
-			const result = await prepareAnalyticsPdfDownload(selection, settings);
-			const referenceResult = await requestAnalytics({ referenceDate: selection.referenceDate });
+			if (!requests.isCurrent(request)) return;
+			const result = await prepareAnalyticsPdfDownload(selection, settings, fetch, request);
+			const referenceResult = await requestAnalytics({ referenceDate: selection.referenceDate }, fetch, request);
 			if (!mounted || !requests.isCurrent(request)) return;
 			// Keep the summary at the reference date even when the PDF uses a shorter chart period.
 			data = referenceResult;
@@ -174,7 +176,7 @@
 	async function initialize() {
 		loading = true; error = null; errorDismissed = false;
 		try {
-			const settings = await readAnalyticsSelection();
+			const settings = await readAnalyticsSelection(requests.advance());
 			if (!mounted) return;
 			today = settings.today;
 			saver = analyticsSelectionSaver(settings.employeeId, (status) => { if (mounted) saveStatus = status; });
@@ -188,7 +190,7 @@
 			await load();
 		} catch { if (mounted) { error = 'restoreFailed'; loading = false; } }
 	}
-	onMount(() => { mounted = true; void initialize(); return () => { mounted = false; requests.advance(); }; });
+	onMount(() => { mounted = true; void initialize(); return () => { mounted = false; requests.cancel(); }; });
 </script>
 
 {#snippet chartStatus(key: ChartKey)}
@@ -223,19 +225,37 @@
 	{:else if error}
 		<div class="status">{#if !errorDismissed}<StatusNotice message={text[error]} tone="error" onDismiss={() => errorDismissed = true} />{/if}{#if error !== 'forbidden'}<ModalActionButton class="app-primary-action" onclick={() => initialized ? load() : initialize()} variant="primary" data-button-scope="button-8494044669">{text.retry}</ModalActionButton>{/if}</div>
 	{:else if data}
+		{@const dates = summaryDates(data.referenceDate, $localization)}
 		<div class="analytics-context">
 			<p class="limitation">{text.limitation}</p>
 		</div>
 		<div class="metrics">
 			{#each [
-				{ label: text.headcount, value: count(data.summary.headcount), unit: text.peopleUnit, note: text.current },
-				{ label: text.hires, value: count(data.summary.hires), unit: text.peopleUnit, note: text.ytd },
-				{ label: text.departures, value: count(data.summary.departures), unit: text.peopleUnit, note: text.ytd },
-				{ label: text.referenceAverageAge, value: referenceAverageAge === null ? text.unavailable : ages.format(referenceAverageAge), unit: referenceAverageAge === null ? '' : text.averageAgeUnit, note: text.referenceAverageAgeNote },
-				{ label: text.averageTenure, value: referenceAverageTenure === null ? '—' : ages.format(referenceAverageTenure / 12), unit: referenceAverageTenure === null ? '' : text.averageAgeUnit, note: text.averageTenureNote },
-				{ label: text.turnover, value: data.summary.turnoverRate === null ? text.unavailable : rate(data.summary.turnoverRate).replace(/\s*%$/, ''), unit: data.summary.turnoverRate === null ? '' : '%', note: text.ytd }
-			] as metric}
-				<section class="metric" title={metric.label === text.turnover ? text.summaryFormula : undefined}><h2>{metric.label}</h2><strong>{metric.value}{#if metric.unit}<span class="metric-unit">{metric.unit}</span>{/if}</strong><p>{metric.note}</p></section>
+				{ heading: text.workforceSnapshot, period: dates.asOf, items: [
+					{ label: text.headcount, value: count(data.summary.headcount), unit: text.peopleUnit, help: text.headcountHelp },
+					{ label: text.referenceAverageAge, value: referenceAverageAge === null ? text.unavailable : ages.format(referenceAverageAge), unit: referenceAverageAge === null ? '' : text.averageAgeUnit, help: text.referenceAverageAgeNote },
+					{ label: text.averageTenure, value: referenceAverageTenure === null ? '—' : ages.format(referenceAverageTenure / 12), unit: referenceAverageTenure === null ? '' : text.averageTenureUnit, help: text.averageTenureNote }
+				] },
+				{ heading: text.staffChanges, period: dates.ytd, items: [
+					{ label: text.hiresLabel, value: count(data.summary.hires), unit: text.peopleUnit, help: text.hiresHelp },
+					{ label: text.departuresLabel, value: count(data.summary.departures), unit: text.peopleUnit, help: text.departuresHelp },
+					{ label: text.turnoverLabel, value: data.summary.turnoverRate === null ? text.unavailable : rate(data.summary.turnoverRate).replace(/\s*%$/, ''), unit: data.summary.turnoverRate === null ? '' : '%', help: text.summaryFormula }
+				] }
+			] as group}
+				<section class="metric-group">
+					<header><h2>{group.heading}</h2><span>{group.period}</span></header>
+					<dl>
+						{#each group.items as metric}
+							<div class="metric" class:primary={metric.label === text.headcount}>
+								<dt class="metric-label">
+									{metric.label}
+									<InfoPopover label={metric.label}>{metric.help}</InfoPopover>
+								</dt>
+								<dd>{metric.value}{#if metric.unit}<span class="metric-unit">{metric.unit}</span>{/if}</dd>
+							</div>
+						{/each}
+					</dl>
+				</section>
 			{/each}
 		</div>
 		<OrganizationSummary />
@@ -319,13 +339,25 @@
 
 	.analytics-context{display:flex;align-items:flex-start;flex-wrap:wrap;gap:var(--sph-space-8px) var(--sph-space-24px);min-width:0}
 	.limitation{margin:0;min-width:0;color:var(--muted);font-size:var(--font-size-support);overflow-wrap:anywhere;flex:1 1 420px}
-	.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sph-space-16px);margin:var(--sph-space-20px) 0}
-	.metric,.panel{min-width:0;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:var(--sph-space-20px)}
-	.metric h2{margin:0 0 var(--sph-space-10px);font-size:var(--font-size-section);font-weight:var(--sph-weight-500);color:var(--muted)}
-	.metric strong{font-size:var(--sph-type-30px);line-height:var(--sph-leading-1-3);overflow-wrap:anywhere}
+	.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:var(--sph-space-16px);margin:var(--sph-space-20px) 0}
+	.metric-group{container-type:inline-size;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--sph-space-16px)}
+	.metric-group header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:var(--sph-space-6px);padding-bottom:var(--sph-space-12px);border-bottom:1px solid var(--border)}
+	.metric-group h2{font-size:var(--font-size-section);margin:0}
+	.metric-group header span{font-size:var(--font-size-support);color:var(--muted)}
+	.metric-group dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sph-space-12px);margin:var(--sph-space-16px) 0 0}
+	.metric{display:grid;grid-template-rows:subgrid;grid-row:span 2;gap:var(--sph-space-6px)}
+	.metric-label{display:flex;align-items:center;gap:var(--sph-space-6px);font-size:var(--font-size-body);color:var(--muted)}
+	.metric dd{align-self:baseline;margin:0;font-size:var(--sph-type-24px);font-weight:var(--sph-weight-600);font-variant-numeric:tabular-nums;line-height:var(--sph-leading-1-3);overflow-wrap:anywhere}
+	.metric.primary dd{font-size:var(--sph-type-36px)}
+	@container (max-width:28rem){
+		.metric-group dl{grid-template-columns:1fr}
+		.metric{display:flex;justify-content:space-between;align-items:center;grid-row:auto}
+		.metric dd{align-self:center;text-align:right}
+	}
+	.panel{min-width:0;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:var(--sph-space-20px)}
 	.metric-unit{margin-left:var(--sph-space-6px);font-size:var(--sph-type-16px);font-weight:var(--sph-weight-500);color:var(--muted)}
-	.metric p,.panel p{font-size:var(--font-size-support);color:var(--muted);margin:var(--sph-space-8px) 0 var(--sph-space-14px);overflow-wrap:anywhere}
-	.metric p{margin-bottom:0}.charts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sph-space-20px)}
+	.panel p{font-size:var(--font-size-support);color:var(--muted);margin:var(--sph-space-8px) 0 var(--sph-space-14px);overflow-wrap:anywhere}
+	.charts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sph-space-20px)}
 	.panel h2{margin:0;font-size:var(--font-size-section);font-weight:var(--sph-weight-600)}
 	.turnover-panel,.combined-panel{grid-column:span 3}
 	.tenure-panel{grid-column:1 / -1}
@@ -349,9 +381,8 @@
 	.status{padding:var(--sph-space-24px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
 	.empty{display:grid;place-items:center;min-height:200px}
 	@media(max-width:1280px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}.turnover-panel,.gender-panel,.combined-panel,.age-panel{grid-column:span 1}}
-	@media(max-width:1100px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 	@media(max-width:1000px){.charts{grid-template-columns:minmax(0,1fr)}.combined-panel,.age-panel{align-self:start}.chart-visual{margin-top:0}}
 	@media(max-width:700px){.reference-controls,.shared-period-controls,:global(.pdf-download[data-button-scope="button-8494044669"]){width:100%}}
-	@media(max-width:500px){.metrics{grid-template-columns:minmax(0,1fr)}.metric,.panel{padding:var(--sph-space-16px)}.gender-chart{gap:0}.legend{flex-basis:100%}}
-@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.reference-controls,.shared-period-controls,:global(.pdf-download[data-button-scope="button-8494044669"]){width:100%}.analysis-controls :global(button[data-button-scope="button-8494044669"]),.analysis-controls :global(.date-trigger),.reference-controls :global(button),.shared-period-controls :global(button){min-height:44px}.metrics{grid-template-columns:minmax(0,1fr)}.metric,.panel{padding:var(--sph-space-16px)}.gender-chart{gap:0}.legend{flex-basis:100%}}
+	@media(max-width:500px){.panel{padding:var(--sph-space-16px)}.gender-chart{gap:0}.legend{flex-basis:100%}}
+@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.reference-controls,.shared-period-controls,:global(.pdf-download[data-button-scope="button-8494044669"]){width:100%}.analysis-controls :global(button[data-button-scope="button-8494044669"]),.analysis-controls :global(.date-trigger),.reference-controls :global(button),.shared-period-controls :global(button){min-height:44px}.panel{padding:var(--sph-space-16px)}.gender-chart{gap:0}.legend{flex-basis:100%}}
 </style>

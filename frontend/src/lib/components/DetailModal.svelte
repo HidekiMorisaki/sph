@@ -2,6 +2,7 @@
 	import { containDialogTab, isTopDialog } from '#lib/dialog-focus.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import ModalBackdrop from './ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
 	import ModalHeader from './ModalHeader.svelte';
 	import { rememberDetailReturn, takeDetailReturn, forgetDetailReturn } from '#lib/detail-modal-return.js';
 
@@ -88,6 +89,7 @@
 				{#if pretitle}<p class="app-detail-pretitle">{pretitle}</p>{/if}
 				<h2 id={titleId}>{title}</h2>
 			</div>
+			<ModalMove/>
 			<div class="app-detail-header-actions" onclickcapture={rememberAction}>{#if headerActions}{@render headerActions()}{/if}<button class="app-modal-close" type="button" aria-label={closeLabel} disabled={closeDisabled} onclick={close}>
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
 			</button></div>

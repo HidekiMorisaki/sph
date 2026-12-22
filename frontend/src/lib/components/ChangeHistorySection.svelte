@@ -11,7 +11,7 @@
 
 	let {
 		title,
-		collapsible = true,
+		collapsible = true, hideHeading = false,
 		entries,
 		loading = false,
 		error = false,
@@ -23,6 +23,7 @@
 	}: {
 		title?: string;
 		collapsible?: boolean;
+		hideHeading?: boolean;
 		entries: ChangeHistoryEntry[];
 		loading?: boolean;
 		error?: boolean;
@@ -51,7 +52,7 @@
 </script>
 
 <section class="app-detail-section">
-	<h3>{#if collapsible}<button class="history-toggle" type="button" aria-expanded={expanded} aria-controls={historyId} onclick={() => expanded = !expanded}><svg class:expanded viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg><span>{title ?? commonText.history}</span></button>{:else}{title ?? commonText.history}{/if}</h3>
+	{#if collapsible || !hideHeading}<h3>{#if collapsible}<button class="history-toggle" type="button" aria-expanded={expanded} aria-controls={historyId} onclick={() => expanded = !expanded}><svg class:expanded viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg><span>{title ?? commonText.history}</span></button>{:else}{title ?? commonText.history}{/if}</h3>{/if}
 	<div id={historyId} class="history" hidden={collapsible && !expanded} aria-label={title ?? commonText.history}>
 		{#if loading}<LoadingSpinner label={commonText.historyLoading} compact />
 		{:else if error}{#if !errorDismissed}<StatusNotice message={commonText.historyFailed} tone="error" onDismiss={() => errorDismissed = true} />{/if}

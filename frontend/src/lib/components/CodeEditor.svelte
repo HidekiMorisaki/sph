@@ -7,14 +7,12 @@
 	let tokens = $derived(highlightCode(value, language));
 </script>
 
-<label for={field}>{label}</label>
 <div class="code-editor" data-language={language}>
 	<div class="highlight-viewport" aria-hidden="true"><pre style:transform={`translate(${-left}px, ${-top}px)`}><code>{#each tokens as token}<span class={`token-${token.kind}`}>{token.text}</span>{/each}{'\n'}</code></pre></div>
-	<textarea id={field} class="source" bind:value spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" oninput={() => onValueChange?.()} onscroll={event => { left = event.currentTarget.scrollLeft; top = event.currentTarget.scrollTop; }}></textarea>
+	<textarea id={field} aria-label={label} class="source" bind:value spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" oninput={() => onValueChange?.()} onscroll={event => { left = event.currentTarget.scrollLeft; top = event.currentTarget.scrollTop; }}></textarea>
 </div>
 
 <style>
-	label{display:block;margin-bottom:var(--sph-space-6px);color:var(--text);font-size:var(--font-size-support);font-weight:var(--sph-weight-500)}
 	.code-editor{position:relative;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-4px);overflow:hidden}
 	.code-editor:hover{border-color:var(--muted)}.code-editor:focus-within{border-color:var(--sph-color-accent);box-shadow:var(--sph-shadow-focus)}
 	.highlight-viewport{position:absolute;inset:0;overflow:hidden;pointer-events:none}

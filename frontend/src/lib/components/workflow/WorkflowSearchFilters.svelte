@@ -12,7 +12,7 @@
  const selections=(context:string,field='selection')=>contexts.find(c=>c.code===context)?.fields.find(f=>f.code===field)?.options??[];
 </script>
 <div class="workflow-search-filters">
- <SearchSelect label={t('表示対象','Requests')} field="workflow-filter-view" value={String(options.view??'all')} options={[{value:'all',label:t('閲覧できるすべての申請','All visible requests')},{value:'mine',label:t('自分の申請','My requests')},{value:'pending',label:t('自分の承認待ち','Awaiting my approval')}]} onSelect={value=>set('view',value==='all'?'':value)}/>
+ <SearchSelect label={t('表示対象','Requests')} field="workflow-filter-view" value={String(options.view??'all')} options={[{value:'all',label:t('閲覧可能な全申請','All visible requests')},{value:'mine',label:t('自分の申請','My requests')},{value:'pending',label:t('自分の承認待ち','Awaiting my approval')}]} onSelect={value=>set('view',value==='all'?'':value)}/>
  <SearchMultiSelect label={t('状態','Status')} field="workflow-filter-status" values={values('statuses')} options={['draft','pending','returned','approved','rejected','cancelled'].map(value=>({value,label:searchChoiceLabel(value,'workflow',$localization.displayLanguage)}))} onChange={value=>set('statuses',value.join(','))}/>
  <SearchMultiSelect label={t('テンプレート','Template')} field="workflow-filter-template" values={values('templateIds')} options={selections('workflow','templateSelection')} onChange={value=>set('templateIds',value.join(','))}/>
  {#each [{key:'applicantIds',context:'workflow',field:'applicantSelection',ja:'申請者',en:'Applicant'},{key:'approverIds',context:'approver',ja:'承認者',en:'Approver'},{key:'finalApproverIds',context:'finalApprover',ja:'最終承認者',en:'Final approver'},{key:'currentAssigneeIds',context:'currentAssignee',ja:'現在の担当者',en:'Current assignee'}] as person}

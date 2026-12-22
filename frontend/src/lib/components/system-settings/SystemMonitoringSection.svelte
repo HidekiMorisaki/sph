@@ -83,7 +83,7 @@
 		if (value === null || value === undefined) return text.unavailable;
 		const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
 		const power = value > 0 ? Math.min(4, Math.floor(Math.log(value) / Math.log(1024))) : 0;
-		return `${new Intl.NumberFormat($localization.displayLanguage, { maximumFractionDigits: 1 }).format(value / 1024 ** power)} ${units[power]}`;
+		return `${new Intl.NumberFormat($localization.displayLanguage, { maximumFractionDigits: 1 }).format(value / 1024 ** power)}\u00a0${units[power]}`;
 	}
 	function percent(value: number | null | undefined) { return value == null ? text.unavailable : `${value.toFixed(1)}%`; }
 </script>
@@ -104,13 +104,13 @@
 		{#if stale}<p class="warning" role="status">{text.stale}</p>{/if}
 		{#if !data.latest}<p class="scope">{text.noHistory}</p>{/if}
 		<dl class="cards">
-			<div><dt>{text.cpu}</dt><dd>{percent(data.latest?.cpuPercent)}</dd><small>{text.runtime}</small></div>
-			<div><dt>{text.memory}</dt><dd>{bytes(data.latest?.memoryUsed)} / {bytes(data.latest?.memoryTotal)}</dd><small>{text.runtime}</small></div>
+			<div><dt>{text.cpu}</dt><dd>{percent(data.latest?.cpuPercent)}</dd></div>
+			<div><dt>{text.memory}</dt><dd>{bytes(data.latest?.memoryUsed)}</dd><small>{text.total}: {bytes(data.latest?.memoryTotal)}</small></div>
 			<div><dt>{text.database}</dt><dd>{bytes(data.latest?.databaseBytes)}</dd></div>
 			<div><dt>{text.disk}</dt><dd>{bytes(data.latest?.diskAvailable)}</dd><small>{text.total}: {bytes(data.latest?.diskTotal)}</small></div>
 			<div class="cpu-model-card"><dt>{text.cpuModel}</dt><dd class="model-value">{data.cpuModel ?? text.unavailable}</dd></div>
 			<div><dt>{text.apiMemory}</dt><dd>{bytes(data.latest?.apiMemory)}</dd></div>
-			<div><dt>{text.runtimeUptime}</dt><dd>{formatLocaleTemplate(text.hours, (data.runtimeUptimeSeconds / 3600).toFixed(1))}</dd></div>
+			<div><dt>{text.runtimeUptime}</dt><dd>{formatLocaleTemplate(text.hours, (data.runtimeUptimeSeconds / 3600).toFixed(1)).replaceAll(' ', '\u00a0')}</dd></div>
 		</dl>
 		<div class="charts" aria-busy={loading}>
 			{#each series as chart}
@@ -131,6 +131,15 @@
 
 <style>
 	.title-group{display:flex;align-items:center;gap:var(--sph-space-6px)}:global(.monitoring-help-button[data-button-scope="button-4e2dd6cf03"]){display:grid;place-items:center;width:32px;height:32px;padding:var(--sph-space-7px);background:transparent!important;color:var(--text-secondary)!important;border:0;border-radius:var(--sph-radius-4px);cursor:pointer}:global(.monitoring-help-button[data-button-scope="button-4e2dd6cf03"] svg){width:18px;height:18px}:global(.monitoring-help-button:hover[data-button-scope="button-4e2dd6cf03"]){background:var(--surface-hover,var(--surface-secondary))!important;color:var(--text)!important}:global(.monitoring-help-button:focus-visible[data-button-scope="button-4e2dd6cf03"]){outline:2px solid var(--action-primary);outline-offset:2px}:global(.monitoring-help-dialog){width:min(100%,620px)}.monitoring-help-content{display:grid;gap:var(--sph-space-16px);color:var(--text-secondary);font-size:var(--font-size-body);line-height:var(--sph-leading-1-6)}.monitoring-help-content p{margin:0}
-	.monitoring{margin-bottom:var(--sph-space-20px);padding:var(--sph-space-16px);background:var(--bg);border:1px solid var(--border);border-radius:var(--sph-radius-6px);color:var(--text)}.heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sph-space-12px);margin-bottom:var(--sph-space-12px)}h2{margin:0;font-size:var(--font-size-section-title,var(--sph-type-1-125rem))}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sph-space-8px);font-size:var(--font-size-support)}.controls :global(.form-select-field){width:170px}.scope,.unsupported{font-size:var(--font-size-support);line-height:var(--sph-leading-1-7);color:var(--muted);margin:var(--sph-space-10px) 0 var(--sph-space-16px)}.cards{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sph-space-12px);margin:var(--sph-space-16px) 0}.cards>div{padding:var(--sph-space-14px);background:var(--surface);border:1px solid var(--border-light);border-radius:var(--sph-radius-5px);min-width:0}dt{font-size:var(--font-size-support);color:var(--muted)}dd{margin:var(--sph-space-6px) 0 0;overflow-wrap:anywhere}.cards dd{font-size:var(--sph-type-1-25rem);font-weight:var(--sph-weight-600)}.cards dd.model-value{font-size:var(--font-size-body)}.cpu-model-card{grid-column:span 2}small{display:block;margin-top:var(--sph-space-6px);color:var(--muted);font-size:var(--font-size-support)}.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sph-space-12px)}.error{color:var(--danger)}.warning{padding:var(--sph-space-10px);border:1px solid var(--border);border-radius:var(--sph-radius-5px);color:var(--text);background:var(--surface)}@media(max-width:1100px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.charts{grid-template-columns:1fr}}@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.controls{width:100%}.controls :global(.form-select-field){width:100%}.cards{grid-template-columns:1fr}.cpu-model-card{grid-column:auto}.monitoring{padding:var(--sph-space-12px)}.cards dd{font-size:var(--sph-type-1-125rem)}}
+	.monitoring{margin-bottom:var(--sph-space-20px);padding:var(--sph-space-16px);background:var(--bg);border:1px solid var(--border);border-radius:var(--sph-radius-6px);color:var(--text)}.heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sph-space-12px);margin-bottom:var(--sph-space-12px)}h2{margin:0;font-size:var(--font-size-section-title,var(--sph-type-1-125rem))}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sph-space-8px);font-size:var(--font-size-support)}.controls :global(.form-select-field){width:170px}.scope,.unsupported{font-size:var(--font-size-support);line-height:var(--sph-leading-1-7);color:var(--muted);margin:var(--sph-space-10px) 0 var(--sph-space-16px)}.cards{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sph-space-8px);margin:var(--sph-space-16px) 0}.cards>div{padding:var(--sph-space-12px);background:var(--surface);border:1px solid var(--border-light);border-radius:var(--sph-radius-5px);min-width:0}dt{font-size:var(--font-size-support);color:var(--muted)}dd{margin:var(--sph-space-6px) 0 0;overflow-wrap:anywhere}.cards dd{font-variant-numeric:tabular-nums;font-size:var(--sph-type-1-25rem);font-weight:var(--sph-weight-600)}.cards dd.model-value{font-size:var(--font-size-body)}.cpu-model-card{grid-column:span 2}small{display:block;margin-top:var(--sph-space-6px);color:var(--muted);font-size:var(--font-size-support)}.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sph-space-12px)}.error{color:var(--danger)}.warning{padding:var(--sph-space-10px);border:1px solid var(--border);border-radius:var(--sph-radius-5px);color:var(--text);background:var(--surface)}
+ @media(min-width:701px){
+  .cards>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);row-gap:0}
+  .cards dt{text-wrap:balance}
+ }
+ @media(min-width:1101px) and (max-width:1360px){
+  .cards>div{padding:var(--sph-space-8px)}
+  .cards dd{font-size:var(--font-size-body)}
+ }
+ @media(max-width:1100px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.charts{grid-template-columns:1fr}}@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.controls{width:100%}.controls :global(.form-select-field){width:100%}.cards{grid-template-columns:1fr}.cpu-model-card{grid-column:auto}.monitoring{padding:var(--sph-space-12px)}.cards dd{font-size:var(--sph-type-1-125rem)}}
 @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.controls{width:100%}.controls :global(.form-select-field){width:100%}.controls :global(button){min-height:44px}.cards{grid-template-columns:1fr}.cpu-model-card{grid-column:auto}.monitoring{padding:var(--sph-space-12px)}.cards dd{font-size:var(--sph-type-1-125rem)}}
 </style>

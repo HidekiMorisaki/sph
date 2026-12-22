@@ -50,6 +50,7 @@ export type SessionRole = { id: number; name: string };
 
 export type SessionUser = {
 	id: number;
+	listDensity: import('#lib/themes/list-density.js').ListDensity;
 	themeId: import('#lib/themes/appearance.js').ThemeId;
 	branchId?: number;
 	username: string;

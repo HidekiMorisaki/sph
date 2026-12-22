@@ -11,9 +11,27 @@
 	"serviceStartingHelp": "Sign-in will become available automatically when the system is ready.",
 	"serviceUnavailable": "The system is currently unavailable.",
 	"serviceRetrying": "We are checking again automatically. Please wait.",
-	"loginDescription": "Sign in to manage workplace assets.",
 	"identifier": "Username or email",
 	"password": "Password",
 	"signingIn": "Signing in…",
-	"signIn": "Sign in"
+	"signIn": "Sign in",
+	"accountSetup": {
+		"setupTitle": "Set up your account",
+		"checkingInvitation": "Checking invitation…",
+		"setupComplete": "Account ready",
+		"setupSignIn": "Your password is set. Sign in using your email address.",
+		"goToSignIn": "Go to sign in",
+		"invitationUnavailable": "Invitation link required",
+		"invitationHelp": "Open the invitation link you received from your system administrator. If it has expired, ask for a new link.",
+		"setupHelp": "You can use this invitation link only once.",
+		"newPassword": "New password",
+		"confirmPassword": "Confirm password",
+		"settingUp": "Setting up…",
+		"setPassword": "Set password",
+		"passwordRules": "Use at least 12 characters with uppercase, lowercase, and numbers.",
+		"confirmationRequired": "Confirm your password.",
+		"mismatch": "Passwords do not match.",
+		"invitationInvalid": "This invitation is invalid or has expired. Ask your system administrator for a new link.",
+		"setupFailed": "Unable to complete account setup. Try again."
+	}
 }

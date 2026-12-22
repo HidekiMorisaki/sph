@@ -34,3 +34,29 @@ html:not([data-compact-navigation='true'])[data-asset-sidebar-collapsed='true'] 
 html:not([data-compact-navigation='true'])[data-asset-sidebar-collapsed='true'] .shell>.workspace{width:calc(100% - 64px);margin-left:64px}
 
 }
+
+/* Minimum height for table rows and the appearance preview. */
+[data-list-density="compact"] { --list-row-height: 36px; }
+[data-list-density="standard"] { --list-row-height: 48px; }
+[data-list-density="comfortable"] { --list-row-height: 60px; }
+
+/* Keep keyboard focus distinguishable on both light and dark surfaces. */
+:root :focus-visible {
+  outline: 2px solid var(--text) !important;
+  outline-offset: 2px;
+}
+.app-sidebar :focus-visible { outline-color: var(--sidebarText) !important; }
+::view-transition { pointer-events: none; }
+::view-transition-group(root) { animation-duration: 90ms; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

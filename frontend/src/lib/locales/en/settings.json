@@ -85,6 +85,7 @@
 	"localizationDescription": "Choose the time zone for dates, your display language, and the currency used for financial figures.",
 	"phoneHint": "Optional · 7–32 characters · Numbers, spaces, parentheses, and hyphens",
 	"postalHint": "Optional · 7 digits with an optional hyphen · Maximum 8 characters",
+	"differentPassword": "Choose a different password.",
 	"passwordDescription": "Changing your password signs you out of every active session.",
 	"emailHint": "Required · Valid email address · Maximum 254 characters",
 	"cityHint": "Optional · Maximum 128 characters",

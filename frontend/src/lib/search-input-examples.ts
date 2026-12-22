@@ -1,11 +1,11 @@
 import type { SearchField } from './search';
 
 const examples: Record<string, [string, string]> = {
- projectsKeyword:['社内ポータル改善','Portal improvement'],projectsFilterName:['進行中のプロジェクト','Active projects'],projectsName:['社内ポータル改善','Portal improvement'],
+ projectsKeyword:['社内ポータル','Portal'],projectsFilterName:['進行中のプロジェクト','Active projects'],projectsName:['社内ポータル改善','Portal improvement'],
  teamsKeyword:['開発','Engineering'],teamsFilterName:['開発チーム','Engineering teams'],teamsName:['開発チーム','Engineering'],
  skillsKeyword:['TypeScript','TypeScript'],skillsFilterName:['開発スキル','Development skills'],skillsName:['TypeScript','TypeScript'],
- clientsKeyword:['サンプル商事','Example Corporation'],clientsFilterName:['東京の取引先','Tokyo clients'],clientsName:['サンプル商事','Example Corporation'],
- engagementsKeyword:['システム開発','System development'],engagementsFilterName:['契約中の案件','Active contracts'],engagementsName:['システム開発','System development'],
+ clientsKeyword:['サンプル商事','Example Ltd'],clientsFilterName:['東京の取引先','Tokyo clients'],clientsName:['サンプル商事','Example Corporation'],
+ engagementsKeyword:['システム開発','Web app'],engagementsFilterName:['契約中の案件','Active contracts'],engagementsName:['システム開発','System development'],
  description:['システム開発','System development'],category:['プログラミング','Programming'],companyName:['サンプル株式会社','Example Corporation'],clientName:['サンプル商事','Example Corporation'],contactName:['山田太郎','Alex Smith'],contactDepartment:['営業部','Sales'],contactEmail:['taro@example.com','alex@example.com'],contactMobile:['090-1234-5678','090-1234-5678'],phoneNumber1:['03-1234-5678','03-1234-5678'],phoneNumber2:['03-1234-5679','03-1234-5679'],faxNumber1:['03-1234-5680','03-1234-5680'],faxNumber2:['03-1234-5681','03-1234-5681'],
  workflowKeyword:['週報 山田','Weekly report'],workflowFilterName:['自分の承認待ち','Awaiting my approval'],title:['週報','Weekly report'],templateName:['精算書','Expense report'],applicantName:['山田','Smith'],
 	assetNotes: ['予備機', 'Spare device'],

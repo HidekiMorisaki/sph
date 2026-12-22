@@ -121,7 +121,7 @@
 		{#if pdfError}<StatusNotice message={text.pdfError} tone="error" onDismiss={() => pdfError = false} />{/if}
 		<section class="panel" aria-label={text.chartTitle}>
 			<div class="toolbar">
-				<div><h2>{text.allBranchesTotal}</h2><p>{text.chartTitle} · {basis === 'calendar' ? text.calendarYear : text.fiscalYear} · {text.currency}: {currency}</p></div>
+				<div><h2>{text.allBranchesTotal}</h2><p>{basis === 'calendar' ? text.calendarYear : text.fiscalYear} · {text.currency}: {currency}</p></div>
 				<div class="controls">
 					<DatePicker label={text.startYear} field="financial-trends-start-year" value={String(startYear)} mode="year" min="1980" max="2100" required disabled={loading || pdfBusy} open={activeYearPicker === 'start'} onToggle={() => activeYearPicker = activeYearPicker === 'start' ? null : 'start'} onSelect={(value) => { activeYearPicker = null; chooseStart(value); }} />
 					<DatePicker label={text.endYear} field="financial-trends-end-year" value={String(endYear)} mode="year" min="1980" max="2100" align="end" required disabled={loading || pdfBusy} open={activeYearPicker === 'end'} onToggle={() => activeYearPicker = activeYearPicker === 'end' ? null : 'end'} onSelect={(value) => { activeYearPicker = null; chooseEnd(value); }} />
@@ -131,15 +131,16 @@
 			<div class="content">
 				{#if error}<StatusNotice message={error} tone="error" onDismiss={() => error = ''} />{/if}
 				{#if loading}<LoadingSpinner />
+				{:else if error}<!-- The error notice above replaces the empty state. -->
 				{:else if !hasData}<p class="state">{hasPublished ? text.unavailable : text.noData}</p>
-				{:else}<FinancialTrendsChart points={items} labels={{ ...text, chartTitle: text.allBranchesTotal }} {currency} />{/if}
+				{:else}<FinancialTrendsChart total points={items} labels={{ ...text, chartTitle: text.allBranchesTotal }} {currency} />{/if}
 			</div>
 		</section>
 		{#if !loading && branches.length}
 			<h2 class="branch-heading">{text.branchCharts}</h2>
 			{#each branches as branch (branch.branchId)}
 				<section class="panel" aria-label={branch.branchName}>
-					<div class="toolbar"><div><h2>{branch.branchName}</h2><p>{text.chartTitle} · {basis === 'calendar' ? text.calendarYear : text.fiscalYear} · {currency}</p></div></div>
+					<div class="toolbar"><div><h2>{branch.branchName}</h2><p>{startYear}–{endYear} · {basis === 'calendar' ? text.calendarYear : text.fiscalYear} · {currency}</p></div></div>
 					<div class="content"><FinancialTrendsChart points={branchPoints(branch)} labels={{ ...text, chartTitle: branch.branchName }} {currency} /></div>
 				</section>
 			{/each}

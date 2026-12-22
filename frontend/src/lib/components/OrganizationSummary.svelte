@@ -56,7 +56,7 @@
 			{#each ['branches','departments'] as key}
 				{@const kind=key as 'branches'|'departments'}
 				<section class="organization-card"><h3>{kind==='branches'?(ja?'拠点別':'By branch'):(ja?'部門別':'By department')}</h3>
-					{#if kind==='departments'}<p>{ja?'複数部門に所属する社員は各部門に計上するため、合計は全体人数と一致しない場合があります。':'Employees in multiple departments count in each; department totals may differ from the overall total.'}</p>{/if}
+					{#if kind==='departments'}<p>{ja?'複数部門に所属する従業員は各部門に計上するため、合計は全体人数と一致しない場合があります。':'Employees in multiple departments count in each; department totals may differ from the overall total.'}</p>{/if}
 					<ul>{#each data[kind] as item}<li><ActionButton onclick={()=>openEmployees(kind,item)} variant="secondary" data-button-scope="button-a710678261"><span>{item.name ?? (ja?'所属なし':'Unassigned')}</span><strong>{number(item.count)}{ja?'人':''}</strong></ActionButton></li>{/each}</ul>
 				</section>
 			{/each}

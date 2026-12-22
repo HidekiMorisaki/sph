@@ -1,6 +1,6 @@
 import type { Prisma } from '#lib/server/generated/prisma/client.js';
 import { employeeReferenceDate } from '#lib/server/api/employee-derived.js';
-import { themeIdOrDefault } from './appearance.js';
+import { listDensityOrDefault, themeIdOrDefault } from './appearance.js';
 import { DEFAULT_DISPLAY_CURRENCY, DEFAULT_DISPLAY_LANGUAGE, DEFAULT_TIME_ZONE, isDisplayCurrency, isDisplayLanguage, isTimeZone } from './localization.js';
 import { branchGlobalOperations, ownBranchOperations } from './permissions.js';
 import type { AuthenticatedUser } from './types.js';
@@ -19,7 +19,7 @@ export function eligibleEmployeeWhere(): Prisma.EmployeeWhereInput {
 
 export const employeeActorSelect = {
 	id: true, username: true, email: true, firstName: true, middleName: true, lastName: true, branchId: true,
-	settings: { select: { timeZone: true, displayLanguage: true, displayCurrency: true, themeId: true, deletedAt: true } },
+	settings: { select: { timeZone: true, displayLanguage: true, displayCurrency: true, themeId: true, listDensity: true, deletedAt: true } },
 	roleGrants: {
 		where: { deletedAt: null, scopeType: { in: ['global', 'own_branch'] }, role: { deletedAt: null } },
 		select: {
@@ -69,6 +69,7 @@ export function employeeActor(employee: EmployeeActorRecord): AuthenticatedUser 
 		ownBranchPermissionOperations,
 		timeZone: isTimeZone(settings?.timeZone) ? settings.timeZone : DEFAULT_TIME_ZONE,
 		displayLanguage,
+		listDensity: listDensityOrDefault(settings?.listDensity),
 		themeId: themeIdOrDefault(settings?.themeId),
 		displayCurrency: isDisplayCurrency(settings?.displayCurrency) ? settings.displayCurrency : DEFAULT_DISPLAY_CURRENCY
 	};

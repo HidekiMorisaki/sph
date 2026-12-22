@@ -7,7 +7,7 @@ const resources: Record<string, [string, string]> = {
  search_filters: ['個人用保存フィルター', 'Personal saved filters'],
 	skills: ['スキル', 'Skills'], engagements: ['案件', 'Engagements'],
 	teams: ['チーム', 'Teams'],
-	books: ['書籍', 'Books'], employees: ['社員', 'Employees'], masters: ['マスターデータ', 'Master data'], branches: ['拠点', 'Branches'],
+	books: ['書籍', 'Books'], employees: ['従業員', 'Employees'], masters: ['マスターデータ', 'Master data'], branches: ['拠点', 'Branches'],
 	rooms: ['部屋', 'Rooms'], storage: ['保管場所', 'Storage'], assets: ['IT資産', 'IT assets'],
 	calendars: ['勤務カレンダー', 'Work calendars'], financial: ['経営状況', 'Financial data'],
 	roles: ['ロール', 'Roles'], system: ['外部リンク', 'External links'], software: ['ソフトウェアライセンス', 'Software licenses']

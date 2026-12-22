@@ -11,7 +11,9 @@ SME Portal Hub (abbreviated as SPH) is a web-based system that enables small and
 > [!NOTE]
 > SPH is currently under active development. It can be installed and evaluated, but some functionality remains incomplete. Existing features may also change substantially in future updates.
 
-[What's new in v0.10.0](./CHANGELOG.md#v0100---2026-12-12)
+In v0.11.0, you can choose compact, standard or comfortable list spacing and adjust filters while a search is running. On phones, suggestions move to stay visible above the keyboard. You can also move dialogs and resize Gantt chart columns without dragging.
+
+[What's new in v0.11.0](./CHANGELOG.md#v0110---2026-12-22)
 
 ## Main features
 
@@ -33,7 +35,7 @@ SME Portal Hub (abbreviated as SPH) is a web-based system that enables small and
 | Book management                        | Manage bibliographic records, physical copies, reservations, loans, and returns |
 | Master data management                 | Manage employee-related and other master data                                   |
 | My Page and widgets                     | [Arrange clocks, calculators, notes and other widgets; create custom widgets with the SDK](docs/Widget_SDK.md) |
-| Personal settings                      | Set time zone, display language and currency, and [preview and save an account-specific theme](docs/Themes.md) |
+| Personal settings                      | Set time zone, display language and currency, and [choose a theme and list spacing for your account](docs/Themes.md) |
 
 ## Installation instructions
 
@@ -230,6 +232,8 @@ For an installation on a supported update path, `scripts/update.ps1` or `scripts
 
 ## Gallery
 
+These screenshots show v0.11.0 in dark mode with fictional sample data.
+
 ### Dashboard
 ![Employee analytics](./docs/gallery/EmployeeAnalysis_en.png)
 ![Financial trends](./docs/gallery/FinancialTrends_en.png)
@@ -252,8 +256,8 @@ For an installation on a supported update path, `scripts/update.ps1` or `scripts
 ### System Settings — LDAP
 ![LDAP directory and connection settings](./docs/gallery/LdapSettings_en.png)
 
-### Personal settings — themes
-![Theme selection and preview in Personal settings](./docs/gallery/PersonalThemes_en.png)
+### Personal settings — themes and list spacing
+![Theme and list spacing options in Appearance](./docs/gallery/PersonalThemes_en.png)
 
 ## Acknowledgements
 

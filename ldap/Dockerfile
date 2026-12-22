@@ -75,7 +75,7 @@ RUN cc -std=c17 -O2 -Wall -Wextra -Werror /sources/sph-keytab-check.c \
       -lkrb5 -lk5crypto -o /usr/local/bin/sph-keytab-check
 
 FROM node-base AS engine
-RUN apk add --no-cache 'krb5-libs>=1.22.3-r0' 'zlib>=1.4-r0' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+RUN apk add --no-cache 'krb5-libs>=1.22.5-r0' 'zlib>=1.4-r0' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx
 COPY --from=build /usr/local/lib/ /usr/local/lib/
@@ -144,5 +144,5 @@ CMD ["node", "/app/initialize.mjs"]
 FROM engine AS verification
 HEALTHCHECK NONE
 USER root
-RUN apk add --no-cache openssl 'krb5>=1.22.3-r0' 'krb5-server>=1.22.3-r0'
+RUN apk add --no-cache openssl 'krb5>=1.22.5-r0' 'krb5-server>=1.22.5-r0'
 USER nobody

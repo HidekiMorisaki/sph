@@ -8,7 +8,7 @@ license text is identical to the 22.23.5 text; package managers remain excluded.
 Go's BSD notice and patent grant are unchanged and retained verbatim.
 
 Alpine changes reviewed for this update include apk-tools/libapk 3.0.9 (GPLv2),
-zlib 1.4 (zlib license), krb5-libs 1.22.3 (complete upstream notices, including
+zlib 1.4 (zlib license), krb5-libs 1.22.5 (complete upstream notices, including
 embedded licenses), libxslt 1.1.43-r4 (original libxslt/libexslt X11 grants) and
 tzdata 2026f (public-domain data). Alpine-release 3.24.4 changes the version
 metadata; the virtual .postgresql-rundeps package contains no software payload.
@@ -32,7 +32,7 @@ a separate full distribution review, including copyleft corresponding-source
 requirements; this record does not authorize image publication.
 
 API, frontend, migration, PostgreSQL and LDAP install Alpine's libcrypto3 and
-libssl3 with a minimum revision of 3.5.10-r0 and require BusyBox 1.37.0-r32 or later. The LDAP initialization job also
+libssl3 with a minimum revision of 3.5.10-r0 and require BusyBox 1.37.0-r35 or later. The LDAP initialization job also
 uses the matching Alpine OpenSSL command-line tool for installation-owned
 certificates. Upstream OpenSSL 3.5.10's Apache-2.0 license is retained as
 `openssl-3.5.10-LICENSE` and identified in the manifest. Alpine publishes the
@@ -44,4 +44,4 @@ pinned Node base into a scratch image. It carries no Alpine package manager
 or BusyBox. The manifest includes musl's original attribution and the GCC
 license and Runtime Library Exception. BusyBox's GPLv2 and bzip2 notices are
 retained for the other runtime images; Alpine's stable packaging contains the
-security patch and corresponding source references for revision r32.
+security patch and corresponding source references for revision r35.

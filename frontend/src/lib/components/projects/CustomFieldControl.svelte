@@ -31,4 +31,4 @@
  {/if}
  {#if definition.description}<small>{definition.description}</small>{/if}
 </div>
-<style>.custom-control{min-width:0;display:grid;gap:6px;align-content:start}fieldset{margin:0;min-width:0;border:1px solid var(--border);border-radius:4px;padding:12px;display:grid;gap:8px}legend,small{font-size:var(--font-size-support);color:var(--muted)}legend{color:var(--text)}.required{color:var(--danger)}small{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<style>.custom-control{min-width:0;display:grid;gap:var(--sph-space-6px);align-content:start}fieldset{margin:0;min-width:0;border:1px solid var(--border);border-radius:var(--sph-radius-4px);padding:var(--sph-space-12px);display:grid;gap:var(--sph-space-8px)}legend,small{font-size:var(--font-size-support);color:var(--muted)}legend{color:var(--text)}.required{color:var(--danger)}small{white-space:pre-wrap;overflow-wrap:anywhere}</style>

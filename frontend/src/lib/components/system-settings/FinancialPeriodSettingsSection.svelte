@@ -4,6 +4,7 @@
 	import { onMount, tick } from 'svelte';
 	import { apiData } from '#lib/api.js';
 	import ModalBackdrop from '#lib/components/ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
 	import LoadingSpinner from '#lib/components/LoadingSpinner.svelte';
 	import SearchSelect from '#lib/components/SearchSelect.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
@@ -72,15 +73,16 @@
 </script>
 
 <svelte:window onkeydown={handleConfirmKeydown} />
-<div class="financial-settings"><h2>{text.periodSettings}</h2><p>{text.periodSettingsDescription}</p>
+{#snippet periodHelp()}{text.periodSettingsDescription}{/snippet}
+<div class="financial-settings">
 	{#if notice}<StatusNotice message={notice} tone={isError ? 'error' : 'success'} onDismiss={() => notice = ''} />{/if}
-	{#if loading}<LoadingSpinner label={common.loading} compact />{:else}<div class="fields"><SearchSelect label={text.year} field="financial-basis" value={settings.basis} options={basisOptions} searchable={false} disabled={saving || confirming} onSelect={(value) => settings.basis = value as Settings['basis']} />{#if settings.basis === 'fiscal'}<SearchSelect label={text.fiscalStartMonth} field="financial-start-month" value={String(settings.fiscalStartMonth)} options={monthOptions} disabled={saving || confirming} onSelect={(value) => settings.fiscalStartMonth = Number(value)} />{/if}</div><ActionButton bind:element={saveButton} type="button" disabled={saving || !hasChanges} onclick={requestSave} variant="secondary" data-button-scope="button-9aa9a11f11">{saving ? common.saving : common.saveChanges}</ActionButton>{/if}
+	{#if loading}<LoadingSpinner label={common.loading} compact />{:else}<div class="fields"><SearchSelect help={periodHelp} label={text.year} field="financial-basis" value={settings.basis} options={basisOptions} searchable={false} disabled={saving || confirming} onSelect={(value) => settings.basis = value as Settings['basis']} />{#if settings.basis === 'fiscal'}<SearchSelect label={text.fiscalStartMonth} field="financial-start-month" value={String(settings.fiscalStartMonth)} options={monthOptions} disabled={saving || confirming} onSelect={(value) => settings.fiscalStartMonth = Number(value)} />{/if}</div><ActionButton bind:element={saveButton} type="button" disabled={saving || !hasChanges} onclick={requestSave} variant="secondary" data-button-scope="button-9aa9a11f11">{saving ? common.saving : common.saveChanges}</ActionButton>{/if}
 </div>
 
 {#if confirming}
 	<ModalBackdrop className="app-modal-backdrop--confirmation">
 		<dialog bind:this={confirmDialog} class="app-modal app-modal--compact app-confirm-dialog" open aria-modal="true" aria-labelledby="financial-settings-confirm-title" aria-describedby="financial-settings-confirm-impact financial-settings-confirm-steps">
-			<header><h2 id="financial-settings-confirm-title">{text.settingConfirmTitle}</h2></header>
+			<header><h2 id="financial-settings-confirm-title">{text.settingConfirmTitle}</h2><ModalMove/></header>
 			<div class="app-confirm-body financial-settings-confirm-body">
 				<p id="financial-settings-confirm-impact">{text.settingConfirmImpact}</p>
 				<div id="financial-settings-confirm-steps">
@@ -94,7 +96,7 @@
 {/if}
 
 <style>
-	.financial-settings{padding:var(--sph-space-20px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--shadow)}h2{margin:0 0 var(--sph-space-6px);font-size:var(--sph-type-1-1rem)}p{margin:0 0 var(--sph-space-16px);color:var(--text-secondary)}.fields{display:flex;flex-wrap:wrap;gap:var(--sph-space-16px);margin:var(--sph-space-16px) 0}.fields :global(.form-select-field){width:180px}:global(button[data-button-scope="button-9aa9a11f11"]){padding:var(--sph-space-8px) var(--sph-space-18px);border:1px solid var(--action-primary-button-border);border-radius:var(--sph-radius-4px);background:var(--action-primary-background);color:var(--action-primary-text);font:inherit;cursor:pointer}:global(button:disabled[data-button-scope="button-9aa9a11f11"]){opacity:.55;cursor:not-allowed}
+	.financial-settings{padding:var(--sph-space-20px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--shadow)}.fields{display:flex;flex-wrap:wrap;gap:var(--sph-space-16px);margin:0 0 var(--sph-space-16px)}.fields :global(.form-select-field){width:180px}:global(button[data-button-scope="button-9aa9a11f11"]){padding:var(--sph-space-8px) var(--sph-space-18px);border:1px solid var(--action-primary-button-border);border-radius:var(--sph-radius-4px);background:var(--action-primary-background);color:var(--action-primary-text);font:inherit;cursor:pointer}:global(button:disabled[data-button-scope="button-9aa9a11f11"]){opacity:.55;cursor:not-allowed}
 	.financial-settings-confirm-body{display:grid;gap:var(--sph-space-16px)}.financial-settings-confirm-body p{margin:0}.financial-settings-confirm-body ol{margin:var(--sph-space-8px) 0 0;padding-left:var(--sph-space-1-5em);color:var(--text-secondary);line-height:var(--sph-leading-1-6)}
 @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.financial-settings{padding:var(--sph-space-12px)}.fields{flex-direction:column}.fields :global(.form-select-field){width:100%}.financial-settings :global(button[data-button-scope="button-9aa9a11f11"]),.fields :global(button){min-height:44px}}
 :global(button:hover:not(:disabled)[data-button-scope="button-9aa9a11f11"]){background:var(--action-primary-background-hover)}

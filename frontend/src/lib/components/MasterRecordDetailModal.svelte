@@ -33,12 +33,12 @@
 </script>
 
 {#snippet recordInformation()}
-	<section class="app-detail-section"><h3>{sectionTitle}</h3><dl class="app-detail-grid">
+	<section class="app-detail-section">{#if !tabbed || sectionTitle !== common.basicInformation}<h3>{sectionTitle}</h3>{/if}<dl class="app-detail-grid">
 		{#each fields as field}<div class:app-detail-wide={field.key === 'notes'}><dt>{field.label}</dt><dd class:app-detail-notes={field.key === 'notes'}>{#if field.key === 'officialUrl' && safeUrl(field.value)}<a class="detail-link" href={safeUrl(field.value) ?? undefined} target="_blank" rel="noopener noreferrer">{field.value}</a>{:else if typeof field.value === 'boolean'}{field.value ? common.yes : common.no}{:else}{field.value === null || field.value === undefined || field.value === '' ? '' : String(field.value)}{/if}</dd></div>{/each}
 	</dl></section>
 {/snippet}
 {#snippet recordDetails()}{#if details}{@render details()}{/if}{/snippet}
-{#snippet recordHistory()}<MasterHistorySection {endpoint} {itemId} {fieldLabels} {dateFields} {valueFormatters} hiddenFields={hiddenHistoryFields} collapsible={!tabbed} />{/snippet}
+{#snippet recordHistory()}<MasterHistorySection {endpoint} {itemId} {fieldLabels} {dateFields} {valueFormatters} hiddenFields={hiddenHistoryFields} collapsible={!tabbed} hideHeading={tabbed} />{/snippet}
 <DetailModal {title} {titleId} {closeLabel} {returnFocus} {headerActions} compact onClose={onClose}>
 	{#if tabbed}<DetailTabs label={title} tabs={[{id:'basic',label:common.basicInformation,content:recordInformation},...(details?[{id:'permissions',label:detailsLabel,content:recordDetails}]:[]),{id:'history',label:common.history,content:recordHistory}]} />
 	{:else}{@render recordInformation()}{@render recordDetails()}{@render recordHistory()}{/if}

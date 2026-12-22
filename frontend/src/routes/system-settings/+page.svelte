@@ -1,4 +1,5 @@
 <script lang="ts">
+ import SettingsSearch from '#lib/components/system-settings/SettingsSearch.svelte';
  import LdapSettingsSection from '#lib/components/system-settings/LdapSettingsSection.svelte';
  import AccountInvitationSettingsSection from '#lib/components/system-settings/AccountInvitationSettingsSection.svelte';
  import ApiKeyAccessSettingsSection from '#lib/components/system-settings/ApiKeyAccessSettingsSection.svelte';
@@ -21,6 +22,7 @@
 	import PageTabs from '#lib/components/PageTabs.svelte';
 	import LoadingSpinner from '#lib/components/LoadingSpinner.svelte';
 	import ModalBackdrop from '#lib/components/ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
 	import RoleManagementSection from '#lib/components/system-settings/RoleManagementSection.svelte';
 	import FinancialManagementSection from '#lib/components/system-settings/FinancialManagementSection.svelte';
 	import MasterManagementSection from '#lib/components/system-settings/MasterManagementSection.svelte';
@@ -51,6 +53,7 @@
 	let pageErrorDismissed = $state(false);
 	let notices = $state<string[]>([]);
 	let noticeIsError = $state(false);
+	let settingTabs=$derived([{id:'workflows',label:$localization.displayLanguage==='ja'?'ワークフロー':'Workflows'},{id:'widgets',label:$localization.displayLanguage==='ja'?'ウィジェット':'Widgets'},{id:'roles',label:text.roles},{id:'external-links',label:text.links},{id:'master-management',label:text.masterManagementTab},{id:'financial',label:text.financialTab},...(canOperate(sessionUser,'system.ldap.read')?[{id:'ldap',label:'LDAP'}]:[]),...(canOperate(sessionUser,'rooms.update')?[{id:'room-booking',label:bookingText.bookingSettings}]:[]),{id:'other',label:text.otherTab}]);
 	let activeSection = $state('roles');
 	let masterOpened=$state(false),financialOpened=$state(false),workflowsOpened=$state(false);
  $effect(()=>{if(activeSection==='workflows')workflowsOpened=true;});
@@ -196,16 +199,17 @@
 		{:else if loadError}{#if !pageErrorDismissed}<StatusNotice message={loadError} tone="error" onDismiss={() => pageErrorDismissed = true} />{/if}
 		{:else}
 			{#each notices as message, index}<StatusNotice {message} tone={noticeIsError ? 'error' : 'success'} onDismiss={() => notices = notices.filter((_, noticeIndex) => noticeIndex !== index)} />{/each}
+			{#if sessionUser}<SettingsSearch tabs={settingTabs} user={sessionUser} />{/if}
 			<div class="settings-layout">
-				<PageTabs embedded bind:active={activeSection} label={text.sections} idPrefix="system-setting" panelPrefix="" storageKey="system-settings-tab" tabs={[{id:'workflows',label:$localization.displayLanguage==='ja'?'ワークフロー':'Workflows'},{id:'widgets',label:$localization.displayLanguage==='ja'?'ウィジェット':'Widgets'},{id:'roles',label:text.roles},{id:'external-links',label:text.links},{id:'master-management',label:text.masterManagementTab},{id:'financial',label:text.financialTab},...(canOperate(sessionUser,'system.ldap.read')?[{id:'ldap',label:'LDAP'}]:[]),...(canOperate(sessionUser,'rooms.update')?[{id:'room-booking',label:bookingText.bookingSettings}]:[]),{id:'other',label:text.otherTab}]} />
+				<PageTabs embedded bind:active={activeSection} label={text.sections} idPrefix="system-setting" panelPrefix="" storageKey="system-settings-tab" tabs={settingTabs} />
 				<div class="settings-content">
 
  <div id="workflows" class="settings-card" role="tabpanel" aria-labelledby="system-setting-workflows-tab" hidden={activeSection!=='workflows'} tabindex="0">{#if workflowsOpened}<WorkflowSettings/>{/if}</div>
- {#if canOperate(sessionUser,'rooms.update')}<div id="room-booking" class="settings-card" role="tabpanel" aria-labelledby="system-setting-room-booking-tab" hidden={activeSection!=='room-booking'} tabindex="0"><section class="app-detail-section"><h3>{bookingText.bookingSettings}</h3><ModalActionButton label={bookingText.bookingSettings} variant="secondary" onclick={event=>{bookingTrigger=event.currentTarget instanceof HTMLElement?event.currentTarget:null;bookingOpen=true;}}/></section></div>{/if}
+ {#if canOperate(sessionUser,'rooms.update')}<div id="room-booking" class="settings-card" role="tabpanel" aria-labelledby="system-setting-room-booking-tab" hidden={activeSection!=='room-booking'} tabindex="0"><section class="app-detail-section"><ModalActionButton label={bookingText.bookingSettings} variant="secondary" onclick={event=>{bookingTrigger=event.currentTarget instanceof HTMLElement?event.currentTarget:null;bookingOpen=true;}}/></section></div>{/if}
  <div id="widgets" class="settings-card" role="tabpanel" aria-labelledby="system-setting-widgets-tab" hidden={activeSection !== 'widgets'} tabindex="0"><WidgetSettingsSection /></div>
 					<div id="roles" class="settings-card" role="tabpanel" aria-labelledby="system-setting-roles-tab" hidden={activeSection !== 'roles'} tabindex="0"><RoleManagementSection onNotice={(messages) => { notices = messages; noticeIsError = false; }} /></div>
 					<div id="external-links" class="settings-card" role="tabpanel" aria-labelledby="system-setting-external-links-tab" hidden={activeSection !== 'external-links'} tabindex="0">
-						<MasterList bind:this={list} endpoint="/v1/external-links" title={text.links} listHeading={text.links} description={text.linksDescription} {columns} canManage canDetail headerActions={listActions} initialSortBy="sortOrder" unpaged hideColumnHeaders showNameIcon minTableWidth={0} reorderEndpoint="/v1/system-setting-orders/external-links" reorderHint={text.reorderHint} reorderSavingLabel={text.reorderSaving} onReorderError={(reason) => { noticeIsError = true; notices = [reason === 'conflict' ? text.reorderConflict : reason === 'forbidden' ? text.reorderForbidden : text.reorderFailed]; }} onReordered={() => { void loadExternalLinks(true); }} onDetail={(item, trigger) => openModal('detail', item as ExternalLink, trigger)} emptyLabel={text.noLinks} />
+						<MasterList bind:this={list} endpoint="/v1/external-links" title={text.links} listHeading="" description={text.linksDescription} {columns} canManage canDetail headerActions={listActions} initialSortBy="sortOrder" unpaged hideColumnHeaders showNameIcon minTableWidth={0} reorderEndpoint="/v1/system-setting-orders/external-links" reorderHint={text.reorderHint} reorderSavingLabel={text.reorderSaving} onReorderError={(reason) => { noticeIsError = true; notices = [reason === 'conflict' ? text.reorderConflict : reason === 'forbidden' ? text.reorderForbidden : text.reorderFailed]; }} onReordered={() => { void loadExternalLinks(true); }} onDetail={(item, trigger) => openModal('detail', item as ExternalLink, trigger)} emptyLabel={text.noLinks} />
 					</div>
 					<div id="master-management" class="settings-card" role="tabpanel" aria-labelledby="system-setting-master-management-tab" hidden={activeSection!=='master-management'} tabindex="0">{#if masterOpened&&sessionUser}<MasterManagementSection user={sessionUser}/>{/if}</div>
  <div id="financial" class="settings-card" role="tabpanel" aria-labelledby="system-setting-financial-tab" hidden={activeSection!=='financial'} tabindex="0">{#if financialOpened}<FinancialManagementSection/>{/if}</div>
@@ -237,7 +241,7 @@
 {:else if mode}
 	<ModalBackdrop>
 		<dialog bind:this={dialogElement} class="external-link-dialog app-modal app-modal--compact" open aria-modal="true" aria-labelledby="external-link-dialog-title">
-			<header><h2 id="external-link-dialog-title">{mode === 'add' ? text.addLink : text.editLink}</h2><IconActionButton class="app-modal-close" type="button" aria-label={text.closeLinkDialog} disabled={saving} onclick={requestCloseModal} data-button-scope="button-850062537b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
+			<header><h2 id="external-link-dialog-title">{mode === 'add' ? text.addLink : text.editLink}</h2><ModalMove/><IconActionButton class="app-modal-close" type="button" aria-label={text.closeLinkDialog} disabled={saving} onclick={requestCloseModal} data-button-scope="button-850062537b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
 			<form class="app-modal-form" novalidate onsubmit={(event) => { event.preventDefault(); void save(); }}>
 				<div class="app-modal-form-body external-link-form-body">{#if noticeIsError && notices.length}<StatusNotice message={notices.join(' \n')} tone="error" onDismiss={()=>notices=[]} />{/if}<FormTabs label={text.linkInformation}><div data-form-panel="basic">
 
@@ -270,4 +274,5 @@
 	@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.settings-layout{min-width:0}.wide{grid-column:auto}}
 @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.settings-layout{min-width:0}}
 [role='tabpanel']:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+ .settings-layout :global([tabindex="-1"]:focus),.settings-layout :global([role="tabpanel"]:focus-visible){outline:2px solid var(--action-primary-text);outline-offset:-2px}
 </style>

@@ -64,10 +64,10 @@
     "sha256": "7e48e290b6bfccc2ec1b297023a1d77f2fd87417f71fbb9f50aabef40a851819"
   },
   {
-    "name": "krb5-1.22.3-NOTICE",
-    "source": "https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.3.tar.gz",
-    "archiveSha256": "fe90af8441ad9fa9b064b8e53077cefb782a96f8a68276b031dc54af1789ff0b",
-    "sourcePath": "krb5-1.22.3/NOTICE",
+    "name": "krb5-1.22.5-NOTICE",
+    "source": "https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.5.tar.gz",
+    "archiveSha256": "b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d",
+    "sourcePath": "krb5-1.22.5/NOTICE",
     "sha256": "a11085f3471c71bead67a61038d45cb60b306434ccaaaeef2f59ffb4b474077e"
   },
   {

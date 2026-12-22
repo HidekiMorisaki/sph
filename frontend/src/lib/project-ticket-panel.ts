@@ -1,3 +1,8 @@
+/** Compare calendar dates in the viewer's zone, without converting a DATE to an instant. */
+export function isTicketOverdue(dueOn: string | null | undefined, category: string, today: string): boolean {
+	return Boolean(dueOn && today && category !== 'done' && category !== 'cancelled' && dueOn.slice(0, 10) < today);
+}
+
 import type {Project,Relation,Ticket} from './projects';
 import type {SearchDefinition} from './search';
 

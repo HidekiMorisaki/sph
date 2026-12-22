@@ -46,6 +46,7 @@
 	import AddButton from '#lib/components/AddButton.svelte';
 	import AddMenu from '#lib/components/AddMenu.svelte';
 	import ModalBackdrop from '#lib/components/ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
 	import ModalActionButton from '#lib/components/ModalActionButton.svelte';
 	import DetailModal from '#lib/components/DetailModal.svelte';
 	import DetailTabs from '#lib/components/DetailTabs.svelte';
@@ -697,7 +698,7 @@
 {#snippet bookEditor(mode:Exclude<typeof modal,'detail'|null>)}{@const modeTitle=mode==='title'?'book-modal-title':'book-child-modal-title'}
 <ModalBackdrop>
 			<dialog use:trackBookEditor={mode} class="app-modal book-dialog" class:app-modal--compact={mode !== 'copies'} open aria-modal="true" aria-labelledby={modeTitle} onkeydown={handleDialogKeydown}>
-				<header><h2 id={modeTitle}>{mode === 'title' ? editingTitleId ? actionText.editTitle : t.addTitle : mode === 'copies' ? t.addCopies : mode === 'loan' ? c.loan : mode === 'cover' ? coverText.change : mode === 'copy_edit' ? actionText.editCopy : mode === 'delete_title' ? actionText.deleteTitle : mode === 'delete_copy' ? actionText.deleteCopy : t.detail}</h2><IconActionButton class="app-modal-close" type="button" aria-label={t.close} onclick={() => requestClose()} disabled={saving} data-button-scope="button-1e84df5316"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
+				<header><h2 id={modeTitle}>{mode === 'title' ? editingTitleId ? actionText.editTitle : t.addTitle : mode === 'copies' ? t.addCopies : mode === 'loan' ? c.loan : mode === 'cover' ? coverText.change : mode === 'copy_edit' ? actionText.editCopy : mode === 'delete_title' ? actionText.deleteTitle : mode === 'delete_copy' ? actionText.deleteCopy : t.detail}</h2><ModalMove/><IconActionButton class="app-modal-close" type="button" aria-label={t.close} onclick={() => requestClose()} disabled={saving} data-button-scope="button-1e84df5316"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
 				<div class="app-modal-form-body book-dialog-body">
 					{#if detailNotice}<StatusNotice message={detailNotice.message} tone={detailNotice.tone} onDismiss={() => detailNotice = null} />{/if}
 					{#if error}<p class="book-error" role="alert">{error}</p>{/if}
@@ -826,10 +827,10 @@
 {/if}{/snippet}
 
 
-{#snippet titleCell(item: Title)}<span>{item.name}</span>{#if item.purchaseRequestCount}<BookPurchaseBadge titleId={item.id} count={item.purchaseRequestCount} label={$localization.displayLanguage === 'ja' ? `${purchaseText.badge} ${item.purchaseRequestCount}件` : `${purchaseText.badge} ${item.purchaseRequestCount} ${item.purchaseRequestCount === 1 ? 'request' : 'requests'}`} onOpen={(trigger) => openPurchaseOverview(String(item.id), trigger)} />{/if}{/snippet}
+{#snippet titleCell(item: Title)}<strong class="book-title">{item.name}</strong>{#if item.purchaseRequestCount}<BookPurchaseBadge titleId={item.id} count={item.purchaseRequestCount} label={$localization.displayLanguage === 'ja' ? `${purchaseText.badge} ${item.purchaseRequestCount}件` : `${purchaseText.badge} ${item.purchaseRequestCount} ${item.purchaseRequestCount === 1 ? 'request' : 'requests'}`} onOpen={(trigger) => openPurchaseOverview(String(item.id), trigger)} />{/if}{/snippet}
 
 {#snippet mobileBook(item: Title)}
- <div class="mobile-book"><BookCover titleId={item.id} refresh={coverRefresh}/><div><strong>{@render titleCell(item)}</strong>{#if item.author}<p>{item.author}</p>{/if}<p>{t.copies}: {item.copyCount} · {item.rentable ? t.rentable : t.notRentable}</p></div></div>
+ <div class="mobile-book"><BookCover titleId={item.id} refresh={coverRefresh}/><div>{@render titleCell(item)}{#if item.author}<p>{item.author}</p>{/if}<p>{t.copies}: {item.copyCount} · {item.rentable ? t.rentable : t.notRentable}</p></div></div>
 {/snippet}
 {#snippet coverCell(item: Title)}<BookCover titleId={item.id} refresh={coverRefresh} />{/snippet}
 
@@ -907,7 +908,7 @@
 	{#if exportError}<StatusNotice message={exportErrorText} tone="error" onDismiss={() => exportError = false} />{/if}
 	{#if notice && !modal}<StatusNotice message={notice} tone={noticeTone} onDismiss={() => notice = ''} />{/if}
 	{#if loadError}<div class="book-load-error"><p role="alert">{t.loadFailed}</p><ActionButton type="button" onclick={() => void load()} variant="secondary" data-button-scope="button-1e84df5316">{t.retry}</ActionButton></div>{/if}
-	{#if loaded}<SearchPanel target="books" userId={user?.id ?? null} bind:searchState draftOptions={purchaseOnly?{purchaseRequests:true}:{}} onRestoreOptions={options=>purchaseOnly=options.purchaseRequests===true} filters={purchaseFilter}/><MasterList mobileItem={mobileBook} bind:searchState bind:this={titleList} endpoint="/v1/book-searches" title={t.list} listHeading={t.list} headerActions={listActions} footerLeading={sourceCredit} initialSortBy="name" pageSizeStorageKey="books-page-size" minTableWidth={760} canDetail actionLabel={(item) => (item as Title).name} loadingLabel={t.loading} emptyLabel={t.noBooks} columns={[
+	{#if loaded}<SearchPanel target="books" userId={user?.id ?? null} bind:searchState draftOptions={purchaseOnly?{purchaseRequests:true}:{}} onRestoreOptions={options=>purchaseOnly=options.purchaseRequests===true} filters={purchaseFilter}/><MasterList mobileItem={mobileBook} bind:searchState bind:this={titleList} endpoint="/v1/book-searches" title={t.list} listHeading={t.list} description="" headerActions={listActions} footerLeading={sourceCredit} initialSortBy="name" pageSizeStorageKey="books-page-size" minTableWidth={760} canDetail actionLabel={(item) => (item as Title).name} loadingLabel={t.loading} emptyLabel={t.noBooks} columns={[
 		{ key: 'cover', label: coverText.cover, width: '76px', cell: coverCell, sortable: false },
 		{ key: 'name', label: t.name, width: 'calc(70% - 296px)', cell: titleCell, value: (item) => (item as Title).name, sortable: true },
 		{ key: 'author', label: t.author, width: 30, value: (item) => (item as Title).author ?? '' },
@@ -954,6 +955,6 @@
 	.book-reserve{display:flex;align-items:end;gap:var(--sph-space-8px);margin:0 0 var(--sph-space-14px)}.book-reserve :global(.form-select-field){min-width:180px;max-width:280px;flex:1}
 	@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.book-detail-overview{grid-template-columns:1fr;gap:var(--sph-space-14px)}.book-detail-cover{justify-content:flex-start}.book-reservation-row{align-items:flex-start;flex-direction:column}}
 
- .mobile-book{display:flex;align-items:flex-start;gap:var(--sph-space-10px);min-width:0}.mobile-book>div{min-width:0;flex:1}.mobile-book strong{font-weight:var(--sph-weight-500);overflow-wrap:anywhere}.mobile-book p{margin:var(--sph-space-4px) 0 0;color:var(--muted);font-size:var(--font-size-support);overflow-wrap:anywhere}
+ .mobile-book{display:flex;align-items:flex-start;gap:var(--sph-space-10px);min-width:0}.mobile-book>div{min-width:0;flex:1}.book-title{color:var(--text);font-weight:var(--sph-weight-600);overflow-wrap:anywhere}.mobile-book p{margin:var(--sph-space-4px) 0 0;color:var(--muted);font-size:var(--font-size-support);overflow-wrap:anywhere}
 
 </style>

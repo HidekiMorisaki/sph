@@ -1,5 +1,5 @@
 import { jsPDF } from '../../vendor/jspdf/index.js';
-import { analyticsPeriodError, analyticsText, genderPieSlices, visibleAgeGroups, type AnalyticsData } from '#lib/analytics.js';
+import { analyticsPeriodError, analyticsText, summaryDates, genderPieSlices, visibleAgeGroups, type AnalyticsData } from '#lib/analytics.js';
 import { productName } from '#lib/brand.js';
 import { DISPLAY_LANGUAGES, formatDate, formatMonthYear, type LocalizationSettings } from '#lib/localization.js';
 import { niceAxis } from '#lib/chartAxis.js';
@@ -89,13 +89,14 @@ export function createAnalyticsPdf(data: AnalyticsData, settings: LocalizationSe
 	}
 	header(text.title, 1, pageHeight);
 	const referenceAverageAge = data.annual.at(-1)?.averageAge ?? null;
+	const dates = summaryDates(data.referenceDate, settings);
 	const metrics = [
-		{ name: text.headcount, value: count(data.summary.headcount), unit: text.peopleUnit, note: text.current },
-		{ name: text.hires, value: count(data.summary.hires), unit: text.peopleUnit, note: text.ytd },
-		{ name: text.departures, value: count(data.summary.departures), unit: text.peopleUnit, note: text.ytd },
+		{ name: text.headcount, value: count(data.summary.headcount), unit: text.peopleUnit, note: dates.asOf },
+		{ name: text.hires, value: count(data.summary.hires), unit: text.peopleUnit, note: dates.ytd },
+		{ name: text.departures, value: count(data.summary.departures), unit: text.peopleUnit, note: dates.ytd },
 		{ name: text.referenceAverageAge, value: referenceAverageAge === null ? text.unavailable : ages.format(referenceAverageAge), unit: referenceAverageAge === null ? '' : text.averageAgeUnit, note: text.referenceAverageAgeNote },
-		{ name: text.averageTenure, value: data.summary.averageTenureMonths === null ? '—' : ages.format(data.summary.averageTenureMonths / 12), unit: data.summary.averageTenureMonths === null ? '' : text.averageAgeUnit, note: text.averageTenureNote },
-		{ name: text.turnover, value: data.summary.turnoverRate === null ? text.unavailable : rate(data.summary.turnoverRate).replace(/\s*%$/, ''), unit: data.summary.turnoverRate === null ? '' : '%', note: text.ytd }
+		{ name: text.averageTenure, value: data.summary.averageTenureMonths === null ? '—' : ages.format(data.summary.averageTenureMonths / 12), unit: data.summary.averageTenureMonths === null ? '' : text.averageTenureUnit, note: text.averageTenureNote },
+		{ name: text.turnover, value: data.summary.turnoverRate === null ? text.unavailable : rate(data.summary.turnoverRate).replace(/\s*%$/, ''), unit: data.summary.turnoverRate === null ? '' : '%', note: dates.ytd }
 	];
 	const metricWidth = (pageWidth - 2 * margin - 2 * 12) / 3;
 	for (const [index, metric] of metrics.entries()) {

@@ -73,8 +73,11 @@
 	"ascending": "Ascending",
 	"descending": "Descending",
 	"filters": "Filters",
+	"appliedCondition": "1 condition applied",
 	"appliedConditions": "Applied: {1} conditions",
 	"sortDirection": "Sort direction",
 	"moveUp": "Move up",
-	"moveDown": "Move down"
+	"moveDown": "Move down",
+	"retryList": "Retry",
+	"listLoadFailed": "Could not load {1}."
 }

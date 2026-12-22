@@ -21,4 +21,4 @@
  <MarkdownEditor label={tr('説明','Description')} field="project-description-inline" {value} maxlength={5000} disabled={busy} imageContext={{target:'project',project:project.code}} onUploadState={v=>uploading=v} onValueChange={v=>value=v}/>
  <div class="description-actions"><ActionButton label={tr('キャンセル','Cancel')} disabled={busy||uploading} onclick={close}/><ActionButton label={tr('保存','Save')} variant="primary" disabled={busy||uploading||!dirty} onclick={()=>void save()}/></div>
 </div>
-<style>.description-editor{display:grid;gap:12px;min-width:0}.description-actions{display:flex;justify-content:flex-end;gap:8px}</style>
+<style>.description-editor{display:grid;gap:var(--sph-space-12px);min-width:0}.description-actions{display:flex;justify-content:flex-end;gap:var(--sph-space-8px)}</style>

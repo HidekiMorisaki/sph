@@ -3,6 +3,7 @@
  import FormSection from '../FormSection.svelte';
  import SearchSelect from '../SearchSelect.svelte';
  import ModalActionButton from '../ModalActionButton.svelte';
+ import InfoPopover from '../InfoPopover.svelte';
  import FileInput from '../FileInput.svelte';
  import CodeEditor from '../CodeEditor.svelte';
  import PageTabs from '../PageTabs.svelte';
@@ -42,11 +43,18 @@
    <ModalActionButton label={(ja?'保存':'Save')+(dirty?' *':'')} size="field" onclick={()=>void save()} disabled={busy||!operations.includes(id?'widgets.drafts.update':'widgets.drafts.create')}/>
    <ModalActionButton label={ja?'削除':'Delete'} variant="danger" size="field" onclick={()=>void remove()} disabled={!id||busy||!operations.includes('widgets.drafts.delete')}/>
   </div>
-  <div><FileInput label={ja?'JSON取込':'Import JSON'} field="widget-import" accept="application/json,.json" onchange={upload} disabled={busy}/></div>
-  <div class="export-action"><ModalActionButton label={ja?'JSON出力':'Export JSON'} variant="secondary" size="field" onclick={()=>void download()} disabled={busy}/></div>
+  <div class="wide draft-actions">
+   <FileInput label={ja?'JSON取込':'Import JSON'} field="widget-import" accept="application/json,.json" onchange={upload} disabled={busy}/>
+   <ModalActionButton label={ja?'JSON出力':'Export JSON'} variant="secondary" size="field" onclick={()=>void download()} disabled={busy}/>
+  </div>
  </FormSection>
  <div class="editor-columns">
   <FormSection title={ja?'コード':'Code'} framed columns={2}>
+   {#snippet action()}
+    <InfoPopover label={ja?'コード':'Code'}>
+     {ja?'独自処理は sph.ready() 内で SDK を使って記述します。下書きは本人だけが閲覧できます。プレビューは実データを書き換えません。':'Use the SDK from sph.ready(). Drafts are private. Preview storage is separate from live data.'}
+    </InfoPopover>
+   {/snippet}
    <FormInput label={ja?'ウィジェットID':'Widget ID'} field="widget-code" value={widgetCode} placeholder="custom.calculator" onValueChange={value=>{widgetCode=value;dirty=true;}}/>
    <FormInput label={ja?'バージョン':'Version'} field="widget-version" value={version} placeholder="1.0.0" onValueChange={value=>{version=value;dirty=true;}}/>
    <div class="wide code-panel">
@@ -56,7 +64,6 @@
       {#if tab===key}<CodeEditor field={`widget-source-input-${key}`} label={sourceLabel(key)} language={key==='metadata'?'json':key as CodeLanguage} bind:value={content[key]} onValueChange={()=>dirty=true}/>{/if}
      </div>
     {/each}
-    <p class="field-hint">{ja?'独自処理は sph.ready() 内からSDKを利用します。保存は本人専用です。プレビューは実データを書き換えません。':'Use the SDK from sph.ready(). Drafts are private. Preview storage is separate from live data.'}</p>
     <a href="/widget-sdk" target="_blank" rel="noopener noreferrer">{ja?'SDK・配布手順':'SDK and distribution guide'}</a>
    </div>
   </FormSection>
@@ -65,14 +72,14 @@
    <SearchSelect label={ja?'言語':'Language'} field="widget-preview-language" value={previewLanguage} searchable={false} options={[{value:'ja',label:'日本語'},{value:'en',label:'English'}]} onSelect={value=>previewLanguage=value as 'ja'|'en'}/>
    <SearchSelect label={ja?'テーマ':'Theme'} field="widget-preview-theme" value={previewTheme} searchable={false} options={[{value:'light',label:ja?'ライト':'Light'},{value:'dark',label:ja?'ダーク':'Dark'}]} onSelect={value=>previewTheme=value}/>
    {#if preview}<SearchSelect label={ja?'サイズ':'Size'} field="widget-preview-size" value={previewSize} searchable={false} options={preview.sizes.map(value=>({value,label:value}))} onSelect={value=>previewSize=value}/>{/if}
-   <div class="wide preview-panel">{#if preview}{#key run}<div class="editor-preview" data-theme={previewTheme}><RuntimeWidget definition={preview} size={previewSize} preview={true} language={previewLanguage} theme={previewTheme}/></div>{/key}{:else}<p class="field-hint">{ja?'「実行」でプレビューを開始します。':'Choose Run to start the preview.'}</p>{/if}</div>
+   {#if preview}<div class="wide preview-panel">{#key run}<div class="editor-preview" data-theme={previewTheme}><RuntimeWidget definition={preview} size={previewSize} preview={true} language={previewLanguage} theme={previewTheme}/></div>{/key}</div>{/if}
   </FormSection>
  </div>
  {/if}
 </div>
 <style>
  .editor-page{display:grid;min-width:0;gap:var(--sph-space-16px)}.editor-columns{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--sph-space-16px);align-items:start}
- .editor-columns>:global(.app-form-section){grid-column:auto}.draft-actions,.preview-actions{display:flex;flex-wrap:wrap;gap:var(--sph-space-8px);min-width:0}.draft-actions,.export-action{align-self:end}
- .wide{min-width:0}.editor-preview{border:1px solid var(--border);min-height:240px}.field-hint{margin:var(--sph-space-12px) 0;color:var(--muted);font-size:var(--font-size-support);font-weight:var(--sph-weight-400);line-height:var(--sph-leading-1-6)}a{color:var(--action-primary)}
+ .editor-columns>:global(.app-form-section){grid-column:auto}.draft-actions,.preview-actions{display:flex;flex-wrap:wrap;gap:var(--sph-space-8px);min-width:0}.draft-actions{align-self:end}
+ .wide{min-width:0}.editor-preview{border:1px solid var(--border);min-height:240px}a{display:inline-flex;align-items:center;min-height:44px;color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px}
  @media(max-width:1100px){.editor-columns{grid-template-columns:minmax(0,1fr)}}
 </style>

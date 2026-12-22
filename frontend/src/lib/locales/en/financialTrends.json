@@ -1,5 +1,10 @@
 {
 	"description": "Annual STRAC trends across published branches. Installer samples use fictional exchange rates.",
+	"annualFigures": "Annual figures",
+	"profitChange": "Change in net profit",
+	"margin": "Net profit margin",
+	"marginHelp": "Net profit divided by revenue. Not calculated for zero revenue.",
+	"comparisonHelp": "Changes compare consecutive years within this period. Published branches may vary by year.",
 	"startYear": "Start year",
 	"endYear": "End year",
 	"chartTitle": "Business performance and structure (STRAC trends)",

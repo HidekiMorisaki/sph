@@ -30,7 +30,7 @@
  function closeNow() { onClose(); void tick().then(() => returnFocus?.focus({ preventScroll: true })); }
  function close() { if (saving) return; if (dirty) discard = true; else closeNow(); }
  async function save(event: SubmitEvent) {
-  event.preventDefault(); error = ''; savedNotice = false;
+  event.preventDefault(); if (saving) return; error = ''; savedNotice = false;
   if (!name.trim()) { error = 'invalidName'; focusField('teamName'); return; }
   saving = true;
   try {

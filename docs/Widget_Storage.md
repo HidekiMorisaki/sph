@@ -1,6 +1,6 @@
-SDK v2 widgets use this same per-instance REST storage. Code runs in a Worker and calls storage through the host SDK; it does not receive a session or direct database access. See [Widget SDK](Widget_SDK.md). Preview storage is temporary and separate from actual records.
-
 # Widget storage and declarative record UI
+
+SDK v2 widgets use this same per-instance REST storage. Code runs in a Worker and calls storage through the host SDK; it does not receive a session or direct database access. See [Widget SDK](Widget_SDK.md). Preview storage is temporary and separate from actual records.
 
 This is the shared storage contract used by the current widget system. Released
 m0046 includes `widget_records`; SDK runtime widgets use the same per-instance

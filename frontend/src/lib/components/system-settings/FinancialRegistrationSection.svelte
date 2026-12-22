@@ -17,6 +17,7 @@
 	import FinancialStracPreview from '#lib/components/FinancialStracPreview.svelte';
 	import LoadingSpinner from '#lib/components/LoadingSpinner.svelte';
 	import ModalBackdrop from '#lib/components/ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
 	import SearchSelect from '#lib/components/SearchSelect.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
 	import { formatFinancialAmount, type FinancialCurrency } from '#lib/financial-currency.js';
@@ -328,7 +329,7 @@
 			<p class="rate-note">{text.rateHint} {text.rateCreditPrefix}<a href={bojHome} target="_blank" rel="noopener noreferrer">{text.rateCreditLink}</a>{text.rateCreditSuffix}</p>
 			{#if editing && !preview}<ModalBackdrop>
 				<dialog bind:this={editorDialog} class="app-modal monthly-editor-dialog" open aria-modal="true" aria-labelledby="monthly-editor-title">
-					<header><div><p class="app-detail-pretitle">{editing.branchName} · {periodLabel()}</p><h2 id="monthly-editor-title">{text.edit}</h2></div><IconActionButton class="app-modal-close" type="button" aria-label={text.close} disabled={saving || previewBusy} onclick={requestEditorClose} data-button-scope="button-0d44d83861"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
+					<header><div><p class="app-detail-pretitle">{editing.branchName} · {periodLabel()}</p><h2 id="monthly-editor-title">{text.edit}</h2></div><ModalMove/><IconActionButton class="app-modal-close" type="button" aria-label={text.close} disabled={saving || previewBusy} onclick={requestEditorClose} data-button-scope="button-0d44d83861"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
 					<form class="app-modal-form" novalidate onsubmit={(event) => { event.preventDefault(); void save(); }}>
 						<div class="app-modal-form-body monthly-editor-body">
 							{#if editError}<StatusNotice message={editError} tone="error" onDismiss={() => editError = ''} />{/if}

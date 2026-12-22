@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickerPosition, trackPicker } from './picker-position.js';
 	import { localization } from '#lib/localization.js';
 	import { localeMessages, formatLocaleTemplate } from '#lib/locale-messages.js';
 	import {searchMessages} from '#lib/search.js';
@@ -27,17 +28,7 @@
 	function close(focus = false) { if (panel?.matches(':popover-open')) panel.hidePopover(); open = false; query = ''; active = 0; if (focus) void tick().then(() => trigger?.focus()); }
 	function positionPanel() {
 		if (!panel || !trigger) return;
-		const rect = trigger.getBoundingClientRect();
-		const edge = 8;
-		const gap = 4;
-		const width = Math.min(rect.width, window.innerWidth - edge * 2);
-		const height = panel.offsetHeight;
-		const spaceBelow = window.innerHeight - edge - rect.bottom;
-		const spaceAbove = rect.top - edge;
-		const openAbove = spaceBelow < height && spaceAbove > spaceBelow;
-		const top = openAbove ? rect.top - gap - height : rect.bottom + gap;
-		const left = Math.max(edge, Math.min(rect.left, window.innerWidth - edge - width));
-		panelStyle = `position:fixed;top:${Math.max(edge, Math.min(top, window.innerHeight - edge - height))}px;left:${left}px;right:auto;bottom:auto;width:${width}px;margin:0;visibility:visible`;
+		panelStyle = pickerPosition(panel, trigger);
 	}
 	async function show(initial = '') {
 		if (disabled) return;
@@ -68,14 +59,7 @@
 	}
 	function blur(event: FocusEvent) { if (open && !(event.relatedTarget instanceof Node && root?.contains(event.relatedTarget))) close(); }
 	$effect(() => {
-		if (!open) return;
-		const reposition = () => positionPanel();
-		window.addEventListener('resize', reposition);
-		window.addEventListener('scroll', reposition, true);
-		return () => {
-			window.removeEventListener('resize', reposition);
-			window.removeEventListener('scroll', reposition, true);
-		};
+		if (open && panel) return trackPicker(panel, positionPanel);
 	});
 </script>
 
@@ -91,6 +75,14 @@
 <style>
 	.form-multi-select-field{display:grid;gap:var(--sph-space-6px);min-width:0;color:var(--text);font-size:var(--font-size-support);font-weight:var(--sph-weight-500)}.form-multi-select-picker{position:relative;min-width:0}.required,.field-error{color:var(--danger,var(--sph-color-danger))}.field-error{display:block;font-size:var(--font-size-support);line-height:var(--sph-leading-1-6)}
 	.form-multi-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:var(--sph-space-8px);width:100%;height:36px;margin:0;padding:0 var(--sph-space-12px);background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--border);border-radius:var(--sph-radius-4px);text-align:left;font-size:var(--font-size-body);font-weight:var(--sph-weight-400)}.form-multi-select-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.form-multi-select-trigger.unselected{color:var(--sph-color-placeholder-light)!important}:global(html[data-theme='dark']) .form-multi-select-trigger.unselected{color:var(--sph-color-placeholder-dark)!important}.form-multi-select-trigger:focus-visible,.form-multi-select-trigger[aria-expanded='true']{border-color:var(--sph-color-accent);outline:0;box-shadow:var(--sph-shadow-focus)}.form-multi-select-trigger.invalid{border-color:var(--danger,var(--sph-color-danger))}.form-multi-select-trigger:disabled{cursor:not-allowed;opacity:.7}.form-multi-select-trigger svg{flex:none;width:10px;height:6px;fill:none;stroke:var(--sph-color-input-muted);stroke-width:1.5}.form-multi-select-trigger[aria-expanded='true'] svg{transform:rotate(180deg)}
-	.form-multi-select-options{position:fixed;box-sizing:border-box;max-height:calc(100dvh - 16px);overflow-y:auto;padding:var(--sph-space-3px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--sph-shadow-select)}.form-multi-select-search{display:block;width:100%;height:30px;margin:0 0 var(--sph-space-3px);padding:0 var(--sph-space-8px);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--sph-radius-4px);font-size:var(--font-size-body);outline:none}.form-multi-select-search:focus{border-color:var(--sph-color-accent);box-shadow:var(--sph-shadow-focus-small)}.option-list{max-height:164px;overflow-y:auto}.option-list button{display:block;width:100%;min-height:32px;margin:0;padding:var(--sph-space-5px) var(--sph-space-7px);background:transparent!important;color:var(--text)!important;border:0;border-radius:var(--sph-radius-3px);text-align:left;font-size:var(--font-size-body);line-height:var(--sph-leading-1-4)}.option-list button:hover,.option-list button:focus-visible,.option-list button.active{background:var(--surface-secondary)!important;outline:0}.option-list button:hover{background:var(--surface-hover,var(--surface-secondary))!important;outline:0}.option-list button.selected{background:var(--sph-color-accent)!important;color:var(--sph-color-on-emphasis)!important}.form-multi-select-empty{margin:var(--sph-space-6px);color:var(--muted);font-size:var(--font-size-support);font-weight:var(--sph-weight-400)}
-	.selected-values{display:flex;min-width:0;align-items:center;gap:var(--sph-space-4px);margin:0 0 var(--sph-space-3px);padding:var(--sph-space-3px);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}.selected-values>span{display:inline-flex;flex:none;align-items:center;gap:var(--sph-space-4px);min-height:22px;padding:var(--sph-space-2px) var(--sph-space-5px) var(--sph-space-2px) var(--sph-space-8px);background:var(--sph-color-accent-overlay-12);color:var(--sph-color-accent-hover);border:1px solid var(--sph-color-accent-overlay-28);border-radius:var(--sph-radius-999px);font-size:var(--font-size-support);font-weight:var(--sph-weight-600);white-space:nowrap}.selected-values button{display:grid;width:16px;height:16px;margin:0;padding:0;place-items:center;background:transparent!important;color:inherit!important;border:0;border-radius:50%;font-size:var(--sph-type-14px);line-height:var(--sph-leading-1)}.selected-values button:hover,.selected-values button:focus-visible{background:var(--sph-color-accent-overlay-16)!important;outline:0}.selected-values button:hover{background:var(--surface-hover,var(--sph-color-accent-overlay-16))!important;outline:0}
+	.form-multi-select-options{position:fixed;box-sizing:border-box;max-height:calc(100dvh - 16px);overflow-y:auto;padding:var(--sph-space-3px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--sph-shadow-select)}.form-multi-select-search{display:block;width:100%;height:30px;margin:0 0 var(--sph-space-3px);padding:0 var(--sph-space-8px);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--sph-radius-4px);font-size:var(--font-size-body);outline:none}.form-multi-select-search:focus{border-color:var(--sph-color-accent);box-shadow:var(--sph-shadow-focus-small)}.option-list{max-height:164px;overflow-y:auto}.option-list button{display:block;width:100%;min-height:32px;margin:0;padding:var(--sph-space-5px) var(--sph-space-7px);background:transparent!important;color:var(--text)!important;border:0;border-radius:var(--sph-radius-3px);text-align:left;font-size:var(--font-size-body);line-height:var(--sph-leading-1-4)}.option-list button:hover,.option-list button:focus-visible,.option-list button.active{background:var(--surface-secondary)!important;outline:0}.option-list button:hover{background:var(--surface-hover,var(--surface-secondary))!important;outline:0}.option-list button.selected{background:var(--surface-secondary)!important;color:var(--text)!important;box-shadow:inset 4px 0 var(--sph-color-accent)}.form-multi-select-empty{margin:var(--sph-space-6px);color:var(--muted);font-size:var(--font-size-support);font-weight:var(--sph-weight-400)}
+	.selected-values{display:flex;min-width:0;align-items:center;gap:var(--sph-space-4px);margin:0 0 var(--sph-space-3px);padding:var(--sph-space-3px);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}.selected-values>span{display:inline-flex;flex:none;align-items:center;gap:var(--sph-space-4px);min-height:22px;padding:var(--sph-space-2px) var(--sph-space-5px) var(--sph-space-2px) var(--sph-space-8px);background:var(--sph-color-accent-overlay-12);color:var(--text);border:1px solid var(--sph-color-accent-overlay-28);border-radius:var(--sph-radius-999px);font-size:var(--font-size-support);font-weight:var(--sph-weight-600);white-space:nowrap}.selected-values button{display:grid;width:16px;height:16px;margin:0;padding:0;place-items:center;background:transparent!important;color:inherit!important;border:0;border-radius:50%;font-size:var(--sph-type-14px);line-height:var(--sph-leading-1)}.selected-values button:hover,.selected-values button:focus-visible{background:var(--sph-color-accent-overlay-16)!important;outline:0}.selected-values button:hover{background:var(--surface-hover,var(--sph-color-accent-overlay-16))!important;outline:0}
+	@media (any-pointer:coarse){
+		.form-multi-select-trigger,.form-multi-select-search,.option-list button{min-height:44px}
+		.selected-values{flex-wrap:wrap;max-height:116px;overflow-y:auto;overflow-x:hidden}
+		.selected-values>span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+		.selected-values button{width:44px;height:44px;flex:none;font-size:var(--font-size-body)}
+		.option-list button{overflow-wrap:anywhere}
+	}
+	.form-multi-select-search::placeholder{color:var(--text)!important;opacity:1}
 </style>

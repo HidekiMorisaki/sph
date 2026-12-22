@@ -34,8 +34,6 @@ vendor/npm/prepare.mjs
 vendor/npm/verify.mjs
 vendor/npm/helpers.cjs
 vendor/npm/manifest.json
-gateway/patches/go-jose-v3-jwk.go
-gateway/patches/go-jose-v3.json
 vendor/npm/archive.mjs
 vendor/npm/install.mjs
 vendor/npm/run.mjs

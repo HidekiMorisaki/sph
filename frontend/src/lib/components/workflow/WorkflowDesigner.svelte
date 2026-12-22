@@ -1,5 +1,6 @@
 <script lang="ts">
  import { randomIdentifier } from '#lib/random-identifier.js';
+ import LayoutAdjustment from '#lib/components/LayoutAdjustment.svelte';
  import InfoPopover from '#lib/components/InfoPopover.svelte';
  import ActionButton from '#lib/components/ActionButton.svelte';
  import ControlButton from '#lib/components/ControlButton.svelte';
@@ -42,7 +43,7 @@
  function formContent(value:Template){return {name:value.name,description:value.description,definition:value.definition};}
  function historyValue(scope:SaveScope){return JSON.stringify(scope==='form'?formContent(draft):draft.route);}
  function snapshot(scope:SaveScope='form'){notice='';const current=historyValue(scope);if(scope==='route'){if(routeUndo.at(-1)!==current)routeUndo=[...routeUndo.slice(-49),current];routeRedo=[];}else{if(undo.at(-1)!==current)undo=[...undo.slice(-49),current];redo=[];}}
- function recordEdit(e:Event){const node=e.target as HTMLElement;if(node.closest('.route'))snapshot('route');else if(node.closest('.basics,.properties'))snapshot();}
+ function recordEdit(e:Event){const node=e.target as HTMLElement;if(node.closest('.layout-adjustment'))return;if(node.closest('.route'))snapshot('route');else if(node.closest('.basics,.properties'))snapshot();}
  let previewAttachments=$state<Attachment[]>([]),previewFile=$state<Attachment|null>(null);
  const previewUrls=new Map<string,string>();
  async function previewUpload(files:File[]){
@@ -197,6 +198,18 @@
   const current=columns,width=Math.max(columnMin(side),Math.min(columnMax(side),value));
   partsWidth=side==='parts'?width:current.parts;propertiesWidth=side==='properties'?width:current.properties;
  }
+ function readColumns(){
+  return (['parts','properties'] as const).map(side=>({
+   label:side==='parts'?t('部品 (px)','Components (px)'):t('プロパティ (px)','Properties (px)'),
+   value:Math.round(columns[side]),min:Math.min(Math.round(columns[side]),Math.round(columnMin(side))),
+   max:side==='parts'?420:480,step:10
+  }));
+ }
+ function applyColumns([left,right]:number[]){
+  if(left+right>editorWidth-236)return t('中央のフォームに 220 px 以上の幅を残してください。','Leave at least 220 px for the form.');
+  partsWidth=left;propertiesWidth=right;
+ }
+ function resetColumns(){partsWidth=undefined;propertiesWidth=undefined;}
  function startColumnResize(event:PointerEvent,side:ColumnSide){
   if(event.button!==0)return;event.preventDefault();
   columnResize={side,start:event.clientX,width:columns[side],parts:partsWidth,properties:propertiesWidth};
@@ -228,6 +241,28 @@
   if(!undo.includes(resizing.previous)){snapshot();materializeFieldGrid(draft.definition.fields);}p.list[p.index].grid=next;
  }
  function finishResize(cancel=false){if(!resizing)return;if(cancel){draft={...draft,...JSON.parse(resizing.previous)};undo=resizing.history;redo=resizing.future;}resizing=null;}
+ function readEdges(){
+  const p=locate(selectedId);
+  if(!p)return [];
+  const g=fieldGrid(p.list).find(item=>item.field.id===selectedId)!.grid;
+  return [
+   {label:t('左端の列','Left column'),value:g.column,min:1,max:FORM_GRID_COLUMNS},
+   {label:t('右端の列','Right column'),value:g.column+g.width-1,min:1,max:FORM_GRID_COLUMNS},
+   {label:t('上端の行','Top row'),value:g.row,min:1,max:FORM_GRID_ROWS},
+   {label:t('下端の行','Bottom row'),value:g.row+g.height-1,min:1,max:FORM_GRID_ROWS}
+  ];
+ }
+ function applyEdges([column,right,row,bottom]:number[]){
+  const p=locate(selectedId);
+  if(!p||busy)return;
+  const next:FieldGrid={scale:2,column,row,width:right-column+1,height:bottom-row+1};
+  if(next.width<1||next.height<1)return t('右端は左端以降の列、下端は上端以降の行にしてください。','The right and bottom edges must not precede the left and top edges.');
+  if(next.height>120)return t('高さは 120 行以内にしてください。','Limit the height to 120 rows.');
+  if(!canPlaceField(p.list,selectedId,next))return t('他の項目と重ならない範囲を指定してください。','Choose cells that do not overlap another field.');
+  const current=fieldGrid(p.list).find(item=>item.field.id===selectedId)!.grid;
+  if(current.column===column&&current.row===row&&current.width===next.width&&current.height===next.height)return;
+  endPlacement(false);snapshot();materializeFieldGrid(draft.definition.fields);p.list[p.index].grid=next;
+ }
  function keyboardResize(event:KeyboardEvent,id:string,edge:GridEdge){
   const horizontal=['left','right'].includes(edge),negative=horizontal?'ArrowLeft':'ArrowUp',positive=horizontal?'ArrowRight':'ArrowDown';
   if(![negative,positive].includes(event.key))return;event.preventDefault();const p=locate(id);if(!p)return;
@@ -304,12 +339,13 @@
   <div id="workflow-designer-mode-design" role="tabpanel" aria-labelledby="workflow-designer-mode-design-tab" class="editor-grid" class:resizing-columns={columnResize!==null} bind:clientWidth={editorWidth} style:--parts-width={columns.parts+'px'} style:--properties-width={columns.properties+'px'}>
    <aside id="workflow-parts-panel" class="parts" class:mobile-active={mobilePanel==='parts'}><div class="library-tabs"><PageTabs embedded idPrefix="workflow-library" label={t('部品と構造','Components and outline')} bind:active={libraryPanel} tabs={[{id:'parts',label:t('部品','Components')},{id:'outline',label:t('構造','Outline')}]}/></div><div id="workflow-library-parts" class="library-panel" role="tabpanel" aria-labelledby="workflow-library-parts-tab" hidden={libraryPanel!=='parts'}><Control field="workflow-part-search" label={t('部品を検索','Find component')} placeholder={t('部品を検索…','Find a component…')} bind:value={search}/><Control field="workflow-destination" label={t('追加・移動先','Destination')} kind="select" bind:value={target} options={[{value:'',label:t('フォーム直下','Form root')},...all.filter(isContainer).map(f=>({value:f.id,label:paths.get(f.id)??f.label}))]}/><div class="parts-list">{#each fieldTypes.filter(type=>partNames[type][ja?0:1].toLowerCase().includes(search.toLowerCase())) as type}<ControlButton type="button" disabled={busy||!availableParts[type]} draggable={!busy&&!!availableParts[type]} ondragstart={e=>dragPart(e,type)} ondragend={()=>{dragging='';outside=false;}} onclick={()=>add(type)} data-button-scope="button-79bb5e7bf8">＋ {partNames[type][ja?0:1]}</ControlButton>{/each}</div></div><div id="workflow-library-outline" class="library-panel" role="tabpanel" aria-labelledby="workflow-library-outline-tab" hidden={libraryPanel!=='outline'}>{@render tree(draft.definition.fields,0)}</div></aside>
    {@render columnHandle('parts')}
-   <div role="region" aria-label={t('フォーム構成','Form layout')} bind:this={canvasElement} ondragover={e=>e.preventDefault()} ondrop={canvasDrop} class="canvas" class:mobile-active={mobilePanel==='canvas'}><div class="canvas-header"><div class="canvas-title"><h3>{t('フォーム構成','Form layout')}</h3><InfoPopover label={t('配置とサイズ変更の説明','Placement and resizing help')}><p>{t('空きセルへ配置し、カードの上下左右の枠線をドラッグしてサイズを変更できます。','Drop into empty cells. Drag any card edge to resize it.')}</p></InfoPopover></div><div class="canvas-toolbar" role="toolbar" aria-label={t('フォーム編集操作','Form editing actions')}><ActionButton type="button" onclick={()=>restore(true)} disabled={!undo.length||busy} variant="secondary" data-button-scope="button-79bb5e7bf8">{t('元に戻す','Undo')}</ActionButton><ActionButton type="button" onclick={()=>restore(false)} disabled={!redo.length||busy} variant="secondary" data-button-scope="button-79bb5e7bf8">{t('やり直す','Redo')}</ActionButton><ActionButton type="button" class="primary" disabled={busy||!draft.name.trim()||issues.length>0||!!draft.templateKey&&!formDirty} onclick={()=>save('form')} variant="primary" data-button-scope="button-79bb5e7bf8">{t('保存','Save')}</ActionButton></div></div>{#if !all.length}<div class="empty">{t('左の部品一覧から項目を追加してください。','Add fields from the component library.')}</div>{/if}{#if placement}<div class="placement-help"><p role="status">{error||t('矢印キーでセルを選び、Enterで配置します。Escで取り消します。','Use the arrow keys to select a cell and Enter to place. Press Escape to cancel.')}</p><ActionButton type="button" variant="secondary" onclick={()=>endPlacement(true)}>{t('配置を取り消す','Cancel placement')}</ActionButton></div>{/if}
+   <div role="region" aria-label={t('フォーム構成','Form layout')} bind:this={canvasElement} ondragover={e=>e.preventDefault()} ondrop={canvasDrop} class="canvas" class:mobile-active={mobilePanel==='canvas'}><div class="canvas-header"><div class="canvas-title"><h3>{t('フォーム構成','Form layout')}</h3><InfoPopover label={t('配置とサイズ変更の説明','Placement and resizing help')}><p>{t('空きセルに配置してから、プロパティの「位置とサイズ」で各辺の行と列を指定するか、枠線をドラッグします。','Place a field in empty cells. Use Position and size in Properties to set the edges, or drag an edge.')}</p></InfoPopover>{#if viewportWidth>850}<LayoutAdjustment icon="width" label={t('左右の列幅を変更','Resize side columns')} read={readColumns} apply={applyColumns} reset={resetColumns} resetLabel={t('初期幅に戻す','Restore default widths')}/>{/if}</div><div class="canvas-toolbar" role="toolbar" aria-label={t('フォーム編集操作','Form editing actions')}><ActionButton type="button" onclick={()=>restore(true)} disabled={!undo.length||busy} variant="secondary" data-button-scope="button-79bb5e7bf8">{t('元に戻す','Undo')}</ActionButton><ActionButton type="button" onclick={()=>restore(false)} disabled={!redo.length||busy} variant="secondary" data-button-scope="button-79bb5e7bf8">{t('やり直す','Redo')}</ActionButton><ActionButton type="button" class="primary" disabled={busy||!draft.name.trim()||issues.length>0||!!draft.templateKey&&!formDirty} onclick={()=>save('form')} variant="primary" data-button-scope="button-79bb5e7bf8">{t('保存','Save')}</ActionButton></div></div>{#if !all.length}<div class="empty">{t('左の部品一覧から項目を追加してください。','Add fields from the component library.')}</div>{/if}{#if placement}<div class="placement-help"><p role="status">{error||t('矢印キーでセルを選び、Enterで配置します。Escで取り消します。','Use the arrow keys to select a cell and Enter to place. Press Escape to cancel.')}</p><ActionButton type="button" variant="secondary" onclick={()=>endPlacement(true)}>{t('配置を取り消す','Cancel placement')}</ActionButton></div>{/if}
 {@render canvas(draft.definition.fields,0)}</div>
    {@render columnHandle('properties')}
    <aside id="workflow-properties-panel" class="properties" class:mobile-active={mobilePanel==='properties'}><h3>{t('プロパティ','Properties')}</h3>
     {#if selected}
      <p class="part-type">{partNames[selected.type][ja?0:1]}</p>
+     <LayoutAdjustment label={t('位置とサイズ','Position and size')} read={readEdges} apply={applyEdges} disabled={busy}/>
      <Control field="workflow-field-label" label={t('ラベル','Label')} required value={selected.label} onValueChange={v=>edit('label',v)}/>
      <Control field="workflow-field-help" label={t('説明','Help text')} kind="textarea" value={selected.help??''} onValueChange={v=>edit('help',v)}/>
      {#if !isContainer(selected)&&!isDisplay(selected)}
@@ -347,7 +383,7 @@
 {#snippet columnHandle(side:ColumnSide)}
  <!-- Focusable separators are interactive window splitters with arrow-key resizing. -->
  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
- <div class="column-resizer" data-column-resizer={side} role="separator" tabindex="0" aria-orientation="vertical" aria-controls={side==='parts'?'workflow-parts-panel':'workflow-properties-panel'} aria-label={side==='parts'?t('部品カラムの幅','Component library column width'):t('プロパティカラムの幅','Properties column width')} aria-valuemin={Math.round(columnMin(side))} aria-valuemax={Math.round(columnMax(side))} aria-valuenow={Math.round(columns[side])} title={t('ドラッグまたは左右キーで幅を変更。ダブルクリックで元の幅に戻します。','Drag or use arrow keys to resize. Double-click to reset widths.')} onpointerdown={e=>startColumnResize(e,side)} onpointermove={moveColumnResize} onpointerup={()=>finishColumnResize()} onpointercancel={()=>finishColumnResize(true)} onlostpointercapture={()=>finishColumnResize()} onkeydown={e=>columnKeydown(e,side)} ondblclick={()=>{partsWidth=undefined;propertiesWidth=undefined;}}></div>
+ <div class="column-resizer" data-column-resizer={side} role="separator" tabindex="0" aria-orientation="vertical" aria-controls={side==='parts'?'workflow-parts-panel':'workflow-properties-panel'} aria-label={side==='parts'?t('部品カラムの幅','Component library column width'):t('プロパティカラムの幅','Properties column width')} aria-valuemin={Math.round(columnMin(side))} aria-valuemax={Math.round(columnMax(side))} aria-valuenow={Math.round(columns[side])} title={t('ドラッグまたは左右キーで幅を変更。ダブルクリックで元の幅に戻します。','Drag or use arrow keys to resize. Double-click to reset widths.')} onpointerdown={e=>startColumnResize(e,side)} onpointermove={moveColumnResize} onpointerup={()=>finishColumnResize()} onpointercancel={()=>finishColumnResize(true)} onlostpointercapture={()=>finishColumnResize()} onkeydown={e=>columnKeydown(e,side)} ondblclick={resetColumns}></div>
 {/snippet}
 {#snippet tree(fields:Field[],depth:number)}
  {#each fields as f(f.id)}

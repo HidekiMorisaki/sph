@@ -4,6 +4,7 @@
 	import DiscardChangesDialog from '#lib/components/DiscardChangesDialog.svelte';
 	import FormSection from '#lib/components/FormSection.svelte';
 	import ModalBackdrop from '#lib/components/ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
 	import ModalActionButton from '#lib/components/ModalActionButton.svelte';
 	import SearchSelect from '#lib/components/SearchSelect.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
@@ -109,7 +110,7 @@
 <svelte:window onkeydown={handleKeydown} />
 <ModalBackdrop>
 	<dialog bind:this={dialogElement} class="app-modal app-modal--compact entry-dialog" open aria-modal="true" aria-labelledby="entry-dialog-title">
-		<header><h2 id="entry-dialog-title">{entry ? text.editEntry : text.addEntry}</h2><IconActionButton class="app-modal-close" type="button" aria-label={text.closeEntry} disabled={saving} onclick={requestClose} data-button-scope="button-a2dc2c8802"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
+		<header><h2 id="entry-dialog-title">{entry ? text.editEntry : text.addEntry}</h2><ModalMove/><IconActionButton class="app-modal-close" type="button" aria-label={text.closeEntry} disabled={saving} onclick={requestClose} data-button-scope="button-a2dc2c8802"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
 		<form class="app-modal-form" novalidate onsubmit={(event) => { event.preventDefault(); void save(); }}>
 			<div class="app-modal-form-body entry-form-body">
 				{#if formError}<StatusNotice title={text.entrySaveHeading} message={formError} tone="error" onDismiss={() => formError = ''} />{/if}

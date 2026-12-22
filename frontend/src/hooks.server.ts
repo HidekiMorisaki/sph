@@ -27,6 +27,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			} });
 		}
 		event.locals.canManageDevelopment = preferences?.canManageSystemSettings === true;
+		event.locals.listDensity = preferences?.listDensity ?? 'standard';
 		event.locals.themeId = preferences?.themeId ?? DEFAULT_THEME_ID;
 		event.locals.initialLocalization = preferences ? { timeZone: preferences.timeZone, displayLanguage: preferences.displayLanguage, displayCurrency: preferences.displayCurrency } : { ...DEFAULT_LOCALIZATION };
 		event.locals.displayLanguage = event.locals.initialLocalization.displayLanguage;
@@ -34,6 +35,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const preloads = createHtmlPreloads();
 	return resolve(event, {
 		preload: preloads.preload,
-		transformPageChunk: ({ html }) => preloads.transform(html.replace('<html lang="en"', `<html lang="${event.locals.displayLanguage ?? 'en'}"`).replace('data-ui-theme="slate"', `data-ui-theme="${event.locals.themeId ?? DEFAULT_THEME_ID}"`))
+		transformPageChunk: ({ html }) => preloads.transform(html.replace('<html lang="en"', `<html lang="${event.locals.displayLanguage ?? 'en'}"`).replace('data-list-density="standard"', `data-list-density="${event.locals.listDensity ?? 'standard'}"`).replace('data-ui-theme="slate"', `data-ui-theme="${event.locals.themeId ?? DEFAULT_THEME_ID}"`))
 	});
 };

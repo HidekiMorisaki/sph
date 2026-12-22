@@ -1,9 +1,16 @@
 <script lang="ts">
+ import '#lib/styles/account-entry.css';
+ import InfoPopover from '#lib/components/InfoPopover.svelte';
  import ActionButton from '#lib/components/ActionButton.svelte';
 	import { onMount, tick } from 'svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
 
+	import ja from '#lib/locales/ja/login.json';
+	import en from '#lib/locales/en/login.json';
+
+	let language = $state<'ja' | 'en'>('en');
+	const text = $derived(language === 'ja' ? ja.accountSetup : en.accountSetup);
 	let token = $state('');
 	let ready = $state(false);
 	let password = $state('');
@@ -14,6 +21,7 @@
 	let passwordError=$state('');let confirmError=$state('');let passwordInput=$state<HTMLInputElement>();let confirmInput=$state<HTMLInputElement>();
 
 	onMount(() => {
+		language = /^ja(-|$)/i.test(navigator.language) ? 'ja' : 'en';
 		token = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
 		window.history.replaceState(null, '', window.location.pathname + window.location.search);
 		ready = true;
@@ -21,8 +29,8 @@
 
 	async function complete() {
 		error = '';
-		passwordError=password.length>=12&&/[a-z]/.test(password)&&/[A-Z]/.test(password)&&/\d/.test(password)?'':'Use at least 12 characters with uppercase, lowercase, and numbers.';
-		confirmError=!confirmPassword?'Confirm your password.':password!==confirmPassword?'Passwords do not match.':'';
+		passwordError=password.length>=12&&/[a-z]/.test(password)&&/[A-Z]/.test(password)&&/\d/.test(password)?'':text.passwordRules;
+		confirmError=!confirmPassword?text.confirmationRequired:password!==confirmPassword?text.mismatch:'';
 		if(passwordError||confirmError){await tick();(passwordError?passwordInput:confirmInput)?.focus();return;}
 		loading = true;
 		try {
@@ -31,39 +39,39 @@
 				headers: { 'content-type': 'application/json', 'x-account-invitation': token },
 				body: JSON.stringify({ password })
 			});
-			if (!response.ok) { error = 'This invitation is invalid or has expired. Ask your system administrator for a new link.'; return; }
+			if (!response.ok) { error = text.invitationInvalid; return; }
 			completed = true;
 			token = '';
 			password = '';
 			confirmPassword = '';
-		} catch { error = 'Unable to complete account setup. Try again.'; }
+		} catch { error = text.setupFailed; }
 		finally { loading = false; }
 	}
 </script>
 
-<PageTitle title="Set up your account" />
+<PageTitle title={text.setupTitle} />
 <svelte:head><meta name="referrer" content="no-referrer" /></svelte:head>
 
-<main class="setup-page"><section class="setup-card">
-	{#if !ready}<p>Checking invitation…</p>
-	{:else if completed}<h1>Account ready</h1><p>Your password is set. Sign in using your email address.</p><a href="/">Go to sign in</a>
-	{:else if !token}<h1>Invitation unavailable</h1><p>Open the invitation link you received from your system administrator. If it has expired, ask for a new link.</p><a href="/">Go to sign in</a>
-	{:else}<h1>Set up your account</h1><p>Choose a password to activate your account. The invitation link can be used only once.</p>
+<main lang={language} class="account-entry setup-page"><section class="entry-card setup-card">
+	{#if !ready}<p>{text.checkingInvitation}</p>
+	{:else if completed}<h1>{text.setupComplete}</h1><p>{text.setupSignIn}</p><a class="app-primary-action" href="/">{text.goToSignIn}</a>
+	{:else if !token}<h1>{text.invitationUnavailable}</h1><p>{text.invitationHelp}</p><a class="app-primary-action" href="/">{text.goToSignIn}</a>
+	{:else}<h1>{text.setupTitle}</h1><p>{text.setupHelp}</p>
 		<form novalidate onsubmit={(event) => { event.preventDefault(); void complete(); }}>
-			<label>New password<input bind:this={passwordInput} bind:value={password} type="password" autocomplete="new-password" minlength="12" maxlength="1024" aria-invalid={!!passwordError} aria-describedby={passwordError?'setup-password-error':undefined} oninput={()=>passwordError=''} />{#if passwordError}<small id="setup-password-error" class="field-error">{passwordError}</small>{/if}</label>
-			<label>Confirm password<input bind:this={confirmInput} bind:value={confirmPassword} type="password" autocomplete="new-password" minlength="12" maxlength="1024" aria-invalid={!!confirmError} aria-describedby={confirmError?'setup-confirm-error':undefined} oninput={()=>confirmError=''} />{#if confirmError}<small id="setup-confirm-error" class="field-error">{confirmError}</small>{/if}</label>
+			<div class="password-field">
+				<div class="password-heading"><label for="setup-password">{text.newPassword}</label><InfoPopover label={text.newPassword}>{text.passwordRules}</InfoPopover></div>
+				<input id="setup-password" bind:this={passwordInput} bind:value={password} type="password" autocomplete="new-password" minlength="12" maxlength="1024" aria-invalid={!!passwordError} aria-describedby={passwordError?'setup-password-error':undefined} oninput={()=>passwordError=''} />
+				{#if passwordError}<small id="setup-password-error" class="field-error">{passwordError}</small>{/if}
+			</div>
+			<label>{text.confirmPassword}<input bind:this={confirmInput} bind:value={confirmPassword} type="password" autocomplete="new-password" minlength="12" maxlength="1024" aria-invalid={!!confirmError} aria-describedby={confirmError?'setup-confirm-error':undefined} oninput={()=>confirmError=''} />{#if confirmError}<small id="setup-confirm-error" class="field-error">{confirmError}</small>{/if}</label>
 			{#if error}<StatusNotice message={error} tone="error" onDismiss={() => error = ''} />{/if}
-			<ActionButton type="submit" disabled={loading} variant="secondary" data-button-scope="button-5bdd677e05">{loading ? 'Setting up…' : 'Set password'}</ActionButton>
+			<ActionButton type="submit" disabled={loading} variant="primary" size="touch">{loading ? text.settingUp : text.setPassword}</ActionButton>
 		</form>
 	{/if}
 </section></main>
 
 <style>
-	.setup-page{min-height:100dvh;display:grid;place-items:center;padding:var(--sph-space-24px);background:var(--bg)}
-	.setup-card{display:grid;gap:var(--sph-space-16px);width:min(100%,440px);padding:var(--sph-space-32px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-8px);box-shadow:var(--shadow)}
-	h1,p{margin:0}h1{font-size:var(--sph-type-24px)}.setup-card>p{color:var(--muted);font-size:var(--font-size-body);line-height:var(--sph-leading-1-5)}
-	form{display:grid;gap:var(--sph-space-15px)}label{display:grid;gap:var(--sph-space-6px);font-size:var(--font-size-support);font-weight:var(--sph-weight-600)}input{width:100%;height:36px;padding:0 var(--sph-space-12px);border:1px solid var(--border);border-radius:var(--sph-radius-4px);background:var(--bg);color:var(--text)}input[aria-invalid='true']{border-color:var(--danger)}.field-error{color:var(--danger);font-size:var(--font-size-support);font-weight:var(--sph-weight-400)}
-	:global(button[data-button-scope="button-5bdd677e05"]),a{display:inline-flex;justify-content:center;align-items:center;min-height:40px;padding:var(--sph-space-9px) var(--sph-space-14px);border-radius:var(--sph-radius-4px);font-size:var(--font-size-body);font-weight:var(--sph-weight-600);text-decoration:none}
-	:global(button[data-button-scope="button-5bdd677e05"]){background:var(--action-primary-background);color:var(--action-primary-text);border:1px solid var(--action-primary-button-border)}:global(button:disabled[data-button-scope="button-5bdd677e05"]){opacity:.6;cursor:wait}a{width:max-content;background:var(--action-primary-background);color:var(--action-primary-text)}
-:global(button:hover:not(:disabled)[data-button-scope="button-5bdd677e05"]),a:hover{background:var(--action-primary-background-hover)}
+ .password-heading{display:flex;align-items:center;gap:var(--sph-space-6px)}
+ .password-field{display:grid;gap:var(--sph-space-6px);min-width:0}
+ .setup-card a{min-height:44px;text-decoration:none}
 </style>

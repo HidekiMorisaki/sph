@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickerPosition, trackPicker } from './picker-position.js';
  import InfoIconButton from './InfoIconButton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { calendarText, formatDate, formatMonthYear, localization, weekdayLabels } from '#lib/localization.js';
@@ -55,17 +56,7 @@
 	});
 	function positionPanel() {
 		if (!panel || !trigger) return;
-		const rect = trigger.getBoundingClientRect();
-		const edge = 8;
-		const gap = 6;
-		const width = Math.min(280, window.innerWidth - edge * 2);
-		const height = panel.offsetHeight;
-		const spaceBelow = window.innerHeight - edge - rect.bottom;
-		const spaceAbove = rect.top - edge;
-		const openAbove = (above && spaceAbove >= height) || (spaceBelow < height && spaceAbove > spaceBelow);
-		const top = openAbove ? rect.top - gap - height : rect.bottom + gap;
-		const left = align === 'end' ? rect.right - width : rect.left;
-		panelStyle = `position:fixed;top:${Math.max(edge, Math.min(top, window.innerHeight - edge - height))}px;left:${Math.max(edge, Math.min(left, window.innerWidth - edge - width))}px;right:auto;bottom:auto;width:${width}px;margin:0;visibility:visible`;
+		panelStyle = pickerPosition(panel, trigger, true, above, align === 'end');
 	}
 
 	function toggle() {
@@ -166,14 +157,7 @@
 		};
 	});
 	$effect(() => {
-		if (!open) return;
-		const reposition = () => positionPanel();
-		window.addEventListener('resize', reposition);
-		window.addEventListener('scroll', reposition, true);
-		return () => {
-			window.removeEventListener('resize', reposition);
-			window.removeEventListener('scroll', reposition, true);
-		};
+		if (open && panel) return trackPicker(panel, positionPanel);
 	});
 </script>
 
@@ -223,4 +207,13 @@
 	.calendar-head,.year-head{display:grid;grid-template-columns:30px 30px 1fr 30px 30px;align-items:center;margin-bottom:var(--sph-space-8px)}.year-head{grid-template-columns:30px 1fr 30px}.year-head strong{text-align:center;font-size:var(--font-size-support)}.calendar-head button,.year-head button,.calendar-actions button,.back-month{margin:0;padding:0;background:transparent!important;color:var(--muted)!important}.calendar-head button,.year-head button{height:30px;font-size:var(--sph-type-20px)}.calendar-head .year-title{color:var(--text)!important;font-size:var(--font-size-support);font-weight:var(--sph-weight-600);white-space:nowrap}.calendar-head button:hover,.year-head button:hover,.calendar-actions button:hover,.back-month:hover{background:var(--surface-hover,var(--surface-secondary))!important;color:var(--text)!important}
 	.weekdays,.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--sph-space-3px)}.weekdays span{padding:var(--sph-space-5px) 0;color:var(--muted);font-size:var(--font-size-support);font-weight:var(--sph-weight-600);text-align:center}.calendar-grid button,.year-grid button{height:31px;margin:0;padding:0;background:transparent!important;color:var(--text)!important;border:1px solid transparent;border-radius:var(--sph-radius-4px);font-size:var(--font-size-body)}.calendar-grid button:hover,.year-grid button:hover{background:var(--surface-hover,var(--surface-secondary))!important;border-color:var(--border)}.calendar-grid button.outside{color:var(--muted)!important;opacity:.55}.calendar-grid button.today{border-color:var(--sph-color-accent)}.calendar-grid button.selected,.year-grid button.selected{background:var(--sph-color-accent)!important;color:var(--sph-color-on-emphasis)!important;border-color:var(--sph-color-accent)}.year-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sph-space-6px)}.back-month{width:100%;margin-top:var(--sph-space-10px);padding:var(--sph-space-7px)!important;font-size:var(--font-size-support)}.calendar-actions{display:flex;justify-content:space-between;margin-top:var(--sph-space-10px);padding-top:var(--sph-space-9px);border-top:1px solid var(--border)}.calendar-actions button{font-size:var(--font-size-body)}.calendar-panel button:focus-visible{outline:2px solid var(--sph-color-accent);outline-offset:2px}.field-error{display:block;color:var(--danger);font-size:var(--font-size-support);line-height:var(--sph-leading-1-6)}
 .datetime-apply:hover:not(:disabled){background:var(--action-primary-background-hover)}
+	@media (any-pointer:coarse){
+		.date-trigger,.calendar-panel button{min-height:44px;min-width:44px}
+		.calendar-panel{padding-inline:var(--sph-space-8px);scrollbar-width:thin}
+		.calendar-head{grid-template-columns:44px 44px minmax(0,1fr) 44px 44px}
+		.calendar-head .year-title{white-space:normal}
+		.year-head{grid-template-columns:44px 1fr 44px}
+		.weekdays,.calendar-grid{column-gap:0}
+		@media(max-width:340px){.calendar-panel{padding-inline:0;scrollbar-width:none}}
+	}
 </style>

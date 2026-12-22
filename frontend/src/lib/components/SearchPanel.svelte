@@ -9,13 +9,14 @@
  import { beforeNavigate } from '$app/navigation';
  import { localization } from '#lib/localization.js';
  import { localeMessages, formatLocaleTemplate } from '#lib/locale-messages.js';
- import { emptyGroup, ruleCount, searchMessages, type SearchState, type SearchTarget, type SearchContext, type SearchGroup, type SavedFilter, type SearchDefinition } from '#lib/search.js';
+ import { emptyGroup, ruleCount, summarizeSearch, searchMessages, type SearchState, type SearchTarget, type SearchContext, type SearchGroup, type SavedFilter, type SearchDefinition } from '#lib/search.js';
  import SearchFields from './SearchFields.svelte';
  import { searchConfigurations, type SearchConfiguration } from '#lib/search-configurations.js';
  import SearchInput from './SearchInput.svelte';
  import FormInput from './FormInput.svelte';
  import SearchSelect from './SearchSelect.svelte';
  import ModalBackdrop from './ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
  import StatusNotice from './StatusNotice.svelte';
  import DetailActionButtons from './DetailActionButtons.svelte';
  import { searchInputExample } from '#lib/search-input-examples.js';
@@ -34,7 +35,7 @@
  let compactMode=$state(false);let mobileExpanded=$state(false);
  let bodyCollapsed=$derived(compactMode?!mobileExpanded:collapsed);
  let common=$derived(localeMessages[$localization.displayLanguage].common);
- let appliedCount=$derived((searchState.definition.keyword?1:0)+ruleCount(searchState.definition.conditions)+Object.entries(searchState.definition.options).filter(([key,value])=>!['skillMode','minProficiency'].includes(key)&&value!==false&&value!=='').length);
+ let summary=$derived(summarizeSearch(searchState.definition,contexts,configuration.fields.rootContext,$localization.displayLanguage));
  onMount(()=>{const query=matchMedia(COMPACT_CONTENT_QUERY);compactMode=query.matches;const update=()=>compactMode=query.matches;query.addEventListener('change',update);return()=>query.removeEventListener('change',update);});
  let definitionsReady=$state(false);let filterOperations=$state<string[]>([]);
  let saved=$state<SavedFilter[]>([]);let selectedId=$state('');let selected=$derived(saved.find(item=>String(item.id)===selectedId));
@@ -45,8 +46,10 @@
  let dirty=$derived(stable({keyword:keyword.trim(),conditions,options:draftOptions})!==stable({keyword:searchState.definition.keyword,conditions:searchState.definition.conditions,options:searchState.definition.options}));
  let canSave=$derived(definitionsReady&&searchState.success&&!searchState.loading&&!searchState.error&&!dirty);
 
+ // A previous result can change the bound state while the next query is waiting.
+ let initializing=$derived(searchState.initializing);
  $effect(()=>{
-  if(!definitionsReady||searchState.initializing)return;
+  if(!definitionsReady||initializing)return;
   const draft={keyword:keyword.trim(),conditions:clone(conditions),options:clone(draftOptions)};
   if(!dirty||ruleCount(draft.conditions)>50)return;
   const timer=setTimeout(()=>apply({...searchState.definition,...draft}),250);
@@ -157,12 +160,18 @@
  <div id={panelId} role={panelLabelledBy?'tabpanel':undefined} aria-labelledby={panelLabelledBy}>
  {#if initializationFailed}{#if message}<StatusNotice message={message} tone="error" onDismiss={()=>message=''}/>{/if}<ActionButton type="button" disabled={busy} onclick={()=>void initializeSearch()} variant="secondary" data-button-scope="button-928e3b15a4">{t.refresh}</ActionButton>{/if}
  {#if compactMode}<div class="mobile-search-bar"><SearchInput label={t.keyword} value={keyword} placeholder={searchInputExample({code:configuration.keywordExample,type:'string'},$localization.displayLanguage)} onValueChange={value=>keyword=value}/><ActionButton type="button" aria-expanded={mobileExpanded} aria-controls={`${id}-search-body ${id}-search-footer`} onclick={()=>mobileExpanded=!mobileExpanded} variant="secondary" data-button-scope="button-928e3b15a4">{common.filters}</ActionButton></div>{/if}
- {#if appliedCount}<p class="mobile-search-summary" role="status">{formatLocaleTemplate(common.appliedConditions,appliedCount)}</p>{/if}
+
   <header class="search-header"><div class="search-tabs" role="tablist" aria-label={t.search}>
    {#each tabs as tab}
     <ControlButton type="button" role="tab" id={`${id}-${tab}-tab`} aria-selected={activeTab===tab} aria-controls={`${id}-${tab}-panel`} tabindex={activeTab===tab?0:-1} onclick={()=>chooseTab(tab)} onkeydown={tabKeydown} data-button-scope="button-928e3b15a4">{tab==='simple'?t.simple:tab==='advanced'?t.advanced:t.saved}</ControlButton>
    {/each}
   </div><ControlButton class="search-collapse" type="button" aria-label={bodyCollapsed?t.expandSearch:t.collapseSearch} aria-expanded={!bodyCollapsed} aria-controls={`${id}-search-body ${id}-search-footer`} onclick={()=>{if(compactMode)mobileExpanded=!mobileExpanded;else setCollapsed(!collapsed);}} data-button-scope="button-928e3b15a4"><svg viewBox="0 0 24 24" aria-hidden="true" class:expanded={!bodyCollapsed}><path d="m6 9 6 6 6-6"/></svg></ControlButton></header>
+ {#if summary.count && (bodyCollapsed || compactMode)}
+  <p class="mobile-search-summary" role="status">
+   <strong>{summary.count === 1 ? common.appliedCondition : formatLocaleTemplate(common.appliedConditions,summary.count)}</strong>
+   {#if bodyCollapsed && summary.labels.length}<span>{summary.labels.join(' · ')}</span>{/if}
+  </p>
+ {/if}
  <div id={`${id}-search-body`} class="search-body" hidden={bodyCollapsed}>
  {#if message&&!dialog&&!initializationFailed}<StatusNotice {message} tone={messageError?'error':'success'} onDismiss={()=>message=''}/>{/if}
  <div id={`${id}-simple-panel`} role="tabpanel" aria-labelledby={`${id}-simple-tab`} hidden={activeTab!=='simple'}>
@@ -180,10 +189,10 @@
 </form>
 
 {#if dialog}<ModalBackdrop><dialog bind:this={dialogElement} open class="app-modal app-modal--compact search-dialog search-form" aria-modal="true" aria-labelledby={`${id}-dialog-title`} oncancel={event=>{event.preventDefault();closeDialog();}} onkeydown={keydown}>
- <header><h2 id={`${id}-dialog-title`}>{$localization.displayLanguage==='ja'?'検索条件保存':'Save search conditions'}</h2><IconActionButton class="app-modal-close" type="button" aria-label={t.close} disabled={busy} onclick={closeDialog} data-button-scope="button-928e3b15a4">×</IconActionButton></header>
+ <header><h2 id={`${id}-dialog-title`}>{$localization.displayLanguage==='ja'?'検索条件保存':'Save search conditions'}</h2><ModalMove/><IconActionButton class="app-modal-close" type="button" aria-label={t.close} disabled={busy} onclick={closeDialog} data-button-scope="button-928e3b15a4">×</IconActionButton></header>
  <div class="app-detail-body">
   {#if message}<StatusNotice {message} tone={messageError?'error':'success'} onDismiss={()=>message=''}/>{/if}
-   <SearchSelect label={t.save} field={`${id}-save-mode`} value={saveMode} options={[...(filterOperations.includes('create')?[{value:'new',label:t.newFilter}]:[]),...(selected&&filterOperations.includes('update')?[{value:'update',label:t.updateFilter}]:[])]} onSelect={value=>{clearNotice();saveCompleted=false;saveMode=value;name=value==='update'?selected?.name??'':'';}}/>
+   <SearchSelect label={t.saveModeLabel} field={`${id}-save-mode`} value={saveMode} options={[...(filterOperations.includes('create')?[{value:'new',label:t.newFilter}]:[]),...(selected&&filterOperations.includes('update')?[{value:'update',label:t.updateFilter}]:[])]} onSelect={value=>{clearNotice();saveCompleted=false;saveMode=value;name=value==='update'?selected?.name??'':'';}}/>
    <div class="name-field"><FormInput label={t.name} field={`${id}-dialog-name`} maxlength={100} placeholder={nameExample} value={name} disabled={busy} onValueChange={value=>{clearNotice();saveCompleted=false;name=value;}} onkeydown={event=>{if(event.key==='Enter'){event.preventDefault();void save();}}}/></div>
 
  </div>
@@ -202,10 +211,13 @@
 
  .search-panel{flex:none;min-width:0;margin-bottom:var(--sph-space-16px);padding:var(--sph-space-16px);background:var(--surface);border:1px solid var(--border);border-radius:var(--sph-radius-6px);box-shadow:var(--shadow);color:var(--text)}.search-simple{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--sph-space-12px)}.keyword-control{display:grid;align-content:start;gap:var(--sph-space-6px);font-size:var(--font-size-support);color:var(--text)}.search-filters{flex:1;min-width:0}:global(button[data-button-scope="button-928e3b15a4"]){min-height:32px;padding:var(--sph-space-5px) var(--sph-space-12px);border:1px solid var(--border);border-radius:var(--sph-radius-6px);background:var(--surface);color:var(--text);font:inherit;font-size:var(--font-size-body);cursor:pointer}:global(button:disabled[data-button-scope="button-928e3b15a4"]){opacity:.5;cursor:default}.search-dialog{max-width:560px}.name-field{display:grid;gap:var(--sph-space-6px);margin:var(--sph-space-12px) 0;font-size:var(--font-size-support)}@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.search-header{margin:-12px -12px var(--sph-space-12px);padding:var(--sph-space-12px) var(--sph-space-12px) 0}.search-panel{padding:var(--sph-space-12px)}.search-simple{flex-direction:column;align-items:stretch}.search-filters{width:100%}}
 
- .mobile-search-bar,.mobile-search-summary{display:none}
+ .mobile-search-bar{display:none}
+ .mobile-search-summary{display:flex;align-items:baseline;gap:var(--sph-space-8px);margin:0;font-size:var(--font-size-support);color:var(--text-secondary)}
+ .mobile-search-summary strong{flex:none;font-weight:var(--sph-weight-600)}
+ .mobile-search-summary span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){
   .mobile-search-bar{display:flex;align-items:center;gap:var(--sph-space-8px)}.mobile-search-bar :global(.search-box){min-width:0;flex:1;width:auto}.mobile-search-bar :global(input){height:44px}.mobile-search-bar>:global(button[data-button-scope="button-928e3b15a4"]){flex:none;min-height:44px;font-size:var(--font-size-body)}
-  .mobile-search-summary{display:block;margin:var(--sph-space-6px) 0 0;font-size:var(--font-size-support);color:var(--muted)}
+  .mobile-search-summary{margin:var(--sph-space-6px) 0 0;font-size:var(--font-size-support);color:var(--muted)}
   .search-panel:not(.mobile-expanded) .search-header{display:none}
   .mobile-expanded .search-header{margin:var(--sph-space-12px) -12px var(--sph-space-12px);padding:0 var(--sph-space-12px)}
   .search-panel :global(.search-collapse[data-button-scope="button-928e3b15a4"]){display:none}
@@ -215,4 +227,9 @@
   .search-panel{margin-bottom:var(--sph-space-12px)}
  }
 
+ @media (any-pointer:coarse){
+  .search-tabs{flex-wrap:wrap;overflow:visible}
+  .search-tabs :global(button[data-button-scope="button-928e3b15a4"]){min-height:44px;max-width:100%;white-space:normal}
+  .search-header :global(.search-collapse){min-height:44px;min-width:44px}
+ }
 </style>

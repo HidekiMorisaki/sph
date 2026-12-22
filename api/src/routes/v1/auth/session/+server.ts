@@ -21,6 +21,7 @@ export function GET({ locals }: import('./$types').RequestEvent) {
 			timeZone: locals.user.timeZone,
 			displayLanguage: locals.user.displayLanguage,
 			displayCurrency: locals.user.displayCurrency,
+			listDensity: locals.user.listDensity,
 			themeId: locals.user.themeId
 		}
 	});

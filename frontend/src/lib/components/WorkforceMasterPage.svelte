@@ -37,11 +37,12 @@
  async function remove(){if(!selected)return;busy=true;try{const response=await fetch('/v1/'+kind+'/'+selected.id,{method:'DELETE'});if(!response.ok){const payload=await response.json().catch(()=>null);detailError=payload?.error?.code==='RESOURCE_IN_USE'?(kind==='clients'?text.clientInUse:text.inUse):text.failed;deleting=false;return;}deleting=false;formOpen=false;editing=null;close();message=text.removed;await list?.refresh();}catch{detailError=text.failed;deleting=false;}finally{busy=false;}}
 </script>
 {#snippet listActions()}{#if allowed('create')}<AddButton iconOnly label={text.add+' · '+text[kind]} onclick={event=>{formFocus=event.currentTarget as HTMLElement;editing=null;formOpen=true;}}/>{/if}{/snippet}
+{#snippet skillName(item:WorkforceMaster)}<strong>{item.name}</strong>{/snippet}
 {#snippet mobileSkill(item:WorkforceMaster)}
  <div class="mobile-skill">
   <strong>{item.name}</strong>
   {#if kind==='skills' && item.category}<span class="mobile-skill-category">{item.category}</span>{/if}
-  {#if kind==='clients'}<span class="mobile-skill-category">{item.companyName || '-'}</span><span class="mobile-skill-category">{item.contactName || '-'} · {item.contactEmail || '-'}</span>{/if}
+  {#if kind==='clients'}<span class="mobile-skill-category">{item.companyName || '-'}</span><span class="mobile-skill-category">{item.contactName || '-'}</span><span class="mobile-skill-category">{item.contactEmail || '-'}</span>{/if}
   {#if kind==='engagements'}<span class="mobile-skill-category">{item.client?.name || '-'}</span><span class="mobile-skill-category">{formatDate(item.contractStartsOn,$localization) || '-'} – {formatDate(item.contractEndsOn,$localization) || '-'}</span>{/if}
   {#if kind==='skills' && item.description}<p class="mobile-skill-description">{item.description}</p>{/if}
  </div>
@@ -50,9 +51,9 @@
  {#if message}<StatusNotice message={message} tone={message===text.failed?'error':'success'} onDismiss={()=>message=''}/>{/if}
  {#if user}<SearchPanel target={kind} userId={user.id} bind:searchState onRestoreOptions={()=>{}} />{/if}
  <MasterList bind:searchState bind:this={list} mobileItem={mobileSkill} endpoint={'/v1/'+kind.slice(0,-1)+'-searches'} pageSizeStorageKey={'master-size:/v1/'+kind} title={text[kind]} listHeading={text[kind]} description="" headerActions={listActions} initialSortBy="name" minTableWidth={620} canDetail onDetail={(item,trigger)=>void open(item as WorkforceMaster,trigger)} columns={[
-  {key:'name',label:text.name,width:30,value:(item:WorkforceMaster)=>item.name},
-  ...(kind==='skills'?[{key:'category',label:text.category,width:25,value:(item:WorkforceMaster)=>item.category}]:[]),
-  ...(kind==='clients'?[{key:'companyName',label:text.companyName,width:30,value:(item:WorkforceMaster)=>item.companyName},{key:'contactName',label:text.contactName,width:20,value:(item:WorkforceMaster)=>item.contactName},{key:'contactEmail',label:text.contactEmail,width:20,value:(item:WorkforceMaster)=>item.contactEmail}]:kind==='engagements'?[{key:'clientName',label:text.clientId,width:30,sortable:false,value:(item:WorkforceMaster)=>item.client?.name},{key:'contractStartsOn',label:text.contractStartsOn,width:20,value:(item:WorkforceMaster)=>formatDate(item.contractStartsOn,$localization)},{key:'contractEndsOn',label:text.contractEndsOn,width:20,value:(item:WorkforceMaster)=>formatDate(item.contractEndsOn,$localization)}]:[{key:'description',label:text.description,width:45,value:(item:WorkforceMaster)=>item.description}])
+  {key:'name',label:text.name,width:kind==='clients'?25:30,cell:kind==='skills'?skillName:undefined,value:(item:WorkforceMaster)=>item.name},
+  ...(kind==='skills'?[{key:'category',label:text.category,width:'12rem',value:(item:WorkforceMaster)=>item.category}]:[]),
+  ...(kind==='clients'?[{key:'companyName',label:text.companyName,width:30,value:(item:WorkforceMaster)=>item.companyName},{key:'contactName',label:text.contactName,width:20,value:(item:WorkforceMaster)=>item.contactName},{key:'contactEmail',label:text.contactEmail,width:25,value:(item:WorkforceMaster)=>item.contactEmail}]:kind==='engagements'?[{key:'clientName',label:text.clientId,width:30,sortable:false,value:(item:WorkforceMaster)=>item.client?.name},{key:'contractStartsOn',label:text.contractStartsOn,width:20,align:'right' as const,value:(item:WorkforceMaster)=>formatDate(item.contractStartsOn,$localization)},{key:'contractEndsOn',label:text.contractEndsOn,width:20,align:'right' as const,value:(item:WorkforceMaster)=>formatDate(item.contractEndsOn,$localization)}]:[{key:'description',label:text.description,width:'auto',value:(item:WorkforceMaster)=>item.description}])
  ]}/>
 </ViewportListPage></AssetManagementShell>
 {#if selected}<div hidden={formOpen||deleting} inert={formOpen||deleting}>
@@ -87,7 +88,7 @@
  {#if kind==='engagements'}<DetailTabs label={text.engagements} tabs={[{id:'basic',label:text.information,content:masterInformation},{id:'history',label:common.history,content:masterHistory}]} />{:else}{@render masterInformation()}{/if}
 {/if}
  </DetailModal></div>{/if}
-{#if formOpen}<div hidden={deleting} inert={deleting}><WorkforceMasterForm deleteError={detailError} onDelete={allowed('delete')?trigger=>{deleteFocus=trigger;deleting=true;}:undefined} {kind} item={editing} returnFocus={formFocus} onClose={()=>formOpen=false} onSaved={saved}/></div>{/if}
+{#if formOpen}<div hidden={deleting} inert={deleting}><WorkforceMasterForm canSave={allowed(editing ? 'update' : 'create')} deleteError={detailError} onDelete={allowed('delete')?trigger=>{deleteFocus=trigger;deleting=true;}:undefined} {kind} item={editing} returnFocus={formFocus} onClose={()=>formOpen=false} onSaved={saved}/></div>{/if}
 {#if deleting}<DetailModal title={text.deleteTitle} titleId="workforce-master-delete-title" closeLabel={common.cancel} returnFocus={deleteFocus} onClose={()=>{if(!busy)deleting=false;}}><p>{text.deleteHelp}</p>{#snippet actions()}<ModalActionButton class="secondary" disabled={busy} onclick={()=>deleting=false} variant="secondary" data-button-scope="button-01b4718271">{common.cancel}</ModalActionButton><ModalActionButton class="app-danger-action" disabled={busy} onclick={()=>void remove()} variant="danger" data-button-scope="button-01b4718271">{common.delete}</ModalActionButton>{/snippet}</DetailModal>{/if}
 
 <style>

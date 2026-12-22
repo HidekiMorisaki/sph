@@ -25,4 +25,7 @@
 	button:disabled{opacity:.5;cursor:not-allowed}
 	.detail-header-delete{color:var(--danger)}
 	button :global(svg){width:18px;height:18px}
+	@media (any-pointer:coarse){
+		button{width:44px;height:44px}
+	}
 </style>

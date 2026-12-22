@@ -10,7 +10,7 @@ export type GuideBlock =
 
 export function guideHref(value:string):string|undefined {
  if(/[\u0000-\u0020\\]/.test(value))return undefined;
- const local:Record<string,string>={'Widget_SDK.md':'/widget-sdk','Widget_Storage.md':'/widget-sdk?document=storage','examples/widget-todo.json':'/widget-examples/widget-todo.json'};
+ const local:Record<string,string>={'Widget_SDK_JA.md':'/widget-sdk','Widget_Storage_JA.md':'/widget-sdk?document=storage','Widget_SDK.md':'/widget-sdk','Widget_Storage.md':'/widget-sdk?document=storage','examples/widget-todo.json':'/widget-examples/widget-todo.json'};
  if(Object.hasOwn(local,value))return local[value];
  if(/^\/(?!\/)/.test(value)||value.startsWith('#'))return value;
  try {const url=new URL(value);if(url.protocol==='https:'&&!url.username&&!url.password)return url.href;}catch{/* Render unsupported destinations as text. */}

@@ -3,7 +3,7 @@
 	import { COMPACT_NAVIGATION_QUERY } from '#lib/responsive-layout.js';
 	import favicon from '#lib/assets/favicon.svg';
 	import { onMount, setContext, untrack, tick } from 'svelte';
-	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { readSessionUser } from '#lib/client-session.js';
 	import { safeLoginDestination } from '#lib/login-redirect.js';
@@ -17,6 +17,7 @@
 	import { breadcrumbsForPath } from '#lib/components/sidebarNavigation.js';
 	import { applyLocalization, initializeLocalization, LOCALIZATION_CONTEXT, localization } from '#lib/localization.js';
 	import '../app.css';
+	import { applyListDensity } from '#lib/themes/list-density.js';
 	import { initializeAppearance, setThemeId, DEFAULT_THEME_ID } from '#lib/themes/appearance.js';
 
 	let { children, data } = $props();
@@ -30,6 +31,7 @@
 	function setSidebarUser(current: SessionUser | null) {
 		const employeeId = current?.id ?? null;
 		if (employeeId !== sidebarOwner) {
+			applyListDensity(current?.listDensity);
 			setThemeId(current?.themeId ?? DEFAULT_THEME_ID);
 			sidebarGroups = employeeId === null ? {} : readSidebarGroups(employeeId);
 			sidebarOwner = employeeId;
@@ -108,6 +110,21 @@
 			sessionStorage.setItem('book-overdue-checked', String(employeeId));
 		} catch { /* The next navigation can retry. */ } finally { noticeCheckRunning = false; }
 	}
+	onNavigate(({ type, from, to, shallow, complete }) => {
+		if (type !== 'link' || shallow || !showShell || !to?.route.id || from?.url.pathname === to.url.pathname ||
+			['/', '/account-setup'].includes(to.url.pathname) || document.hidden ||
+			typeof document.startViewTransition !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		// Release navigation at the snapshot callback. Never wait for the animation.
+		return new Promise<void>((resume) => {
+			try {
+				const transition = document.startViewTransition(() => {
+					resume();
+					return complete.catch(() => {});
+				});
+				void transition.ready.catch(() => resume());
+			} catch { resume(); }
+		});
+	});
 	beforeNavigate(({ to,shallow }) => { if(!shallow)navigationDestination = to?.url ?? null; });
 	afterNavigate(({ to,shallow }) => {
         if(shallow)return;
@@ -171,11 +188,12 @@
 	:global(body:has(.mobile-navigation[open])){overflow:hidden}
 	.shell{min-height:100vh;background:var(--bg);color:var(--text)}
 	.workspace{width:calc(100% - 252px);min-height:100vh;margin-left:252px;transition:margin-left .22s}
-	.skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(calc(-100% - 8px));padding:8px 12px;background:var(--surface);color:var(--text);border:2px solid var(--action-primary);border-radius:var(--radius)}
+	.skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(calc(-100% - 8px));padding:var(--sph-space-8px) var(--sph-space-12px);background:var(--surface);color:var(--text);border:2px solid var(--action-primary);border-radius:var(--radius)}
 	.skip-link:focus{transform:none}
 	.app-main{min-width:0;padding:var(--sph-space-88px) var(--sph-space-28px) var(--sph-space-36px)}
 	.collapsed .workspace{width:calc(100% - 64px);margin-left:64px}
 	.mobile-navigation{position:fixed;inset:0 auto 0 0;width:min(300px,90vw);height:100dvh;max-height:100dvh;max-width:90vw;margin:0;padding:0;border:0;background:var(--surface);color:var(--text);overflow:visible}.mobile-navigation::backdrop{background:var(--sph-color-shadow-50)}.mobile-navigation :global(.app-sidebar){position:absolute;width:100%;height:100%;min-height:0}:global(.mobile-menu-close[data-button-scope="button-90990bb395"]){position:absolute;z-index:101;right:8px;top:8px;min-width:44px;min-height:44px;padding:0;background:transparent!important;color:var(--sph-color-on-emphasis);font-size:var(--sph-type-26px)}.mobile-navigation :global(.brand){padding-right:var(--sph-space-54px)}
  @media (max-width:760px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.desktop-navigation{display:none}.shell .workspace{width:100%;margin-left:0}.app-main{padding:var(--sph-space-72px) var(--sph-space-12px) var(--sph-space-20px)}}
 
+	@media (any-pointer:coarse) and (max-width:1024px){.workspace{transition:none}}
 </style>

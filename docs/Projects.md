@@ -345,6 +345,8 @@ the returned assignee person before membership fallback; an unavailable person
 on an assigned ticket is labelled Assignee unavailable rather than Unassigned.
 The Gantt ticket column starts at 260px and can be resized from its right
 boundary along its full height with mouse/touch dragging or Left/Right keys (10px, Shift: 50px).
+The button beside the Ticket heading opens a width editor with step buttons,
+exact pixel input, Apply, Cancel and Restore default width.
 Widths range from 120px to 2000px; Home/End select those bounds and double-click
 restores 260px. Escape or pointer cancellation reverts an in-progress drag.
 Width persists per employee in the same browser across reloads and global/project

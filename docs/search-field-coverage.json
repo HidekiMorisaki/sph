@@ -1,6 +1,13 @@
 {
   "schemaVersion": 1,
   "employeeRelations": {
+    "initialAccountBootstrap": "exclude: private initial account provisioning state",
+    "personalApiKeys": "exclude: personal API keys are managed only by their owner",
+    "ldapIdentity": "exclude: directory identity and credential lifecycle are private",
+    "ProjectExpense_authorId": "exclude: project expense authors require Projects financial access",
+    "ProjectBaseline_authorId": "exclude: project baseline authors belong to Projects financial history",
+    "ProjectProgressRecord_authorId": "exclude: progress record authors require Projects visibility",
+    "ProjectEvmReport_authorId": "exclude: EVM report authors belong to Projects financial history",
     "markdownImages": "exclude: private Projects Markdown image data; resource access is checked by Projects APIs",
     "projectMemberemployeeId": "exclude: Projects membership is searched and authorized in Projects, not employee search",
     "projectTicketassigneeId": "exclude: Projects ticket assignees use Projects search and visibility",
@@ -6065,6 +6072,26 @@
       "classification": "Relation boundary: linkage/back-reference; ordinary fields of the explicitly joined master are listed separately. No recursive graph traversal."
     },
     {
+      "source": "Employee.initialAccountBootstrap",
+      "classification": "exclude: private initial account provisioning state"
+    },
+    {
+      "source": "Employee.ProjectExpense_authorId",
+      "classification": "exclude: project expense authors require Projects financial access"
+    },
+    {
+      "source": "Employee.ProjectBaseline_authorId",
+      "classification": "exclude: project baseline authors belong to Projects financial history"
+    },
+    {
+      "source": "Employee.ProjectProgressRecord_authorId",
+      "classification": "exclude: progress record authors require Projects visibility"
+    },
+    {
+      "source": "Employee.ProjectEvmReport_authorId",
+      "classification": "exclude: EVM report authors belong to Projects financial history"
+    },
+    {
       "source": "Employee.markdownImages",
       "classification": "exclude: private Projects Markdown image data; resource access is checked by Projects APIs"
     },
@@ -6725,6 +6752,10 @@
       "classification": "Secret authentication hash"
     },
     {
+      "source": "Employee.credentialProvider",
+      "classification": "Internal authentication provider, not an employee search criterion"
+    },
+    {
       "source": "Employee.accountStatus",
       "search": [
         {
@@ -6851,6 +6882,10 @@
       "classification": "exclude: authentication sessions"
     },
     {
+      "source": "Employee.personalApiKeys",
+      "classification": "exclude: personal API keys are managed only by their owner"
+    },
+    {
       "source": "Employee.settings",
       "classification": "settings (owner only)"
     },
@@ -6865,6 +6900,10 @@
     {
       "source": "Employee.passwordResetTokens",
       "classification": "exclude: authentication tokens"
+    },
+    {
+      "source": "Employee.ldapIdentity",
+      "classification": "exclude: directory identity and credential lifecycle are private"
     },
     {
       "source": "Employee.auditLogs",
@@ -7620,6 +7659,14 @@
           "current": "settings.employee_id=employee.id AND settings.deleted_at IS NULL"
         }
       ]
+    },
+    {
+      "source": "EmployeeSettings.themeId",
+      "classification": "Foreign-key linkage represented by the related context; internal IDs are not free-text search fields."
+    },
+    {
+      "source": "EmployeeSettings.listDensity",
+      "classification": "Personal display preference excluded from business searches."
     },
     {
       "source": "EmployeeSettings.projectColumns",

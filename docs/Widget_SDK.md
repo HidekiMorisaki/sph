@@ -4,9 +4,9 @@ System administrators can edit custom HTML/CSS/JavaScript in Development → Wid
 
 ## Authoring and distribution
 
-1. Start a new draft or import JSON. Set widget ID/version and edit name, provider, author, sizes and license in Definition.
+1. Start a new draft or import JSON. Set widget ID/version and edit name, provider, author, sizes and license in Manifest.
 2. Edit HTML, CSS and JavaScript. Save stores a private draft, including unfinished code. Only one draft exists per author/ID/version; deleted combinations are not reusable, so use a new version.
-3. Run starts the preview. Change language, mode and declared size to inspect behavior/errors; Stop ends it. Editing does not execute code automatically.
+3. Run starts the preview. Change Language, Theme and the declared Size to inspect behavior/errors; Stop ends it. Editing does not execute code automatically.
 4. Export JSON creates a validated catalogue for distribution at a public HTTPS URL. An administrator registers that source in System settings, reviews the code/capabilities/license and approves the release.
 5. Users add approved widgets to My Page. Change the version for every release change; replacing the same version is rejected. Update catalogue covers official and external widgets, preserves allowed/stopped state, and upgrades compatible placements. Any incompatible placement's settings/storage/capabilities holds back the entire widget. New IDs are registered disabled. See [Widgets](Widgets.md).
 

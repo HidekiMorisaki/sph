@@ -1,6 +1,6 @@
 SPH gosu 1.19 rebuilt using Go 1.26.12.
 Original executable source is unchanged; go.mod/go.sum select the reviewed
-moby/sys/user 0.4.1 parser instead of 0.1.0. x/sys remains 0.1.0.
+moby/sys/user 0.4.1 parser instead of 0.1.0. x/sys is updated to 0.44.0.
 Source: https://github.com/tianon/gosu/archive/refs/tags/1.19.tar.gz
 
 
@@ -410,7 +410,7 @@ Original file github.com/moby/sys/user@v0.4.1/LICENSE
    See the License for the specific language governing permissions and
    limitations under the License.
 
-Original file golang.org/x/sys@v0.1.0/LICENSE
+Original file golang.org/x/sys@v0.44.0/LICENSE
 Copyright (c) 2009 The Go Authors. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -439,7 +439,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Original file golang.org/x/sys@v0.1.0/PATENTS
+Original file golang.org/x/sys@v0.44.0/PATENTS
 Additional IP Rights Grant (Patents)
 
 "This implementation" means the copyrightable works distributed by

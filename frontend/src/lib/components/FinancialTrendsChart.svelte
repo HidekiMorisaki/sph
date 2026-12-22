@@ -1,16 +1,18 @@
 <script lang="ts">
+	import InfoPopover from './InfoPopover.svelte';
+	import type financialLabels from '#lib/locales/en/financialTrends.json';
 	import { niceAxis } from '#lib/chartAxis.js';
 	import { formatFinancialAmount } from '#lib/financial-currency.js';
-	import { financialTrendSegmentValue, financialTrendSeries, type FinancialTrend, type FinancialTrendSegment } from '#lib/financialTrendsData.js';
+	import { netMargin, profitChange, financialTrendSegmentValue, financialTrendSeries, type FinancialTrend, type FinancialTrendSegment } from '#lib/financialTrendsData.js';
 	import { DISPLAY_LANGUAGES, localization } from '#lib/localization.js';
 
-	type Labels = { chartTitle: string; amountAxis: string; yearAxis: string; variableLegend: string; fixedLegend: string; profitLegend: string; lossLegend: string; netProfit: string };
-	let { points, labels, currency }: { points: FinancialTrend[]; labels: Labels; currency: 'JPY' | 'USD' } = $props();
+	type Labels = typeof financialLabels;
+	let { points, labels, currency, total = false }: { points: FinancialTrend[]; labels: Labels; total?: boolean; currency: 'JPY' | 'USD' } = $props();
 	const series = financialTrendSeries;
 	let visible = $state<Record<FinancialTrendSegment, boolean>>({ variableCost: true, fixedCost: true, profit: true, loss: true });
 	const left = 96, right = 32, top = 52, bottom = 64, plotHeight = 300;
 	let containerWidth = $state(0);
-	let chartWidth = $derived(Math.max(720, containerWidth, points.length * 86 + left + right));
+	let chartWidth = $derived(Math.max(520, containerWidth, points.length * 98 + left + right));
 	let plotWidth = $derived(chartWidth - left - right);
 	let spacing = $derived(plotWidth / Math.max(1, points.length));
 	let barWidth = $derived(Math.min(68, plotWidth / Math.max(1, points.length) * 0.78));
@@ -49,8 +51,14 @@
 		const scaled = value / unit.factor;
 		return (scaled < 1 ? smallNumberFormat : numberFormat).format(scaled);
 	}
-	function amount(value: number) {
-		return formatFinancialAmount(currency === 'JPY' ? String(Math.round(value)) : value.toFixed(2), currency, $localization.displayLanguage) ?? '';
+	let last = $derived(points.at(-1));
+	let percent = $derived(new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+	function amount(value: string | null) {
+		return formatFinancialAmount(value, currency, $localization.displayLanguage) ?? '—';
+	}
+	function difference(index: number) {
+		const change = profitChange(points[index], points[index - 1], currency);
+		return (change !== null && Number(change) > 0 ? '+' : '') + amount(change);
 	}
 	function selectPoint(index: number) { selected = index; tooltipX = x(index); tooltipY = top; }
 	function trackPointer(event: PointerEvent) {
@@ -63,10 +71,25 @@
 	}
 	function tooltipDescription(point: FinancialTrend) {
 		const balance = point.netProfit === null ? null : Number(point.netProfit);
-		return `${point.year}, ${labels.variableLegend}: ${point.variableCost === null ? '-' : amount(Number(point.variableCost))}, ${labels.fixedLegend}: ${point.fixedCost === null ? '-' : amount(Number(point.fixedCost))}, ${labels.netProfit}: ${balance === null ? '-' : amount(balance)}`;
+		return `${point.year}, ${labels.variableLegend}: ${point.variableCost === null ? '-' : amount(point.variableCost)}, ${labels.fixedLegend}: ${point.fixedCost === null ? '-' : amount(point.fixedCost)}, ${labels.netProfit}: ${balance === null ? '-' : amount(point.netProfit)}`;
 	}
 </script>
 
+{#if total && last}
+	{@const margin = netMargin(last)}
+	<div class="overview">
+		<strong>{last.year} · {currency}</strong>
+		{#if last.revenue === null}
+			<span>{last.unavailable ? labels.unavailable : labels.noYearData}</span>
+		{:else}
+			<dl>
+				<div><dt>{labels.revenue}</dt><dd>{amount(last.revenue)}</dd></div>
+				<div><dt>{labels.netProfit}</dt><dd class:loss={Number(last.netProfit) < 0}>{amount(last.netProfit)}</dd></div>
+				<div><dt>{labels.margin} <InfoPopover label={labels.margin}>{labels.marginHelp}</InfoPopover></dt><dd>{margin === null ? '—' : percent.format(margin)}</dd></div>
+			</dl>
+		{/if}
+	</div>
+{/if}
 <div class="legend" role="group" aria-label={labels.chartTitle}>
 	{#each series as item}
 		<button type="button" class="legend-item" class:muted={!visible[item.key]} aria-pressed={visible[item.key]} onclick={() => visible[item.key] = !visible[item.key]}>
@@ -95,8 +118,8 @@
 					{@const segmentHeight = value / axis.maximum * plotHeight}
 					{@const segmentTop = y(below(point, item.key) + value)}
 					<rect x={x(index) - barWidth / 2} y={segmentTop} width={barWidth} height={segmentHeight} fill={item.color} class:active={selected === index} />
-					{#if segmentHeight >= 26 && barWidth >= 50}
-						<text x={x(index)} y={segmentTop + segmentHeight / 2 + 5} text-anchor="middle" class="segment-label">{segmentLabel(value)}</text>
+					{#if segmentHeight >= 36 && barWidth >= 56 && segmentLabel(value).length <= 7 && value / unit.factor >= 0.005 && (item.key === 'fixedCost' || item.key === 'variableCost')}
+						<text x={x(index)} y={segmentTop + segmentHeight / 2 + 5} text-anchor="middle" class="segment-label">{segmentLabel(value)}{unit.suffix}</text>
 					{/if}
 				{/if}
 			{/each}
@@ -121,16 +144,61 @@
 		<div class="tooltip" role="tooltip" bind:clientWidth={tooltipWidth} bind:clientHeight={tooltipHeight} style:left={`${Math.max(tooltipWidth / 2 + 8, Math.min(chartWidth - tooltipWidth / 2 - 8, tooltipX))}px`} style:top={`${Math.max(8, Math.min(svgHeight - tooltipHeight - 8, tooltipY + 14))}px`}>
 			<strong>{point.year}</strong>
 			<div class="tooltip-grid">
-				<div class="tooltip-row"><i class="color-ball" style:background={series[0].color} aria-hidden="true"></i><span class="tooltip-label">{labels.variableLegend}</span><span class="tooltip-amount">{point.variableCost === null ? '-' : amount(Number(point.variableCost))}</span></div>
-				<div class="tooltip-row"><i class="color-ball" style:background={series[1].color} aria-hidden="true"></i><span class="tooltip-label">{labels.fixedLegend}</span><span class="tooltip-amount">{point.fixedCost === null ? '-' : amount(Number(point.fixedCost))}</span></div>
-				<div class="tooltip-row"><i class="color-ball" style:background={balance !== null && balance < 0 ? series[3].color : series[2].color} aria-hidden="true"></i><span class="tooltip-label">{labels.netProfit}</span><span class="tooltip-amount" class:negative={balance !== null && balance < 0}>{balance === null ? '-' : amount(balance)}</span></div>
+				<div class="tooltip-row"><i class="color-ball" style:background={series[0].color} aria-hidden="true"></i><span class="tooltip-label">{labels.variableLegend}</span><span class="tooltip-amount">{point.variableCost === null ? '-' : amount(point.variableCost)}</span></div>
+				<div class="tooltip-row"><i class="color-ball" style:background={series[1].color} aria-hidden="true"></i><span class="tooltip-label">{labels.fixedLegend}</span><span class="tooltip-amount">{point.fixedCost === null ? '-' : amount(point.fixedCost)}</span></div>
+				<div class="tooltip-row"><i class="color-ball" style:background={balance !== null && balance < 0 ? series[3].color : series[2].color} aria-hidden="true"></i><span class="tooltip-label">{labels.netProfit}</span><span class="tooltip-amount" class:negative={balance !== null && balance < 0}>{balance === null ? '-' : amount(point.netProfit)}</span></div>
 			</div>
 		</div>
 	{/if}
 	</div>
 </div>
 
+<details class="figures">
+	<summary>{labels.annualFigures} · {currency}</summary>
+	<div class="table-scroll">
+		<table aria-label={labels.chartTitle + ' · ' + currency}>
+			<thead><tr>
+				<th scope="col">{labels.yearAxis}</th>
+				{#if total}<th scope="col">{labels.publishedBranches}</th>{/if}
+				<th scope="col">{labels.revenue}</th><th scope="col">{labels.variableCost}</th>
+				<th scope="col">{labels.fixedCost}</th><th scope="col">{labels.netProfit}</th>
+				<th scope="col">{labels.profitChange} <InfoPopover label={labels.profitChange}>{labels.comparisonHelp}</InfoPopover></th>
+			</tr></thead>
+			<tbody>
+				{#each points as point, index}
+					<tr>
+						<th scope="row">{point.year}</th>
+						{#if total}<td>{point.branchCount}</td>{/if}
+						{#if point.revenue === null}
+							<td colspan="5">{point.unavailable ? labels.unavailable : labels.noYearData}</td>
+						{:else}
+							<td>{amount(point.revenue)}</td><td>{amount(point.variableCost)}</td><td>{amount(point.fixedCost)}</td>
+							<td class:loss={Number(point.netProfit) < 0}>{amount(point.netProfit)}</td><td>{difference(index)}</td>
+						{/if}
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+</details>
+
 <style>
+	.overview{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sph-space-16px);padding-bottom:var(--sph-space-16px);margin-bottom:var(--sph-space-16px);border-bottom:1px solid var(--border)}
+	dl{flex:1 1 34rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:var(--sph-space-12px);margin:0}
+	dt{color:var(--text-secondary);font-size:var(--font-size-support);min-height:24px}
+	dd{margin:0;font-weight:var(--sph-weight-600);font-size:var(--sph-type-24px);overflow-wrap:anywhere}
+	dd,td{font-variant-numeric:tabular-nums}
+	.loss{color:var(--danger)}
+	.figures{border-top:1px solid var(--border);margin-top:var(--sph-space-12px)}
+	summary{cursor:pointer;font-weight:var(--sph-weight-600);padding:var(--sph-space-12px) 0}
+	.table-scroll{overflow:auto;max-height:24rem}
+	table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap;font-size:var(--font-size-body)}
+	th,td{padding:var(--sph-space-10px);text-align:right;border-bottom:1px solid var(--border)}
+	th{font-weight:var(--sph-weight-600);background:var(--surface)}
+	th:first-child{position:sticky;left:0;text-align:left}
+	thead th{position:sticky;top:0;z-index:1}
+	thead th:first-child{z-index:2}
+
 	.legend{display:flex;flex-wrap:wrap;gap:var(--sph-space-6px) var(--sph-space-16px);margin:0 0 var(--sph-space-14px)}
 	.legend-item{display:inline-flex;align-items:center;gap:var(--sph-space-6px);margin:0;padding:var(--sph-space-4px) var(--sph-space-2px);border:0;background:transparent;color:var(--text);font:inherit;font-size:var(--font-size-support);cursor:pointer}
 	.legend-item:hover{color:var(--action-primary)}.legend-item:focus-visible{outline:2px solid var(--action-primary);outline-offset:2px}.legend-item.muted{opacity:.55;text-decoration:line-through}

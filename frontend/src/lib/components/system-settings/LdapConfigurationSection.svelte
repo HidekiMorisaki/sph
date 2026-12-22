@@ -91,9 +91,9 @@
     <div class="configuration-content">
         {#if saved}<StatusNotice message={text.configurationSaved} tone="success" onDismiss={()=>saved=false}/>{/if}
         <dl class="app-detail-grid">
-            <div><dt>{text.posix}</dt><dd>{settings.posixEnabled?text.enabled:text.disabled}</dd></div>
+            <div><dt id="ldap-label-posix" tabindex="-1">{text.posix}</dt><dd>{settings.posixEnabled?text.enabled:text.disabled}</dd></div>
             {#each limits as {key}}
-                <div><dt>{text[key]}</dt><dd>{settings[key]}</dd></div>
+                <div><dt id={"ldap-label-"+key} tabindex="-1">{text[key]}</dt><dd>{settings[key]}</dd></div>
             {/each}
         </dl>
     </div>

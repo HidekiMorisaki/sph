@@ -205,7 +205,7 @@
    <div inert={!!selected||creating||!!deleteTarget}>
     <ViewportListPage>
      <SearchPanel bind:this={searchPanel} onDefinitions={contexts=>searchContexts=contexts} target="workflows" userId={user?.id??null} bind:searchState draftOptions={searchOptions} onRestoreOptions={options=>searchOptions=options} filters={workflowFilters}/>
-     <div class="request-list"><MasterList bind:this={requestList} bind:searchState endpoint="/v1/workflow-searches" title={t('申請','Requests')} listHeading={t('申請一覧','Requests')} description="" initialSortBy="updatedAt" pageSizeStorageKey="workflows-page-size" minTableWidth={720} headerActions={listActions} mobileItem={mobileRequest} onDetail={(item,trigger)=>void open(item.requestKey,trigger??undefined)} actionLabel={item=>item.title} columns={[
+     <div class="request-list"><MasterList hideEmptyPagination bind:this={requestList} bind:searchState endpoint="/v1/workflow-searches" title={t('申請','Requests')} listHeading={t('申請一覧','Requests')} description="" initialSortBy="updatedAt" pageSizeStorageKey="workflows-page-size" minTableWidth={720} headerActions={listActions} mobileItem={mobileRequest} onDetail={(item,trigger)=>void open(item.requestKey,trigger??undefined)} actionLabel={item=>item.title} columns={[
       {key:'title',label:t('件名・テンプレート','Request / template'),cell:requestTitle,width:35},
       {key:'applicant',label:t('申請者','Applicant'),value:item=>item.applicant,sortable:false,width:20},
       {key:'status',label:t('状態・担当者','Status / assignee'),cell:requestStatus,width:25},

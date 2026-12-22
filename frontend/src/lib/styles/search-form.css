@@ -23,11 +23,12 @@
 .search-form .form-input-field input::placeholder,
 .search-form .search-box input::placeholder,
 .search-form .date-trigger .placeholder {
-	color: var(--search-placeholder);
+	color: var(--search-placeholder) !important;
 	opacity: 1;
 }
 .search-form .form-select-field[data-empty='true'] .form-select-trigger,
-.search-form .form-multi-select-trigger.unselected {
+.search-form .form-multi-select-trigger.unselected,
+html[data-theme] .search-form :is(.form-select-trigger, .form-multi-select-trigger).unselected {
 	color: var(--search-placeholder) !important;
 }
 
@@ -62,6 +63,6 @@
 	box-shadow:var(--sph-shadow-select);
 }
 .search-form .employee-workforce-filters :is(.form-select-search, .form-multi-select-search)::placeholder {
-	color: var(--search-placeholder);
+	color: var(--search-placeholder) !important;
 	opacity: 1;
 }

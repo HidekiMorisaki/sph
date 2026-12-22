@@ -28,5 +28,7 @@
 	"One or more fields are invalid.": "validation",
 	"An employee already uses this value.": "conflict",
 	"Invalid request.": "invalidRequest",
+	"Choose a different password.": "differentPassword",
+	"Select a supported list density.": "invalidField",
 	"Select a supported theme.": "invalidField"
 }

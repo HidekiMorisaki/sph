@@ -34,4 +34,7 @@
 	:global(html[data-theme='dark']) .search-box input::placeholder{color:var(--search-placeholder, var(--sph-color-placeholder-dark))}
 	.search-box input:disabled{cursor:not-allowed;opacity:.7}
 	@media(max-width:700px){.search-box{width:100%}}
+	@media (any-pointer:coarse){
+		.search-box input{min-height:44px}
+	}
 </style>

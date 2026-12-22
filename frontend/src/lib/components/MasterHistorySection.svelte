@@ -5,7 +5,7 @@
 	import { localeMessages } from '#lib/locale-messages.js';
 	import { localization } from '#lib/localization.js';
 
-	let { endpoint, itemId, fieldLabels, dateFields = [], valueFormatters = {}, hiddenFields = [], collapsible = true, onEmployeeClick }: {
+	let { endpoint, itemId, fieldLabels, dateFields = [], valueFormatters = {}, hiddenFields = [], collapsible = true, hideHeading = false, onEmployeeClick }: {
 		endpoint: string;
 		itemId: number;
 		fieldLabels: Record<string, string>;
@@ -13,6 +13,7 @@
 		valueFormatters?: Record<string, (value: string) => string>;
 		hiddenFields?: string[];
 		collapsible?: boolean;
+		hideHeading?: boolean;
 		onEmployeeClick?: (id: number, trigger: HTMLButtonElement) => void;
 	} = $props();
 	let entries = $state<ChangeHistoryEntry[]>([]);
@@ -48,4 +49,4 @@
 	});
 </script>
 
-<ChangeHistorySection entries={visibleEntries} {loading} {error} {fieldLabels} {dateFields} valueFormatters={formatters} {actionLabels} {onEmployeeClick} {collapsible} />
+<ChangeHistorySection entries={visibleEntries} {loading} {error} {fieldLabels} {dateFields} valueFormatters={formatters} {actionLabels} {onEmployeeClick} {collapsible} {hideHeading} />

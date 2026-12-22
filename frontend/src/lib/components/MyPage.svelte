@@ -1,4 +1,6 @@
 <script lang="ts">
+ import ReorderActions from "./ReorderActions.svelte";
+ let reorderActions: ReorderActions;
  import InfoIconButton from './InfoIconButton.svelte';
  import ActionButton from '#lib/components/ActionButton.svelte';
  import ControlButton from '#lib/components/ControlButton.svelte';
@@ -32,7 +34,7 @@
   return mountedKeys.flatMap(key=>{const instance=byKey.get(key);return instance?[instance]:[];});
  });
  let loading=$state(true),saving=$state(false),orderDirty=$state(false),adding=$state(false),error=$state('');let selected=$state<number>(0);let size=$state<WidgetSize>('1x1');let design=$state<'digital'|'analog'>('digital');let drag=$state('');let touchDrag=$state('');
- let emptyNoticeDismissed=$state(false);
+
  let addConfig=$state<WidgetValues>({});let addRecords=$state<Array<{recordKey:string;values:WidgetValues}>>([]);
  let addZones=$state<string[]>(['Asia/Tokyo']);let addNote=$state('');let addTitle=$state('');
  function cardTitle(instance:WidgetInstance){if(instance.definition.runtime){const title=runtimeConfiguration(instance.definition,instance.settings).title;return instance.definition.name[lang]+(typeof title==='string'&&title?' · '+title:'');}const title=instance.definition.view.some(block=>block.type==='personal_note')?instance.settings.title?.[0]?.trim():'';return instance.definition.name[lang]+(title?' · '+title:'');}
@@ -75,6 +77,25 @@
  async function removeWidget(key:string){return save(instances.filter(i=>i.instanceKey!==key));}
  async function persistOrder(){if(orderDirty&&!saving)await save();}
  function keyMove(key:string,delta:number){const from=visible.findIndex(i=>i.instanceKey===key),to=from+delta;if(!visible[to]||saving)return;if(stacked){move(key,instances.findIndex(i=>i.instanceKey===visible[to].instanceKey));}else{const plan=planWidgetMove(dimensions,columns,basePositions,from,basePositions[to],to);if(plan)applyMove(plan);}void persistOrder();}
+ function openReorder(event:MouseEvent,key:string){
+  const from=visible.findIndex(i=>i.instanceKey===key);
+  if(from<0||saving||!allowedOperation('widgets.layout.update'))return;
+  const position=basePositions[from];
+  void reorderActions.open(event,{
+   up:from>0?()=>keyMove(key,-1):undefined,
+   down:from+1<visible.length?()=>keyMove(key,1):undefined,
+   grid:stacked?undefined:{
+    row:position.row,column:position.column,maxRow:WIDGET_MAX_ROW,maxColumn:columns-position.width+1,
+    place(row,column){
+     if(saving||visible[from]?.instanceKey!==key||!allowedOperation('widgets.layout.update'))return false;
+     if(position.row===row&&position.column===column)return true;
+     const plan=planWidgetMove(dimensions,columns,basePositions,from,{row,column});
+     if(!plan)return false;
+     applyMove(plan);void persistOrder();return true;
+    }
+   }
+  });
+ }
  function endTouch(cancelled=false){if(!touchDrag)return;if(cancelled)clearDrag();else finishDrag();}
  // Opening a drop area may add a scrollbar. Keep the drag's grid stable until release.
  let dragColumns=$state<number|null>(null);
@@ -156,6 +177,7 @@
  function touchStart(event:PointerEvent,key:string){if(event.pointerType==='mouse'||saving)return;beginDrag(key,event.clientX,event.clientY);touchDrag=key;touchPoint={x:event.clientX,y:event.clientY};touchFrame=requestAnimationFrame(scrollTouch);event.currentTarget instanceof HTMLElement && event.currentTarget.setPointerCapture(event.pointerId);}
  function touchMove(event:PointerEvent){if(touchDrag){touchPoint={x:event.clientX,y:event.clientY};previewMove(event.clientX,event.clientY);}}
 </script>
+<ReorderActions bind:this={reorderActions} />
 <svelte:window onpointermove={touchMove} onpointerup={()=>endTouch()} onpointercancel={()=>endTouch(true)} onresize={clearDrag} onkeydown={event=>{if(event.key==='Escape')clearDrag();}} />
 <div class="my-widgets" data-widget-owner={user.id}>
  {#if informationInstance}<WidgetInformationModal instance={informationInstance} returnFocus={informationFocus} onClose={()=>informationInstance=null}/>{/if}
@@ -176,15 +198,15 @@
  {#if selectedRelease}{#key selectedRelease.id}<div class="preview" class:sized-preview={sizedPreview} data-size={size}><h3>{t.preview} · {selectedRelease.definition.name[lang]}{typeof previewTitle==='string'&&previewTitle.trim()?` · ${previewTitle.trim()}`:''}</h3>{#if sizedPreview}<div class="sized-preview-space" bind:this={sizedPreviewSpace}><div class="sized-preview-viewport" style={`width:${previewBodyWidth*sizedPreviewScale}px;height:${previewBodyHeight*sizedPreviewScale}px`}><div class="sized-preview-stage" class:compact={compactPreview} bind:this={sizedPreviewStage} style={`width:${previewBodyWidth}px;height:${compactPreview?'auto':previewBodyHeight+'px'};transform:scale(${sizedPreviewScale})`}><WidgetContent configuration={addConfig} initialRecords={addRecords} note={addNote} definition={selectedRelease.definition} {size} data={preview} scale={contentScale} clockDesign={design} previewOnly={true}/></div></div></div>{:else}<WidgetContent configuration={addConfig} initialRecords={addRecords} note={addNote} definition={selectedRelease.definition} {size} data={preview} scale={contentScale} clockDesign={design} previewOnly={true}/>{/if}</div>
  {/key}{/if}{/if}</section>
  {#snippet actions()}<div class="catalogue actions"><ModalActionButton disabled={saving} onclick={closeAdd} variant="secondary" data-button-scope="button-8145c43cc6">{t.cancel}</ModalActionButton><ModalActionButton class="primary" disabled={saving||!selectedRelease||instances.length>=40||addInvalid} onclick={()=>void add()} variant="primary" data-button-scope="button-8145c43cc6">{t.addAndSave}</ModalActionButton></div>{/snippet}</DetailModal>{/if}
- {#if loading}<p role="status">{t.loading}</p>{:else if !error&&!instances.length&&!emptyNoticeDismissed}<StatusNotice message={lang==='ja'?'さまざまなウィジェットを追加して、自分だけのマイページをつくりましょう！「＋」から追加できます。':'Add your favorite widgets to create your own My Page. Choose “+” to get started.'} tone="info" onDismiss={()=>emptyNoticeDismissed=true}/>{/if}
+ {#if loading}<p role="status">{t.loading}</p>{/if}
  <div bind:this={grid} class="cards" class:has-compact-tool={visible.some(i=>widgetUsesCompactLayout(i.definition))} class:dragging={!!(drag||touchDrag)} style={`reading-flow:${stacked?'flex-visual':'grid-order'};--columns:${columns};--cell-height:${cellSize}px;--cell-gap:${WIDGET_GAP}px;--widget-content-scale:${contentScale};${dragRows?`min-height:max(${dragRows*(cellSize+WIDGET_GAP)-WIDGET_GAP}px,calc(100dvh - 100px))`:''}`} role="list" aria-label={t.widgets} ondragover={event=>{if(drag){event.preventDefault();previewMove(event.clientX,event.clientY);}}} ondragleave={event=>{if(event.relatedTarget instanceof Node&&grid?.contains(event.relatedTarget))return;dragPlan=null;dropMarker=null;}} ondrop={event=>{if(drag){event.preventDefault();previewMove(event.clientX,event.clientY);finishDrag();}}}>
  {#each mountedInstances as instance (instance.instanceKey)}
  {#if instance.enabled}<article class="panel" class:compact-tool-card={widgetUsesCompactLayout(instance.definition)} style={position(visible.findIndex(i=>i.instanceKey===instance.instanceKey))} data-size={instance.size} data-widget={instance.definition.id} data-instance={instance.instanceKey} role="listitem" aria-posinset={visualIndex(visible.findIndex(i=>i.instanceKey===instance.instanceKey))+1} aria-setsize={visible.length+1}>
- <header><h3 title={cardTitle(instance)}>{cardTitle(instance)}</h3><div class="card-actions"><InfoIconButton class="widget-information-button" label={`${t.information}: ${instance.definition.name[lang]}`} title={t.information} onclick={event=>openInformation(event,instance)} data-button-scope="button-8145c43cc6"/><ControlButton class="widget-settings-button" type="button" aria-label={`${t.settings}: ${instance.definition.name[lang]}`} title={t.settings} disabled={saving || !allowedOperation('widgets.layout.update')} onclick={event=>openSettings(event,instance)} data-button-scope="button-8145c43cc6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9.5 3-.7 2.2-2 .9-2.2-.5-2 3.5 1.5 1.7v2.4l-1.5 1.7 2 3.5 2.2-.5 2 .9.7 2.2h5l.7-2.2 2-.9 2.2.5 2-3.5-1.5-1.7v-2.4l1.5-1.7-2-3.5-2.2.5-2-.9L14.5 3z"/><circle cx="12" cy="12" r="3"/></svg></ControlButton><ControlButton type="button" class="drag-handle" disabled={saving || !allowedOperation('widgets.layout.update')} draggable={!saving && allowedOperation('widgets.layout.update')} onpointerdown={event=>touchStart(event,instance.instanceKey)} data-drag={instance.instanceKey} aria-label={t.drag} title={t.drag} ondragstart={event=>{beginDrag(instance.instanceKey,event.clientX,event.clientY);drag=instance.instanceKey;setTimeout(()=>{if(drag===instance.instanceKey)dragSurface=true;},0);event.dataTransfer?.setData('text/plain',drag);if(event.dataTransfer)event.dataTransfer.effectAllowed='move';}} ondragend={clearDrag} onkeydown={event=>{if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();keyMove(instance.instanceKey,event.key==='ArrowUp'?-1:1);}}} data-button-scope="button-8145c43cc6"><DragHandleIcon /></ControlButton></div></header>
+ <header><h3 title={cardTitle(instance)}>{cardTitle(instance)}</h3><div class="card-actions"><InfoIconButton class="widget-information-button" label={`${t.information}: ${instance.definition.name[lang]}`} title={t.information} onclick={event=>openInformation(event,instance)} data-button-scope="button-8145c43cc6"/><ControlButton class="widget-settings-button" type="button" aria-label={`${t.settings}: ${instance.definition.name[lang]}`} title={t.settings} disabled={saving || !allowedOperation('widgets.layout.update')} onclick={event=>openSettings(event,instance)} data-button-scope="button-8145c43cc6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9.5 3-.7 2.2-2 .9-2.2-.5-2 3.5 1.5 1.7v2.4l-1.5 1.7 2 3.5 2.2-.5 2 .9.7 2.2h5l.7-2.2 2-.9 2.2.5 2-3.5-1.5-1.7v-2.4l1.5-1.7-2-3.5-2.2.5-2-.9L14.5 3z"/><circle cx="12" cy="12" r="3"/></svg></ControlButton><ControlButton type="button" class="drag-handle" disabled={saving || !allowedOperation('widgets.layout.update')} draggable={!saving && allowedOperation('widgets.layout.update')} aria-haspopup="dialog" onclick={event=>openReorder(event,instance.instanceKey)} onpointerdown={event=>{reorderActions.press(event);touchStart(event,instance.instanceKey)}} data-drag={instance.instanceKey} aria-label={t.drag} title={t.drag} ondragstart={event=>{beginDrag(instance.instanceKey,event.clientX,event.clientY);drag=instance.instanceKey;setTimeout(()=>{if(drag===instance.instanceKey)dragSurface=true;},0);event.dataTransfer?.setData('text/plain',drag);if(event.dataTransfer)event.dataTransfer.effectAllowed='move';}} ondragend={clearDrag} onkeydown={event=>{if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();keyMove(instance.instanceKey,event.key==='ArrowUp'?-1:1);}}} data-button-scope="button-8145c43cc6"><DragHandleIcon /></ControlButton></div></header>
  <div class="widget-body" role="region" aria-label={instance.definition.name[lang]}>
  <WidgetCard {instance} scale={contentScale}/>
  </div></article>{/if}{/each}
- {#if !loading}<div class="add-card" style={position(visible.length)} role="listitem" aria-posinset={visible.length+1} aria-setsize={visible.length+1}><ControlButton class="add-widget" aria-label={t.add} title={t.add} disabled={saving || !allowedOperation('widgets.layout.update')} onclick={openAdd} data-button-scope="button-8145c43cc6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></ControlButton></div>{/if}
+ {#if !loading}<div class="add-card" class:empty={!instances.length&&!error} style={position(visible.length)} role="listitem" aria-posinset={visible.length+1} aria-setsize={visible.length+1}><ControlButton class="add-widget" aria-label={t.add} title={t.add} disabled={saving || !allowedOperation('widgets.layout.update')} onclick={openAdd} data-button-scope="button-8145c43cc6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{#if !instances.length&&!error}<span>{t.add}</span>{/if}</ControlButton></div>{/if}
  {#if dragSurface}<div class="drag-surface" aria-hidden="true"></div>{/if}
  {#if dropMarker}<div class="drop-marker" class:invalid={!dropMarker.valid} style={markerStyle(dropMarker)} aria-hidden="true"></div>{/if}</div>
 </div>
@@ -196,4 +218,5 @@
  :global(.widget-add-dialog .app-detail-body){scrollbar-gutter:stable}
  .preview.sized-preview{width:100%}.sized-preview-space{min-width:0}.sized-preview-viewport{position:relative;overflow:hidden;border-radius:var(--sph-radius-4px);background:var(--surface)}.sized-preview-stage{position:absolute;top:0;left:0;transform-origin:top left}.sized-preview-stage :global(.widget-content){height:100%}.sized-preview-stage.compact :global(.widget-content){height:auto}.sized-preview-stage :global(.clocks-wrap.preview-clocks),.sized-preview-stage :global(.preview-clocks .clocks){height:100%}
  @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.cards.has-compact-tool{display:flex;flex-direction:column;align-items:flex-start}.cards.has-compact-tool article{flex:none;width:var(--card-width);height:var(--card-height);max-width:100%}.cards.has-compact-tool .compact-tool-card{width:100%;height:auto;scroll-margin-top:60px}.cards.has-compact-tool .compact-tool-card>header{margin-bottom:var(--sph-space-4px)}.cards.has-compact-tool .add-card{flex:none;width:var(--cell-height);height:var(--cell-height);max-width:100%}.widget-toolbar{padding:var(--sph-space-14px)}.actions{width:100%}.actions :global(button[data-button-scope="button-8145c43cc6"]:where(:not(.app-info-icon))){flex:1 1 auto}}
+ .add-card.empty :global(.add-widget[data-button-scope="button-8145c43cc6"]){flex-direction:column;gap:var(--sph-space-8px);font-size:var(--font-size-body);color:var(--action-primary-text)}
 </style>

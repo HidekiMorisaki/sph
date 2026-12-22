@@ -1,6 +1,6 @@
 Caddy 2.11.9 gateway runtime: license texts and notices
 The runtime contains the Caddy executable built with Go 1.26.12, the Mozilla CA bundle 20261020-r0, and these notices.
-The module versions match the compiled gateway dependency list.
+Historical notices include go-jose v3, which is no longer linked. See manifest.json.
 
 
 ===== Go standard library 1.26.12 =====
@@ -908,8 +908,8 @@ Source: https://proxy.golang.org/cel.dev/expr/@v/v0.25.3.zip
    limitations under the License.
 
 
-===== cloud.google.com/go/auth 0.23.3 / caddy-license-audit\cloud.google.com__go__auth@0.23.3__LICENSE =====
-Source: https://proxy.golang.org/cloud.google.com/go/auth/@v/v0.23.3.zip
+===== cloud.google.com/go/auth 0.24.1-0.20261001053825-dbc26066f70a / LICENSE =====
+Source: https://proxy.golang.org/cloud.google.com/go/auth/@v/v0.24.1-0.20261001053825-dbc26066f70a.zip
 
 
                                  Apache License
@@ -1115,8 +1115,8 @@ Source: https://proxy.golang.org/cloud.google.com/go/auth/@v/v0.23.3.zip
    limitations under the License.
 
 
-===== cloud.google.com/go/auth/oauth2adapt 0.2.8 / caddy-license-audit\cloud.google.com__go__auth__oauth2adapt@0.2.8__LICENSE =====
-Source: https://proxy.golang.org/cloud.google.com/go/auth/oauth2adapt/@v/v0.2.8.zip
+===== cloud.google.com/go/auth/oauth2adapt 0.3.0 / LICENSE =====
+Source: https://proxy.golang.org/cloud.google.com/go/auth/oauth2adapt/@v/v0.3.0.zip
 
 
                                  Apache License
@@ -1322,8 +1322,8 @@ Source: https://proxy.golang.org/cloud.google.com/go/auth/oauth2adapt/@v/v0.2.8.
    limitations under the License.
 
 
-===== cloud.google.com/go/compute/metadata 0.9.1 / caddy-license-audit\cloud.google.com__go__compute__metadata@0.9.1__LICENSE =====
-Source: https://proxy.golang.org/cloud.google.com/go/compute/metadata/@v/v0.9.1.zip
+===== cloud.google.com/go/compute/metadata 0.10.0 / LICENSE =====
+Source: https://proxy.golang.org/cloud.google.com/go/compute/metadata/@v/v0.10.0.zip
 
 
                                  Apache License
@@ -3317,8 +3317,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== github.com/go-jose/go-jose/v4 4.1.6 / json/LICENSE =====
-Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.6.zip
+===== github.com/go-jose/go-jose/v4 4.1.9 / json/LICENSE =====
+Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.9.zip
 
 Copyright (c) 2012 The Go Authors. All rights reserved.
 
@@ -3349,8 +3349,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== github.com/go-jose/go-jose/v4 4.1.6 / LICENSE =====
-Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.6.zip
+===== github.com/go-jose/go-jose/v4 4.1.9 / LICENSE =====
+Source: https://proxy.golang.org/github.com/go-jose/go-jose/v4/@v/v4.1.9.zip
 
 
                                  Apache License
@@ -4829,8 +4829,8 @@ Apache License
 
 
 
-===== github.com/google/s2a-go 0.1.10 / caddy-license-audit\github.com__google__s2a-go@0.1.10__LICENSE.md =====
-Source: https://proxy.golang.org/github.com/google/s2a-go/@v/v0.1.10.zip
+===== github.com/google/s2a-go 0.1.11 / LICENSE.md =====
+Source: https://proxy.golang.org/github.com/google/s2a-go/@v/v0.1.11.zip
 
 
                                  Apache License
@@ -5068,8 +5068,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== github.com/googleapis/enterprise-certificate-proxy 0.3.22 / caddy-license-audit\github.com__googleapis__enterprise-certificate-proxy@0.3.22__LICENSE =====
-Source: https://proxy.golang.org/github.com/googleapis/enterprise-certificate-proxy/@v/v0.3.22.zip
+===== github.com/googleapis/enterprise-certificate-proxy 0.3.24 / LICENSE =====
+Source: https://proxy.golang.org/github.com/googleapis/enterprise-certificate-proxy/@v/v0.3.24.zip
 
 
                                  Apache License
@@ -5275,8 +5275,8 @@ Source: https://proxy.golang.org/github.com/googleapis/enterprise-certificate-pr
    limitations under the License.
 
 
-===== github.com/googleapis/gax-go/v2 2.25.0 / caddy-license-audit\github.com__googleapis__gax-go__v2@2.25.0__LICENSE =====
-Source: https://proxy.golang.org/github.com/googleapis/gax-go/v2/@v/v2.25.0.zip
+===== github.com/googleapis/gax-go/v2 2.27.0 / LICENSE =====
+Source: https://proxy.golang.org/github.com/googleapis/gax-go/v2/@v/v2.27.0.zip
 
 Copyright 2016, Google Inc.
 All rights reserved.
@@ -17417,8 +17417,8 @@ Source: https://proxy.golang.org/go.opentelemetry.io/proto/otlp/@v/v1.11.0.zip
    limitations under the License.
 
 
-===== go.step.sm/crypto 0.91.0 / caddy-license-audit\go.step.sm__crypto@0.91.0__LICENSE =====
-Source: https://proxy.golang.org/go.step.sm/crypto/@v/v0.91.0.zip
+===== go.step.sm/crypto 0.92.0 / LICENSE =====
+Source: https://proxy.golang.org/go.step.sm/crypto/@v/v0.92.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -17623,8 +17623,8 @@ Source: https://proxy.golang.org/go.step.sm/crypto/@v/v0.91.0.zip
    limitations under the License.
 
 
-===== go.step.sm/crypto 0.91.0 / caddy-license-audit\go.step.sm__crypto@0.91.0__internal__bcrypt_pbkdf__LICENSE =====
-Source: https://proxy.golang.org/go.step.sm/crypto/@v/v0.91.0.zip
+===== go.step.sm/crypto 0.92.0 / internal/bcrypt_pbkdf/LICENSE =====
+Source: https://proxy.golang.org/go.step.sm/crypto/@v/v0.92.0.zip
 
 Copyright (c) 2014 Dmitry Chestnykh <dmitry@codingrobots.com>
 Copyright (c) 2010 The Go Authors
@@ -17655,8 +17655,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== go.step.sm/crypto 0.91.0 / caddy-license-audit\go.step.sm__crypto@0.91.0__internal__utils__utfbom__LICENSE =====
-Source: https://proxy.golang.org/go.step.sm/crypto/@v/v0.91.0.zip
+===== go.step.sm/crypto 0.92.0 / internal/utils/utfbom/LICENSE =====
+Source: https://proxy.golang.org/go.step.sm/crypto/@v/v0.92.0.zip
 
                                  Apache License
                            Version 2.0, January 2004
@@ -18511,8 +18511,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== google.golang.org/api 0.298.0 / caddy-license-audit\google.golang.org__api@0.298.0__AUTHORS =====
-Source: https://proxy.golang.org/google.golang.org/api/@v/v0.298.0.zip
+===== google.golang.org/api 0.310.0 / AUTHORS =====
+Source: https://proxy.golang.org/google.golang.org/api/@v/v0.310.0.zip
 
 # This is the official list of authors for copyright purposes.
 # This file is distinct from the CONTRIBUTORS files.
@@ -18527,8 +18527,8 @@ Google Inc.
 LightStep Inc.
 
 
-===== google.golang.org/api 0.298.0 / caddy-license-audit\google.golang.org__api@0.298.0__LICENSE =====
-Source: https://proxy.golang.org/google.golang.org/api/@v/v0.298.0.zip
+===== google.golang.org/api 0.310.0 / LICENSE =====
+Source: https://proxy.golang.org/google.golang.org/api/@v/v0.310.0.zip
 
 Copyright (c) 2011 Google Inc. All rights reserved.
 
@@ -18559,8 +18559,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== google.golang.org/api 0.298.0 / caddy-license-audit\google.golang.org__api@0.298.0__internal__third_party__uritemplates__LICENSE =====
-Source: https://proxy.golang.org/google.golang.org/api/@v/v0.298.0.zip
+===== google.golang.org/api 0.310.0 / internal/third_party/uritemplates/LICENSE =====
+Source: https://proxy.golang.org/google.golang.org/api/@v/v0.310.0.zip
 
 Copyright (c) 2013 Joshua Tacoma. All rights reserved.
 
@@ -18591,8 +18591,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== google.golang.org/genproto/googleapis/api 0.0.0-20260928230214-8a89bd6388cc / LICENSE =====
-Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0.0.0-20260928230214-8a89bd6388cc.zip
+===== google.golang.org/genproto/googleapis/api 0.0.0-20261012220534-4341edf3f941 / LICENSE =====
+Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0.0.0-20261012220534-4341edf3f941.zip
 
 
                                  Apache License
@@ -18798,8 +18798,8 @@ Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/api/@v/v0
    limitations under the License.
 
 
-===== google.golang.org/genproto/googleapis/rpc 0.0.0-20260928230214-8a89bd6388cc / LICENSE =====
-Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/rpc/@v/v0.0.0-20260928230214-8a89bd6388cc.zip
+===== google.golang.org/genproto/googleapis/rpc 0.0.0-20261019180522-ce908d29299b / LICENSE =====
+Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/rpc/@v/v0.0.0-20261019180522-ce908d29299b.zip
 
 
                                  Apache License
@@ -19005,14 +19005,14 @@ Source: https://proxy.golang.org/google.golang.org/genproto/googleapis/rpc/@v/v0
    limitations under the License.
 
 
-===== google.golang.org/grpc 1.83.2 / caddy-license-audit\google.golang.org__grpc@1.83.2__AUTHORS =====
-Source: https://proxy.golang.org/google.golang.org/grpc/@v/v1.83.2.zip
+===== google.golang.org/grpc 1.84.0 / AUTHORS =====
+Source: https://proxy.golang.org/google.golang.org/grpc/@v/v1.84.0.zip
 
 Google Inc.
 
 
-===== google.golang.org/grpc 1.83.2 / caddy-license-audit\google.golang.org__grpc@1.83.2__LICENSE =====
-Source: https://proxy.golang.org/google.golang.org/grpc/@v/v1.83.2.zip
+===== google.golang.org/grpc 1.84.0 / LICENSE =====
+Source: https://proxy.golang.org/google.golang.org/grpc/@v/v1.84.0.zip
 
 
                                  Apache License
@@ -19218,8 +19218,8 @@ Source: https://proxy.golang.org/google.golang.org/grpc/@v/v1.83.2.zip
    limitations under the License.
 
 
-===== google.golang.org/grpc 1.83.2 / caddy-license-audit\google.golang.org__grpc@1.83.2__NOTICE.txt =====
-Source: https://proxy.golang.org/google.golang.org/grpc/@v/v1.83.2.zip
+===== google.golang.org/grpc 1.84.0 / NOTICE.txt =====
+Source: https://proxy.golang.org/google.golang.org/grpc/@v/v1.84.0.zip
 
 Copyright 2014 gRPC authors.
 

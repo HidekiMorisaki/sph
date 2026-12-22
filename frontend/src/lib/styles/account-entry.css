@@ -1,0 +1,72 @@
+.account-entry {
+	display:grid;
+	grid-template-columns:minmax(0,1fr);
+	place-items:center;
+	min-height:100dvh;
+	padding:clamp(12px,4vw,24px);
+	background:var(--bg);
+}
+.account-entry .entry-card {
+	width:min(100%,440px);
+	padding:clamp(16px,5vw,32px);
+	display:grid;
+	grid-template-columns:minmax(0,1fr);
+	gap:var(--sph-space-20px);
+	background:var(--surface);
+	color:var(--text);
+	border:1px solid var(--border);
+	border-radius:var(--sph-radius-8px);
+	overflow-wrap:anywhere;
+}
+.account-entry h1 {
+	margin:0;
+	font-size:clamp(1.25rem,6vw,var(--sph-type-24px));
+	line-height:var(--sph-leading-1-4);
+}
+.account-entry p {
+	margin:0;
+	color:var(--text-secondary);
+	line-height:var(--sph-leading-1-5);
+}
+.account-entry .entry-card form {
+	display:grid;
+	gap:var(--sph-space-16px);
+	min-width:0;
+}
+.account-entry label {
+	display:grid;
+	gap:var(--sph-space-6px);
+	min-width:0;
+	font-size:var(--font-size-support);
+	font-weight:var(--sph-weight-600);
+}
+.account-entry input {
+	width:100%;
+	min-width:0;
+	height:44px;
+	padding:0 var(--sph-space-12px);
+	border:1px solid var(--border);
+	border-radius:var(--sph-radius-4px);
+	background:var(--bg);
+	color:var(--text);
+	font:inherit;
+	font-size:var(--font-size-body);
+	font-weight:var(--sph-weight-400);
+}
+.account-entry .app-modal-action[type="submit"] {
+	width:100%;
+	min-height:44px;
+}
+.account-entry small {
+	color:var(--text-secondary);
+	font-weight:var(--sph-weight-400);
+	font-size:var(--font-size-support);
+	line-height:var(--sph-leading-1-5);
+}
+.account-entry input[aria-invalid="true"] {border-color:var(--danger)}
+.account-entry .field-error {color:var(--sph-color-danger-hover)}
+[data-theme="dark"] .account-entry .field-error {color:var(--sph-color-danger-text-dark)}
+.account-entry :is(input,button,a):focus-visible {
+	outline:2px solid var(--action-primary-text);
+	outline-offset:2px;
+}

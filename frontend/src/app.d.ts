@@ -4,6 +4,7 @@ declare global {
 	namespace App {
 		// interface Error {}
 		interface Locals {
+			listDensity?: import('#lib/themes/list-density.js').ListDensity;
 			themeId?: import('#lib/themes/appearance.js').ThemeId;
 			canManageDevelopment?: boolean;
 			displayLanguage?: 'en' | 'ja';

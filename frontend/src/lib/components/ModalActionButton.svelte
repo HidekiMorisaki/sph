@@ -27,4 +27,7 @@
 	.app-modal-action.secondary:hover:not(:disabled){background:var(--surface-hover)!important}
 	.app-modal-action.secondary:focus-visible{outline:2px solid var(--action-primary);outline-offset:2px}
 	@media(max-width:700px),(min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.app-modal-action.app-modal-action--field{height:44px;min-height:44px}}
+	@media (any-pointer:coarse){
+		.app-modal-action.app-modal-action{min-height:44px;min-width:44px}
+	}
 </style>

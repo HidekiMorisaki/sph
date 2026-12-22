@@ -107,7 +107,7 @@
 <section class="ldap-service-accounts" aria-label={text.serviceAccounts}>
 {#if notice}<StatusNotice message={notice} tone="success" onDismiss={()=>notice=''} />{/if}
 {#snippet actions()}{#if canManage}<AddButton bind:element={addButton} label={text.addService} onclick={()=>open('add')} />{/if}{/snippet}
-<MasterList bind:this={list} endpoint="/v1/ldap-service-accounts" {columns} title={text.serviceAccounts} listHeading={text.serviceAccounts} description="" initialSortBy="name" minTableWidth={580} headerActions={actions} emptyLabel={text.noServices} onDetail={(account,trigger)=>open('detail',account as Account,trigger)} />
+<MasterList bind:this={list} endpoint="/v1/ldap-service-accounts" {columns} title={text.serviceAccounts} listHeading="" description="" initialSortBy="name" minTableWidth={580} headerActions={actions} emptyLabel={text.noServices} onDetail={(account,trigger)=>open('detail',account as Account,trigger)} />
 {#if mode}
     <DetailModal title={mode==='add'?text.addService:mode==='secret'?text.changeSecret:selected?.name??text.serviceAccounts} titleId="ldap-service-title" closeLabel={common.close} closeDisabled={saving} {returnFocus} initialFocusSelector={mode==='secret'?'#ldap-service-password':mode==='detail'?'.app-modal-close':'#ldap-service-name'} onClose={close}>
         {#if error}<StatusNotice message={error} tone="error" onDismiss={()=>error=''} />{/if}

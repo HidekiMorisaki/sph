@@ -436,7 +436,7 @@ paths:
     get:
       tags: [Authentication]
       operationId: getSession
-      description: Returns the authenticated employee with separate firstName, middleName, and lastName fields. No preformatted name field is returned. canAssignCalendars is also available to Branch Administrators for employees in their current branch.
+      description: Returns the authenticated employee with separate firstName, middleName, and lastName fields. No preformatted name field is returned. canAssignCalendars is also available to Branch Administrators for employees in their current branch. data.user.listDensity is compact, standard (default), or comfortable.
       security: [{ sessionCookie: [] }]
       responses:
         '200': { $ref: '#/components/responses/Success' }
@@ -470,7 +470,7 @@ paths:
     get:
       tags: [Settings]
       operationId: getPersonalSettings
-      description: Returns localization settings for the authenticated employee. Defaults are returned when the employee has not saved settings yet.
+      description: Returns timeZone, displayLanguage, displayCurrency, themeId and listDensity (compact, standard or comfortable) in data for the authenticated employee. Defaults are returned when the employee has not saved settings yet.
       security: [{ sessionCookie: [] }]
       responses:
         '200': { $ref: '#/components/responses/Success' }
@@ -478,7 +478,7 @@ paths:
     patch:
       tags: [Settings]
       operationId: updatePersonalSettings
-      description: Creates, updates, or restores localization settings for the authenticated employee.
+      description: Creates, updates, or restores the authenticated employee's preferences. Omitted themeId and listDensity retain saved values. Null or unsupported values return 400 VALIDATION_ERROR. Returns the same data as GET.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -486,8 +486,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [timeZone, displayLanguage]
+              required: [timeZone, displayLanguage, displayCurrency]
               properties:
+                displayCurrency: { type: string, enum: [JPY, USD] }
+                themeId: { type: string, enum: [slate, default, warm] }
+                listDensity: { type: string, enum: [compact, standard, comfortable], description: Defaults to standard for new settings. }
                 timeZone: { type: string, minLength: 1, maxLength: 64, description: Valid IANA time-zone identifier. }
                 displayLanguage: { $ref: '#/components/schemas/DisplayLanguage' }
       responses:

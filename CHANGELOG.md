@@ -4,6 +4,38 @@
 
 User-facing changes to SME Portal Hub are documented below by release.
 
+## [v0.11.0] - 2026-12-22
+
+### Existing feature improvements
+
+- Updating a search no longer restarts the delay when earlier results arrive. Closing employee details or leaving employee analytics stops pending data requests.
+- Updated colors and spacing in Projects and notifications. Gantt dates and ticket due dates are easier to read, and the attachment field now fits on mobile screens.
+- On touchscreens, dates and multiple options are easier to select. Pickers adjust to the space above the on-screen keyboard.
+- Move dialogs, adjust Gantt and workflow column widths, and position or resize workflow fields without dragging.
+- Click or tap a handle to reorder list items and widgets without dragging.
+- Keyboard focus is easier to see, and help popovers close when focus moves on. Help popovers stay beside their buttons when the page layout changes. The interface respects your reduced motion setting.
+- Server information now separates usage from total capacity, and the notification menu closes when keyboard focus moves outside it.
+- The widget editor’s JSON import button, SDK guide and storage guide now use the display language, including Markdown downloads.
+- Made management codes and asset status easier to scan, aligned license renewal times with contract status and highlighted book titles.
+- Made it easier to distinguish primary and secondary employee assignments and to read team sizes, skill names, client contacts and contract dates in lists.
+- Made it easier to add the first widget, locate today and the current time, and read empty request lists and annual work calendar totals.
+- Sign-in supports Japanese and English. Account setup shows password requirements before you type.
+- Find system settings by name and compare theme colors before selecting a theme in personal settings.
+- Ticket panels put titles first and flag overdue work. Gantt dates, EVM figures, comments and history are easier to compare.
+- Forms reveal the first error across tabs. Employee forms highlight changes and let you jump between sections.
+- Choose compact, standard or comfortable list spacing in Appearance. Your choice follows you across browsers.
+- Collapsed search panels show active criteria.
+- Grouped the unassigned asset count, date and branch scope together and added visual comparisons by type and branch.
+- Added revenue, net profit and margin for the selected end year, plus annual figures and changes in net profit.
+- Grouped employee metrics by reference date and reporting period for easier comparison.
+- Updated filter and list error messages and added Japanese account setup instructions. Employee analytics and PDF reports now show the reporting dates and use the correct Japanese unit for years of service.
+
+### Bug fixes
+
+- Fixed employee and skill forms that showed unavailable editing, saving or deletion actions as enabled. Employee forms now show the correct branch and current role.
+- Fixed an error when opening the change history of a storage location.
+- Updated BusyBox, Kerberos and the Go library used by gosu. The gateway now uses go-jose v4.1.9 exclusively to address vulnerabilities in token and certificate handling.
+
 ## [v0.10.0] - 2026-12-12
 
 ### New features

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { COMPACT_CONTENT_QUERY } from '#lib/responsive-layout.js';
 	import type { Snippet } from 'svelte';
+	import { providePosition } from './ModalMove.svelte';
 
 	let {
 		children,
@@ -25,6 +26,37 @@
 	} | null = null;
 	let offsetX = 0;
 	let offsetY = 0;
+	const edgeGap = 8;
+
+	function bounds(dialog: HTMLDialogElement) {
+		const box = dialog.getBoundingClientRect();
+		const area = backdropElement!.getBoundingClientRect();
+		return {
+			left: box.left - area.left, top: box.top - area.top,
+			maxLeft: area.width - box.width - edgeGap, maxTop: area.height - box.height - edgeGap
+		};
+	}
+	function currentDialog() {
+		return backdropElement!.querySelector<HTMLDialogElement>(':scope > dialog.app-modal')!;
+	}
+	providePosition({
+		read() {
+			const { left, top, maxLeft, maxTop } = bounds(currentDialog());
+			return {
+				left: Math.round(left), top: Math.round(top), gap: edgeGap,
+				maxLeft: Math.round(maxLeft), maxTop: Math.round(maxTop)
+			};
+		},
+		move(x, y) {
+			if (window.matchMedia(COMPACT_CONTENT_QUERY).matches) return;
+			const dialog = currentDialog();
+			const { left, top, maxLeft, maxTop } = bounds(dialog);
+			offsetX += Math.min(maxLeft, Math.max(edgeGap, x)) - left;
+			offsetY += Math.min(maxTop, Math.max(edgeGap, y)) - top;
+			applyPosition(dialog);
+		},
+		center: resetPosition
+	});
 
 	function spaceModalCards(backdrop: HTMLDivElement) {
 		let previous = new Map<Element, string>();
@@ -77,9 +109,7 @@
 		const dialog = header?.parentElement;
 		if (!header || !(dialog instanceof HTMLDialogElement) || dialog.parentElement !== backdropElement) return;
 
-		const dialogRect = dialog.getBoundingClientRect();
-		const backdropRect = backdropElement.getBoundingClientRect();
-		const edgeGap = 8;
+		const { left, top, maxLeft, maxTop } = bounds(dialog);
 		dragState = {
 			pointerId: event.pointerId,
 			header,
@@ -88,10 +118,10 @@
 			startY: event.clientY,
 			startOffsetX: offsetX,
 			startOffsetY: offsetY,
-			minimumX: offsetX + backdropRect.left + edgeGap - dialogRect.left,
-			maximumX: offsetX + backdropRect.right - edgeGap - dialogRect.right,
-			minimumY: offsetY + backdropRect.top + edgeGap - dialogRect.top,
-			maximumY: offsetY + backdropRect.bottom - edgeGap - dialogRect.bottom
+			minimumX: offsetX + edgeGap - left,
+			maximumX: offsetX + maxLeft - left,
+			minimumY: offsetY + edgeGap - top,
+			maximumY: offsetY + maxTop - top
 		};
 		header.setPointerCapture(event.pointerId);
 		dialog.classList.add('app-modal--dragging');

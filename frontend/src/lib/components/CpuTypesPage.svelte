@@ -16,6 +16,7 @@
 	import FormSection from '#lib/components/FormSection.svelte';
 	import MasterList from '#lib/components/MasterList.svelte';
 	import ModalBackdrop from '#lib/components/ModalBackdrop.svelte';
+	import ModalMove from '#lib/components/ModalMove.svelte';
 	import SearchSelect from '#lib/components/SearchSelect.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
 	import { apiData } from '#lib/api.js';
@@ -159,6 +160,7 @@
 		return false;
 	}
 	async function save() {
+		if (saving || removing) return;
 		updateGeneratedName();
 		if (!canManage || !mode || mode === 'detail' || !validate()) return;
 		saving = true;
@@ -224,7 +226,7 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 	<div class="cpu-page">
 		{#if notice}<StatusNotice message={m(notice)} tone={notice === 'cpuSaved' || notice === 'cpuDeleted' ? 'success' : 'error'} onDismiss={() => notice = ''} />{/if}
-		<MasterList bind:this={list} endpoint="/v1/cpu-types" title={text.cpuTitle} listHeading={text.cpuTitle} description={text.cpuDescription} {columns} {canManage} unpaged showNameIcon {treeParent} initialSortBy="sortOrder" minTableWidth={0} headerActions={headerActions} reorderEndpoint="/v1/it-asset-orders/cpu-types" reorderHint={text.reorderHint} reorderSavingLabel={text.reorderSaving} onReorderError={(reason) => notice = reason === 'conflict' ? 'reorderConflict' : reason === 'forbidden' ? 'reorderForbidden' : 'reorderFailed'} onDetail={(item, trigger) => openModal('detail', item as CpuType, trigger)} />
+		<MasterList bind:this={list} endpoint="/v1/cpu-types" title={text.cpuTitle} listHeading="" description={text.cpuDescription} {columns} {canManage} unpaged showNameIcon {treeParent} initialSortBy="sortOrder" minTableWidth={0} headerActions={headerActions} reorderEndpoint="/v1/it-asset-orders/cpu-types" reorderHint={text.reorderHint} reorderSavingLabel={text.reorderSaving} onReorderError={(reason) => notice = reason === 'conflict' ? 'reorderConflict' : reason === 'forbidden' ? 'reorderForbidden' : 'reorderFailed'} onDetail={(item, trigger) => openModal('detail', item as CpuType, trigger)} />
 	</div>
 
 {#if mode === 'detail' && selected}
@@ -239,7 +241,7 @@
 	</DetailModal>
 {:else if mode}
 	<ModalBackdrop><dialog bind:this={dialogElement} class="cpu-dialog app-modal app-modal--compact" open aria-modal="true" aria-labelledby="cpu-dialog-title">
-		<header><h2 id="cpu-dialog-title">{mode === 'add' ? text.cpuAdd : text.cpuEdit}</h2><IconActionButton class="modal-close app-modal-close" type="button" aria-label={text.cpuClose} onclick={requestCloseModal} data-button-scope="button-6f9686d86f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
+		<header><h2 id="cpu-dialog-title">{mode === 'add' ? text.cpuAdd : text.cpuEdit}</h2><ModalMove/><IconActionButton class="modal-close app-modal-close" type="button" aria-label={text.cpuClose} onclick={requestCloseModal} data-button-scope="button-6f9686d86f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header>
 		<form id="cpu-form" class="cpu-form app-modal-form" novalidate onsubmit={(event) => { event.preventDefault(); void save(); }}>
 			<div class="cpu-form-body app-modal-form-body"><FormTabs label={text.cpuEdit}>{#if notice}<StatusNotice message={m(notice)} tone="error" onDismiss={()=>notice=''} />{/if}<div data-form-panel="basic">
 

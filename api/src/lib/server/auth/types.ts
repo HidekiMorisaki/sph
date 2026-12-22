@@ -16,6 +16,7 @@ export type AuthenticatedUser = {
 	timeZone: string;
 	displayLanguage: DisplayLanguage;
 	displayCurrency: DisplayCurrency;
+	listDensity: import('./appearance').ListDensity;
 	themeId: import('./appearance').ThemeId;
 };
 

@@ -1,19 +1,19 @@
 # Gateway runtime license record
 
 The gateway builds Caddy v2.11.9 using the official entry point and Go 1.26.12.
-`gateway/go.mod` and `gateway/go.sum` pin the selected sources. go-jose/v4 is
-updated to v4.1.6. Because upstream has no v3 release fixing CVE-2026-116587,
-`gateway/patches/go-jose-v3-jwk.go` backports the v4.1.6 private RSA modulus and
-prime-size/product checks into v3.0.5. The changed file carries a modification
-notice. Its original and modified SHA-256 values, upstream URL and advisory are
-in the adjacent JSON record; Docker rejects either unexpected input or output.
-The original v3 Apache 2.0 and embedded Go JSON BSD notices remain in the notice
-bundle. The added v4.1.6 originals are recorded separately in the manifest.
+The v0.11.0 gateway uses go.step.sm/crypto v0.92.0 and go-jose v4.1.9.
+The Docker build checks the final binary and rejects a linked go-jose v3.
+The v3 notices are historical. The v4 upgrade includes the five upstream
+fixes released in v4.1.7 and replaces the earlier v3 backports.
 
-The build keeps `nobadger,nomysql,nopgx`, `time/tzdata`, pinned Go, and disabled
-automatic toolchain upgrades. A version-only scanner still identifies v3.0.5;
-that warning is not hidden. The downstream RSA checks are verified against
-valid 2048-bit private keys and oversized modulus/prime inputs in both versions.
+SPH adapts the pinned smallstep/certificates v0.30.2 source at build time.
+The changes follow [v0.31.0](https://github.com/smallstep/certificates/tree/v0.31.0):
+use Serialize in the AWS provisioner, and AnyAudience for the Azure and OIDC
+provisioners and ACME challenge validation. Each source is checked by SHA-256
+before modification and marked with an SPH comment. The original Apache-2.0
+license remains in the notices. The Go module lock and manifest identify the
+updated dependency archives. Their license, attribution and notice files
+are byte-identical to the previously retained originals.
 
 The CA certificate bundle still comes from the exact official Alpine image
 pinned in `gateway/Dockerfile`. Alpine utilities and shared libraries are not

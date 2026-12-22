@@ -4,9 +4,10 @@ export type AnalyticsSelection = { referenceDate: string; charts: Record<ChartKe
 export type SaveStatus = 'saving' | 'saved' | 'saveFailed';
 const outstanding = new Set<Promise<void>>();
 
-export async function readAnalyticsSelection(): Promise<{ employeeId: number; today: string; selection: AnalyticsSelection | null }> {
+export async function readAnalyticsSelection(signal?: AbortSignal): Promise<{ employeeId: number; today: string; selection: AnalyticsSelection | null }> {
 	while (outstanding.size) await Promise.all([...outstanding]);
-	const response = await fetch('/v1/personal-settings/employee-analytics-selection', { cache: 'no-store' });
+	signal?.throwIfAborted();
+	const response = await fetch('/v1/personal-settings/employee-analytics-selection', { cache: 'no-store', signal });
 	if (!response.ok) throw new Error('Unable to restore employee analysis selection');
 	return (await response.json()).data;
 }
