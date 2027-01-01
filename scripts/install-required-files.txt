@@ -15,6 +15,7 @@ scripts/locales/ja.json
 frontend/Dockerfile
 frontend/package.json
 frontend/package-lock.json
+frontend/static/licenses/svelte-embedded.txt
 api/Dockerfile
 api/package.json
 api/package-lock.json
@@ -72,3 +73,6 @@ licenses/runtime/musl-1.2.6-COPYRIGHT
 licenses/runtime/gcc-15.2.0-COPYING.RUNTIME
 licenses/runtime/gcc-15.2.0-COPYING3
 licenses/caddy/security-updates-2026-12-11.txt
+licenses/caddy/manifest.json
+licenses/caddy/THIRD_PARTY_NOTICES.txt
+licenses/caddy/caddy-adaptations.txt

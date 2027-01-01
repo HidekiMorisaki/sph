@@ -7,7 +7,7 @@ from Git and Docker contexts). No archive script or original compiler is run.
 Generated packages preserve original licenses, add the SPH MIT license and
 modification notice, and omit stale maps and lifecycle scripts.
 
-The replacements preserve the adopted versions: Svelte 5.57.2, svelte-check
+The replacements preserve the adopted versions: Svelte 5.59.2, svelte-check
 4.4.6 (frontend) / 4.7.6 (API) and Prisma 7.10.1. Vite 8.3.8 is a metadata-only
 modified package: its unused Lightning CSS dependency is removed before
 resolution, while all executable source hashes match the original npm archive.
@@ -16,7 +16,7 @@ for both SSR and client environments; CSS remains minified. See
 [`licenses/build-native`](../../licenses/build-native/) for native-tool originals.
 The obsolete CommonJS plugin from adapter-node 5 is no longer installed.
 
-The API LDAP client uses ldapts 9.2.0 with its original MIT grant. Its
+The API LDAP client uses ldapts 9.3.8 with its original MIT grant. Its
 strict-event-emitter-types 2.0.0 dependency declares ISC but supplies no grant
 text in the npm archive or corresponding upstream commit. Before installation,
 the MessageParser declarations use Node's standard generic EventEmitter with
@@ -27,6 +27,13 @@ and UTF-16 location helpers. The checker bundle's reference helper is replaced t
 `locate-character` are not installed. The unused helper in the compiler bundle
 is removed. The SPH code is a compatible implementation; it does not supply or
 claim a missing grant for the upstream helper packages.
+
+Both Svelte compiler forms also exclude the fuzzyset.js adaptation. The
+[2016 source](https://github.com/Glench/fuzzyset.js/tree/fc5df6b49f22293fcaa5d2ed9e81a3b508993c4e)
+names BSD without supplying the terms. The current license cannot establish
+the historical grant. Compiler diagnostics for invalid bindings, ARIA names
+and ignore codes use the existing TypeScript 6.0.3 spelling suggestions, which
+can differ from upstream. Recheck this internal TypeScript API on upgrades.
 
 Prisma's embedded development database dependency, dynamic imports and
 startup-time state import are excluded. Embedded-server discovery returns no

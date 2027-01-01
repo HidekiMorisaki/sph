@@ -2,6 +2,7 @@ import { requireAuthenticatedApi, writeAuditLog } from '#lib/server/api/admin.js
 import { failure, success } from '#lib/server/api/response.js';
 import { DEFAULT_DISPLAY_CURRENCY, DEFAULT_DISPLAY_LANGUAGE, DEFAULT_TIME_ZONE, isDisplayCurrency, isDisplayLanguage, isTimeZone, type DisplayCurrency, type DisplayLanguage } from '#lib/server/auth/localization.js';
 import { getPrisma } from '#lib/server/prisma.js';
+import { lockSettings } from '#lib/server/api/settings-row.js';
 import { isListDensity, listDensityOrDefault, isThemeId, themeIdOrDefault, type ThemeId } from '#lib/server/auth/appearance.js';
 
 function output(settings: { timeZone: string; displayLanguage: string; displayCurrency: string; themeId: string; listDensity: string } | null) {
@@ -43,10 +44,11 @@ export async function PATCH({ request, locals }: import('./$types').RequestEvent
 		...(isListDensity(body.listDensity) ? { listDensity: body.listDensity } : {})
 	};
 	const saved = await getPrisma().$transaction(async (tx) => {
-		const existing = await tx.employeeSettings.findUnique({ where: { employeeId: actor.id }, select: { id: true } });
-		const item = existing
-			? await tx.employeeSettings.update({ where: { id: existing.id }, data: { timeZone, displayLanguage, displayCurrency, ...appearance, deletedAt: null }, select: { id: true, timeZone: true, displayLanguage: true, displayCurrency: true, themeId: true, listDensity: true } })
-			: await tx.employeeSettings.create({ data: { employeeId: actor.id, timeZone, displayLanguage, displayCurrency, ...appearance }, select: { id: true, timeZone: true, displayLanguage: true, displayCurrency: true, themeId: true, listDensity: true } });
+		await lockSettings(tx, actor.id);
+		const item = await tx.employeeSettings.update({
+			where: { employeeId: actor.id }, data: { timeZone, displayLanguage, displayCurrency, ...appearance },
+			select: { id: true, timeZone: true, displayLanguage: true, displayCurrency: true, themeId: true, listDensity: true }
+		});
 		await writeAuditLog(tx, actor.id, Object.keys(appearance).length ? 'update_personal_settings' : 'update_localization_settings', 'employee_settings', item.id);
 		return item;
 	});

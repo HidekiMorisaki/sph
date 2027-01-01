@@ -300,10 +300,10 @@ export async function removeAttachment(a:AuthenticatedUser,requestKey:string,att
  await tx.workflowAttachment.update({where:{id:f.id},data:{deletedAt:new Date()}});return {removed:true};
  });
 }
-export async function resolveWorkflowNotification(actionKey:string,a:AuthenticatedUser){
+export async function resolveWorkflowNotification(actionKey:string,a:AuthenticatedUser,db:Tx=getPrisma()){
  if(!hasPermissionOperation(a,'workflows.read'))return {title:null,href:null,available:false};
  if(!/^[0-9a-f-]{36}$/i.test(actionKey))return {title:null,href:null,available:false};
- const act=await getPrisma().workflowAction.findFirst({where:{actionKey,deletedAt:null,request:{deletedAt:null,...visible(a)}},select:{actionKey:true,request:{select:{requestKey:true,title:true}}}});
+ const act=await db.workflowAction.findFirst({where:{actionKey,deletedAt:null,request:{deletedAt:null,...visible(a)}},select:{actionKey:true,request:{select:{requestKey:true,title:true}}}});
  if(!act)return {title:null,href:null,available:false};return {title:act.request.title,href:'/workflows?request='+act.request.requestKey+'&action='+act.actionKey,available:true};
 }
 export async function workflowEndpoint(a:AuthenticatedUser|null,request:Request,url:URL,area:'templates'|'requests',path=''):Promise<Response>{

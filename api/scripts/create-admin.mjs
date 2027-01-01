@@ -77,7 +77,7 @@ try {
 		);
 		if (useCommonCredentials)bootstrap=(await client.query('INSERT INTO initial_account_bootstraps(employee_id) VALUES ($1) RETURNING employee_id,operation_key',[created.rows[0].id])).rows[0];
 		await client.query('INSERT INTO employee_roles (employee_id, role_id) VALUES ($1, $2)', [created.rows[0].id, role.rows[0].id]);
-		await client.query('INSERT INTO employee_settings (employee_id, display_language, display_currency) VALUES ($1, $2, $3)', [created.rows[0].id, input.displayLanguage, input.displayLanguage === 'ja' ? 'JPY' : 'USD']);
+		await client.query('INSERT INTO employee_settings (employee_id, display_language, display_currency, my_page_preferences) VALUES ($1, $2, $3, $4)', [created.rows[0].id, input.displayLanguage, input.displayLanguage === 'ja' ? 'JPY' : 'USD', { schemaVersion: 1, revision: 0, initial: true, cards: [] }]);
 		if (samples === 'yes') ({ failedHolidayCountries, failedBooks } = await installSamples(client, catalog, { adminId: created.rows[0].id, branchId: branch.rows[0].id, displayLanguage: input.displayLanguage }));
 	}
 	const workflowLanguage=accounts.rows[0].count===0?input.displayLanguage:(await client.query('SELECT display_language FROM employee_settings WHERE deleted_at IS NULL ORDER BY employee_id LIMIT 1')).rows[0]?.display_language??input.displayLanguage;

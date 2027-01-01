@@ -4,7 +4,9 @@ export function isTopDialog(dialog: HTMLDialogElement | undefined): dialog is HT
   if (!dialog?.open || !dialog.checkVisibility() || dialog.closest('[inert]')) return false;
   const visible = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')]
     .filter(candidate => candidate.checkVisibility() && !candidate.closest('[inert]'));
-  return (visible.filter(candidate => candidate.matches(':modal')).at(-1) ?? visible.at(-1)) === dialog;
+  return (visible.filter(candidate => candidate.matches(':modal')).at(-1)
+    ?? visible.filter(candidate => !candidate.hasAttribute('data-side-detail')).at(-1)
+    ?? visible.at(-1)) === dialog;
 }
 
 export function containDialogTab(event: KeyboardEvent, dialog: HTMLDialogElement) {

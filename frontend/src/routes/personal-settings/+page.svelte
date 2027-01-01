@@ -1,7 +1,8 @@
 <script lang="ts">
  import ModalActionButton from '#lib/components/ModalActionButton.svelte';
 	import { onMount, onDestroy, tick, untrack } from 'svelte';
-	import { beforeNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { applyListDensity, listDensities, listDensityOrDefault, type ListDensity } from '#lib/themes/list-density.js';
 	import { themes, DEFAULT_THEME_ID, setThemeId, normalizeAppearance, type ThemeId } from '#lib/themes/appearance.js';
 	import { apiData } from '#lib/api.js';
@@ -68,6 +69,11 @@
 	let passwordErrors = $state<Record<string, string>>({});
 	let currentPasswordInput = $state<HTMLInputElement>();
 	let activeSection = $state('profile');
+	$effect(() => {
+		if (page.state.command !== 'appearance' || loading) return;
+		activeSection = 'appearance';
+		void goto(page.url.href, {shallow:true, replace:true, reset:false, state:{...page.state, command:undefined}});
+	});
 	let savedLocalization = $state<LocalizationSettings>({ ...DEFAULT_LOCALIZATION });
 	let savedDensity = $state<ListDensity>('standard');
 	let selectedDensity = $state<ListDensity>('standard');

@@ -17,6 +17,7 @@
 	import { localeMessages, formatLocaleTemplate } from '#lib/locale-messages.js';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import { workforceOptions, type WorkforceMaster } from '#lib/workforce.js';
 	import { loadTeamOptions, type Team } from '#lib/teams.js';
 	import { apiData } from '#lib/api.js';
@@ -35,6 +36,8 @@
 	import SearchMultiSelect from '#lib/components/SearchMultiSelect.svelte';
 	import SearchSelect from '#lib/components/SearchSelect.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
+	import { ListDetail } from '#lib/list-detail.svelte.js';
+	import GlobalSearchDetail from '#lib/components/GlobalSearchDetail.svelte';
 	import { allBranchesValue, nextBranchSelection, restoreBranchSelection } from '#lib/employee-branch-filter.js';
 	import type { Employee, EmployeeMaster, EmployeeRole } from '#lib/employees.js';
 	import { formatEmployeeName, formatLengthOfService, formatTimestamp, invitationEmailSubject, localization } from '#lib/localization.js';
@@ -51,6 +54,9 @@
 	let editing = $state<Employee | null>(null);
 	let formMode = $state<'create' | 'admin-edit'>('create');
 	let formReturnFocus = $state<HTMLElement | null>(null);
+	const detailView = new ListDetail();
+	let globalSearch = $state<{cancelPending: () => void}>();
+	let fromRow = $state(false);
 	let detailEmployee = $state<Employee | null>(null);
 	let employeeDetailTab = $state('basic');
 	let employeeHistoryTab = $state('employee');
@@ -89,6 +95,7 @@
 	let canManageTeamMemberships = $state(false);
 	let teamsReady = $state(false);
 	let currentUserId = $state<number | null>(null);
+	const fromAnalysis = $derived(page.state.employeeSearchOwner === currentUserId && page.state.employeeSearch);
 	let canManageEmployees = $derived(canManageAdministration);
 	let exporting = $state(false);
 	let includeRetired = $state(false);
@@ -159,7 +166,7 @@
 			let saved: string | null = null;
 			try { saved = localStorage.getItem(storageKey); } catch { /* Browsing without storage uses all branches. */ }
 			branchSelection = branchOptions.length === 1 ? [String(branchOptions[0].id)] : restoreBranchSelection(saved, branchOptions.map((branch) => String(branch.id)));
-			if (page.state.employeeSearch) { searchState={...searchState,definition:structuredClone(page.state.employeeSearch)};restoreSearchOptions(searchState.definition.options); }
+			if (fromAnalysis) { searchState={...searchState,definition:structuredClone(fromAnalysis)};restoreSearchOptions(searchState.definition.options); }
 			branchFilterReady = true;
 			try { localStorage.setItem(storageKey, JSON.stringify(branchSelection.filter((value) => value !== allBranchesValue))); } catch { /* The filter still works for this visit. */ }
 		} catch { branchFilterError = true; }
@@ -171,7 +178,13 @@
 			try { localStorage.setItem(`employees-branch-filter:${currentUserId}`, JSON.stringify(branchSelection.filter((value) => value !== allBranchesValue))); } catch { /* The filter still works for this visit. */ }
 		}
 	}
-	function create(event: MouseEvent) { if (!canManageEmployees) return; detailBeforeEdit = null; editing = null; formMode = 'create'; formReturnFocus = event.currentTarget as HTMLElement; formOpen = true; }
+	let addTrigger = $state<HTMLButtonElement>();
+	$effect(() => {
+		if (page.state.command !== 'addEmployee' || !branchFilterReady || !addTrigger) return;
+		void goto(page.url.href, {shallow:true, replace:true, reset:false, state:{...page.state, command:undefined}});
+		if (allowedOperation('employees.create')) addTrigger.click();
+	});
+	function create(event: MouseEvent) { if (!canManageEmployees) return; closeDetail(); detailBeforeEdit = null; editing = null; formMode = 'create'; formReturnFocus = event.currentTarget as HTMLElement; formOpen = true; }
 	function showEmployeeAction(item: Employee, action: 'update' | 'delete') {
 		return item.allowedOperations?.[action] ?? (
 			allowedOperation(action === 'update' ? 'employees.update' : 'employees.delete', item.branchId) &&
@@ -214,8 +227,12 @@
 		}
 		await employeeList?.refresh();
 	}
-	function showDetail(item: Employee, trigger: HTMLElement | null) { employeeDetailTab = 'basic'; employeeHistoryTab = 'employee'; detailEmployee = item; detailReturnFocus = trigger; detailOpen = true; }
-	function closeDetail() { detailOpen = false; detailEmployee = null; invitationError = ''; }
+	function showDetail(item: Employee, trigger: HTMLElement | null) {
+		globalSearch?.cancelPending();
+		fromRow = Boolean(trigger?.closest('[data-row-id]'));
+		invitationError = '';
+		employeeDetailTab = 'basic'; employeeHistoryTab = 'employee'; detailEmployee = item; detailReturnFocus = trigger; detailOpen = true; }
+	function closeDetail() { if (issuingInvitation) return; detailOpen = false; detailEmployee = null; invitationError = ''; }
 	function closeForm() { formOpen = false; if (detailBeforeEdit) { detailEmployee = detailBeforeEdit; detailOpen = true; detailBeforeEdit = null; } }
 	function showInvitation(payload: InvitationPayload, email: string, trigger: HTMLElement | null = null) {
 		const url = new URL(payload.invitationUrl, window.location.origin);
@@ -287,9 +304,6 @@
 <svelte:window onkeydown={windowKeydown} />
 {#if deletingEmployee}<EmployeeDepartureModal employee={deletingEmployee} mode="delete" onClose={closeDeletion} onComplete={async()=>{formOpen=false;detailBeforeEdit=null;closeDetail();message='updated';await employeeList?.refresh();}}/>{/if}
 {#snippet employeeCell(item: Employee)}<div class="employee-cell"><span class="avatar" aria-hidden="true">{#if item.avatar}<img src={item.avatar} alt="" />{:else}{monogram(item)}{/if}</span><div><div class="employee-name"><strong>{fullName(item)}</strong>{#if item.employmentStatus === 'retired'}<span class="employee-status retired">{text.retired}</span>{:else if item.employmentStatus === 'deleted'}<span class="employee-status deleted">{text.deleted}</span>{/if}</div><small>{item.employeeCode}</small></div></div>{/snippet}
-{#snippet mobileEmployee(item: Employee)}
- <div class="mobile-employee">{@render employeeCell(item)}<p>{[item.departments.map(department => item.departments.length > 1 ? (department.isPrimary ? text.mainAssignment : text.additionalAssignment) + ' ' + department.name : department.name).join('・'), item.branch?.name].filter(Boolean).join(' / ')}</p></div>
-{/snippet}
 {#snippet rolesCell(item: Employee)}{item.roles.map(role => role.name).join(' / ') || '—'}{/snippet}
 {#snippet assignments(entries: {name:string;isPrimary:boolean}[], primary:string)}
  <div class="assignments">
@@ -300,7 +314,7 @@
 {/snippet}
 {#snippet positionsCell(item: Employee)}{@render assignments(item.positions,text.primaryPositionId)}{/snippet}
 {#snippet departmentsCell(item: Employee)}{@render assignments(item.departments,text.mainAssignment)}{/snippet}
-{#snippet pageActions()}<AddButton label={text.add} disabled={!allowedOperation('employees.create')} onclick={create} />{/snippet}
+{#snippet pageActions()}<AddButton bind:element={addTrigger} label={text.add} disabled={!allowedOperation('employees.create')} onclick={create} />{/snippet}
 {#snippet branchFilter(conditions:import('#lib/search.js').SearchGroup,onConditionsChange:(value:import('#lib/search.js').SearchGroup)=>void)}<div class="employee-workforce-filters">
  {#if canReadSkills}<SearchSkillSelection {conditions} {onConditionsChange} fallback={{values:skillSelection,mode:skillMode,proficiency:minProficiency}} options={skillOptions.map(skill=>({value:String(skill.id),label:skill.name}))} onLegacyClear={selection=>{skillSelection=[];skillMode=selection.mode;minProficiency='1';}}/>{/if}
  <div class="employee-branch-filter"><SearchSelect label={workforceText.participationStatus} field="employeeParticipationStatus" value={participationStatus} searchable={false} options={[{value:'',label:workforceText.allStatuses},{value:'planned',label:workforceText.planned},{value:'active',label:workforceText.active},{value:'ended',label:workforceText.ended},{value:'none',label:workforceText.none}]} onSelect={value=>{participationStatus=value;if(value!=='active'&&value!=='')endingWithinDays='';}}/></div>
@@ -313,9 +327,10 @@
 <AssetManagementShell title={text.title} active="Employees">
 	<ViewportListPage>
 	<MasterPageHeader title={text.title} />
+	<GlobalSearchDetail bind:this={globalSearch} target="employees" userId={branchFilterReady ? currentUserId : null} {showDetail}/>
 	{#if message}<StatusNotice message={text[message]} tone={message === 'created' || message === 'updated' || message === 'removed' ? 'success' : 'error'} onDismiss={() => message = ''} />{/if}
 		{#if branchFilterError}<StatusNotice message={text.branchFilterLoadFailed} tone="error" onDismiss={() => branchFilterError = false} /><ActionButton type="button" class="branch-retry" onclick={() => void initialize()} variant="secondary" data-button-scope="button-0800aa9666">{text.retryBranchFilter}</ActionButton>{/if}
-		{#if branchFilterReady}<SearchPanel restoreSelectedFilter={!page.state.employeeSearch} target="employees" userId={currentUserId} bind:searchState draftOptions={searchDraftOptions} onRestoreOptions={restoreSearchOptions} filters={branchFilter}/><MasterList mobileItem={mobileEmployee} bind:searchState bind:this={employeeList} endpoint="/v1/employee-searches" title={text.title} listHeading={text.title} description="" initialSortBy="employee" pageSizeStorageKey="employees-page-size" minTableWidth={1120} edgePagination canManage={canManageEmployees} canDetail={true} actionLabel={(item) => fullName(item as Employee)} headerActions={listActions} loadingLabel={text.loading} emptyLabel={commonText.noMatches} columns={[
+		{#if branchFilterReady}<SearchPanel restoreSelectedFilter={!fromAnalysis} target="employees" userId={currentUserId} bind:searchState draftOptions={searchDraftOptions} onRestoreOptions={restoreSearchOptions} filters={branchFilter}/><MasterList screen="employees" {detailView} activeDetailId={fromRow ? detailEmployee?.id : null} onDetailLost={closeDetail} selectionExport={canManageEmployees ? {prefix: "employees", serverColumns: true, exporting} : undefined} bind:searchState bind:this={employeeList} endpoint="/v1/employee-searches" title={text.title} listHeading={text.title} description="" initialSortBy="employee" pageSizeStorageKey="employees-page-size" minTableWidth={1120} edgePagination canManage={canManageEmployees} canDetail={true} actionLabel={(item) => fullName(item as Employee)} headerActions={listActions} loadingLabel={text.loading} emptyLabel={commonText.noMatches} columns={[
 		{ key: 'employee', label: text.employee, width: 18, cell: employeeCell, searchKeys: ['name', 'employeeCode', 'employmentStatus'] },
 		{ key: 'teams', label: text.teams, width: 10, value: item => (item as Employee).teamNames, searchKeys: teamsReady ? ['teams'] : [], sortable: teamsReady },
 		{ key: 'lengthOfService', label: text.lengthOfService, width: 11, value: (item) => formatLengthOfService((item as Employee).lengthOfService, $localization), searchKeys: ['lengthOfService'] },
@@ -330,7 +345,7 @@
 
 	{#if formOpen}<div hidden={Boolean(invitation)||Boolean(deletingEmployee)} inert={Boolean(invitation)||Boolean(deletingEmployee)}><EmployeeFormModal canEditEmployee={!editing || showEmployeeAction(editing, 'update')} deleteError={message==='deleteFailed'?text.deleteFailed:''} onDelete={editing && showEmployeeAction(editing, 'delete') && editing.employmentStatus!=='deleted' ? () => void remove(editing!) : undefined} mode={formMode} employee={editing} {masters} {roles} {canManageSystemSettings} {canAssignEmployeeRoles} {canManageTeamMemberships} {teamOptions} {teamsReady} returnFocus={formReturnFocus} onClose={closeForm} onSaved={formSaved} /></div>{/if}
 
-	{#if detailOpen && detailEmployee}<div hidden={Boolean(invitation)||Boolean(deletingEmployee)} inert={Boolean(invitation)||Boolean(deletingEmployee)}><EmployeeDetailModal footer={detailEmployee && (detailEmployee.allowedOperations?.invite ?? (allowedOperation('employees.invite', detailEmployee.branchId) && (canManageSystemSettings || !detailEmployee.roles.some(role => role.isSystemManagement)))) && canInviteEmployees && (canManageSystemSettings || detailEmployee.roles.some((role) => role.isGeneralUser)) && detailEmployee.canIssueInvitation ? invitationAction : undefined} employee={detailEmployee} bind:activeTab={employeeDetailTab} bind:activeHistoryTab={employeeHistoryTab} onUpdated={updated => { detailEmployee = updated; void employeeList?.refresh(); }} returnFocus={detailReturnFocus} onEdit={detailEmployee.employmentStatus !== 'deleted' && (showEmployeeAction(detailEmployee, 'update') || detailEmployee.id === currentUserId || canEditEmployeeRelations(detailEmployee) || showEmployeeAction(detailEmployee, 'delete')) ? () => { const item = detailEmployee!; const row = detailReturnFocus; detailBeforeEdit = item; closeDetail(); edit(item, row); } : undefined} onDelete={showEmployeeAction(detailEmployee, 'delete') && detailEmployee.employmentStatus !== 'deleted' ? () => void remove(detailEmployee!) : undefined} onClose={closeDetail} /></div>{/if}
+	{#if detailOpen && detailEmployee}{#key detailEmployee.id}<div hidden={Boolean(invitation)||Boolean(deletingEmployee)} inert={Boolean(invitation)||Boolean(deletingEmployee)}><EmployeeDetailModal detailView={fromRow && !issuingInvitation ? detailView : undefined} footer={detailEmployee && (detailEmployee.allowedOperations?.invite ?? (allowedOperation('employees.invite', detailEmployee.branchId) && (canManageSystemSettings || !detailEmployee.roles.some(role => role.isSystemManagement)))) && canInviteEmployees && (canManageSystemSettings || detailEmployee.roles.some((role) => role.isGeneralUser)) && detailEmployee.canIssueInvitation ? invitationAction : undefined} employee={detailEmployee} bind:activeTab={employeeDetailTab} bind:activeHistoryTab={employeeHistoryTab} onUpdated={updated => { if (updated.id !== detailEmployee?.id) return; detailEmployee = updated; void employeeList?.refresh(); }} returnFocus={detailReturnFocus} onEdit={!issuingInvitation && detailEmployee.employmentStatus !== 'deleted' && (showEmployeeAction(detailEmployee, 'update') || detailEmployee.id === currentUserId || canEditEmployeeRelations(detailEmployee) || showEmployeeAction(detailEmployee, 'delete')) ? () => { const item = detailEmployee!; const row = detailReturnFocus; detailBeforeEdit = item; closeDetail(); edit(item, row); } : undefined} onDelete={!issuingInvitation && showEmployeeAction(detailEmployee, 'delete') && detailEmployee.employmentStatus !== 'deleted' ? () => void remove(detailEmployee!) : undefined} onClose={closeDetail} /></div>{/key}{/if}
 	{#if invitation}<ModalBackdrop><dialog bind:this={invitationDialogElement} tabindex="-1" class="employee-dialog invitation-dialog app-modal app-modal--invitation" open aria-modal="true" aria-labelledby="invitation-title"><header><h2 id="invitation-title">{text.invitationTitle}</h2><ModalMove/><IconActionButton class="modal-close app-modal-close" type="button" aria-label={text.closeInvitation} onclick={closeInvitation} data-button-scope="button-0800aa9666"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></IconActionButton></header><div class="invitation-body"><p>{formatLocaleTemplate(text.invitationDescription, formatTimestamp(invitation.expiresAt, $localization))}</p><p>{formatLocaleTemplate(text.invitationValidity, invitation.validityMinutes)}</p><p>{formatLocaleTemplate(text.invitationExpiry, formatTimestamp(invitation.expiresAt, $localization))}</p><EmailAddressActions email={invitation.email} subject={invitationEmailSubject($localization)} /><div class="invitation-link-field"><label for="employee-invitation-url">{text.invitationUrl}</label><div class="invitation-link-actions"><input id="employee-invitation-url" aria-label={text.invitationUrl} readonly value={invitation.url} onclick={(event) => event.currentTarget.select()} /><CopyIconButton label={text.copyLink} onclick={() => void copyInvitation()}/></div></div>{#if !invitationWarningDismissed}<StatusNotice message={text.invitationWarning} tone="warning" onDismiss={() => invitationWarningDismissed = true} />{/if}{#if copyMessage}<StatusNotice message={text[copyMessage]} tone={copyMessage === 'linkCopyFailed' ? 'error' : 'success'} onDismiss={() => copyMessage = ''} />{/if}</div></dialog></ModalBackdrop>{/if}
 </AssetManagementShell>
 
@@ -353,6 +368,6 @@
 	.invitation-body{display:grid;gap:var(--sph-space-14px);padding:var(--sph-space-24px);overflow-y:auto;font-size:var(--font-size-body)}.invitation-body p{margin:0;color:var(--text-secondary)}.invitation-link-field{display:grid;gap:var(--sph-space-6px);min-width:0}.invitation-link-field label{font-weight:var(--sph-weight-600)}.invitation-link-actions{display:flex;align-items:center;gap:var(--sph-space-8px);min-width:0}.invitation-link-actions input{flex:1}.invitation-body input{width:100%;min-width:0;padding:var(--sph-space-9px);border:1px solid var(--border);border-radius:var(--sph-radius-4px);background:var(--bg);color:var(--text);font-size:var(--font-size-body)}.invite-footer{display:flex;align-items:center;justify-content:flex-end;gap:var(--sph-space-12px);width:100%}.invite-footer span{color:var(--danger);font-size:var(--font-size-support)}
 	@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.employee-branch-filter :global(.form-multi-select-field){width:100%}}
 
- @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.mobile-employee p{margin:var(--sph-space-5px) 0 0 var(--sph-space-32px);color:var(--muted);font-size:var(--font-size-support);overflow-wrap:anywhere}.mobile-employee :global(.employee-cell strong){white-space:normal;overflow-wrap:anywhere}.mobile-employee :global(.employee-cell>div){min-width:0}}
+ @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.employee-cell strong{white-space:normal;overflow-wrap:anywhere}.employee-cell>div{min-width:0}}
 
 </style>

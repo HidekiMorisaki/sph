@@ -282,6 +282,68 @@ and record-presentation APIs use the same settings validation. Conflicting saved
 positions (for example after a size change) are resolved deterministically in
 array order, preserving non-conflicting anchors before filling free cells.
 
+## Work cards on My Page
+
+On `/my-page`, open **Work cards**, choose the cards, move them up or down
+and save. Cancel discards the draft. Only saved cards load above the widget
+grid. Each card can be retried independently. The trusted application fetches
+the summaries. Widget workers, previews, catalogues and widget records receive
+no summary data, user IDs, credentials or new network capabilities. Existing
+widget placement, approval, upgrade and record APIs keep their own revisions.
+
+Migration m0065 adds nullable JSONB `employee_settings.my_page_preferences`.
+Existing employees start with no suggestions, including people who have never
+opened My Page or have no settings row. New employees, initial administrators
+and employees created by the optional installer data receive an initial marker.
+Opening the editor suggests the currently permitted subset in this order.
+
+| Role | Suggested cards |
+| --- | --- |
+| General user | today, tickets, unread, recent |
+| System or business administrator | approvals, assets, today, unread |
+| Branch administrator | assets, approvals, today, unread |
+| Server administrator | assets, tickets, unread |
+| Custom role | today, unread, recent |
+
+The [OpenAPI contract](../api/openapi/openapi.yaml) describes all fields.
+All three operations require a session and `widgets.read`. They use the current
+employee, reject query parameters and return `Cache-Control: private, no-store`.
+GET accepts no body. Success returns HTTP 200 with `data`, including empty
+results. Failures use the standard error envelope. Mixed authentication returns
+400, missing authentication 401, API key access or insufficient permission 403,
+unknown card kind 404, unsupported method 405, conflicts or unsupported stored
+preferences 409, invalid input 422 and unexpected failures 500.
+
+- `GET /v1/personal-settings/my-page` returns `employeeId`, `schemaVersion` (1),
+  `revision` (initially 0), ordered `cards`, `available` and `suggested`. Each
+  array contains up to six distinct permitted kinds. Reading never saves a choice.
+- `PUT /v1/personal-settings/my-page` also requires `widgets.layout.update`,
+  the same Origin and an `X-Settings-Owner` header equal to the employee ID.
+  Send only `schemaVersion`, `revision` and `cards` as JSON up to 65,536 bytes.
+  A missing or changed owner or stale revision returns 409. A disallowed choice
+  returns 403. The server locks the settings row, retains temporarily hidden cards
+  in their original slots, increments the revision and returns the GET shape.
+  Saving even an empty selection clears suggestions. The transaction audits the
+  actor, operation and settings row ID without card contents or business data.
+- `GET /v1/my-page-summaries/{kind}` returns one summary with `kind`, `employeeId`
+  and `asOf`. The server rechecks permissions and source visibility before
+  counting and taking up to three items per excerpt. Dates are calendar dates
+  and timestamps are ISO 8601 instants. Ties are resolved by ID.
+
+| Kind | Additional access and contents |
+| --- | --- |
+| `today` | `schedule.read`. Occurrences organized or attended by the employee and overlapping their local day, earliest first. Includes all-day and recurring events. Omits cancellations and released room reservations. |
+| `approvals` | `workflows.read` and `workflows.approve`. Pending requests at the employee's current step and attempt, oldest update first. Excludes the employee's own applications. |
+| `tickets` | `projects.read`. Open assigned tickets in visible projects, earliest due first in each group. Overdue, today and tomorrow through Sunday use the employee's local date. The third group is empty on Sunday. |
+| `recent` | Up to ten distinct accessible fixed screen IDs, newest first. Reading does not record a visit. |
+| `assets` | Each permitted section is independent. `books.read` covers personal outstanding loans overdue or due through seven days after today in Japan. Global `software.read` covers overdue renewals and those due through 30 days after today in UTC, using the end date if renewal is unset. Both excerpts are in due-date order. Global or own-branch `assets.read` counts undisposed IT assets with no open assignment in scope as of today in Japan. No authorized section returns 403. |
+| `unread` | `notifications.read` and current source access. Resolvable unread schedule, workflow and project notifications for the employee, newest first. A resolution error fails the card. |
+
+The notification bell and work card use the same internal links. Only after
+the target opens successfully, and only with `notifications.update`, the app
+sends `PUT /v1/notifications/{id}/read-receipt` using the recipient ID. Loading
+a summary does not mark anything as read.
+
 ## REST resources
 
 All responses have matching HTTP/`responseCode` and `status`. Mutations require the

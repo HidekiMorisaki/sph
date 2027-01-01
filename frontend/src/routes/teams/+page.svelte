@@ -66,7 +66,7 @@
   <MasterPageHeader title={text.title} />
   {#if message}<StatusNotice message={text[message]} tone={message === 'failed' ? 'error' : 'success'} onDismiss={() => message = ''} />{/if}
   {#if user}<SearchPanel target="teams" userId={user.id} bind:searchState onRestoreOptions={() => {}} />{/if}
-  <MasterList bind:searchState bind:this={list} mobileItem={mobileTeam} endpoint="/v1/team-searches" pageSizeStorageKey="master-size:/v1/teams" title={text.title} listHeading={text.title} description="" headerActions={listActions} initialSortBy="name" minTableWidth={680} canDetail={true} onDetail={(item,trigger) => void open(item as Team,trigger)} columns={[
+  <MasterList screen="teams" bind:searchState bind:this={list} mobileItem={mobileTeam} endpoint="/v1/team-searches" pageSizeStorageKey="master-size:/v1/teams" title={text.title} listHeading={text.title} description="" headerActions={listActions} initialSortBy="name" minTableWidth={680} canDetail={true} onDetail={(item,trigger) => void open(item as Team,trigger)} columns={[
    { key: 'name', label: text.name, width: 40, value: item => item.name },
    { key: 'description', label: text.description, width: 45, cell: teamDescription, value: item => item.description },
    { key: 'memberCount', label: text.memberCount, width: 15, align: 'right', value: item => item.memberCount }
@@ -74,7 +74,15 @@
  </ViewportListPage>
 </AssetManagementShell>
 {#snippet teamDescription(item: Team)}<span class="team-description">{item.description ?? ''}</span>{/snippet}
-{#snippet mobileTeam(item: Team)}<div class="mobile-team"><strong>{item.name}</strong><span>{text.memberCount}: {item.memberCount}</span>{#if item.description}<p>{item.description}</p>{/if}</div>{/snippet}
+{#snippet mobileTeam(item: Team, columns: string[])}
+ <div class="mobile-team">
+  {#each columns as key}
+   {#if key === 'name'}<strong data-column={key}>{item.name}</strong>
+   {:else if key === 'description'}<p data-column={key}>{item.description ?? ''}</p>
+   {:else}<span data-column={key}>{text.memberCount}: {item.memberCount}</span>{/if}
+  {/each}
+ </div>
+{/snippet}
 {#if selected && user}{#key selected.id}<div hidden={formOpen || deleting}><TeamDetailModal team={selected} {user} {returnFocus} onClose={closeDetail} onEdit={trigger => { formReturnFocus = trigger; editing = selected; formOpen = true; }} onDelete={trigger => { deleteReturnFocus = trigger; deleting = true; }} onChanged={() => void list?.refresh()} /></div>{/key}{/if}
 {#if formOpen}<div hidden={deleting} inert={deleting}><TeamFormModal deleteError={message==='failed'?text.failed:''} {user} onDelete={trigger=>{deleteReturnFocus=trigger;deleting=true;}} team={editing} returnFocus={formReturnFocus} onClose={() => formOpen = false} onSaved={saved} /></div>{/if}
 {#if deleting && selected}<DetailModal title={text.deleteTitle} titleId="team-delete-title" closeLabel={common.cancel} returnFocus={deleteReturnFocus} onClose={() => { if (!busy) deleting = false; }}><p>{text.deleteHelp}</p>{#snippet actions()}<ModalActionButton class="secondary" type="button" disabled={busy} onclick={() => { deleting = false; void tick().then(() => deleteReturnFocus?.focus()); }} variant="secondary" data-button-scope="button-2491c9e500">{common.cancel}</ModalActionButton><ModalActionButton class="app-danger-action" type="button" disabled={busy} onclick={() => void remove()} variant="danger" data-button-scope="button-2491c9e500">{common.delete}</ModalActionButton>{/snippet}</DetailModal>{/if}

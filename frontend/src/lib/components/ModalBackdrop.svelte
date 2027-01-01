@@ -102,7 +102,7 @@
 	}
 
 	function handlePointerDown(event: PointerEvent) {
-		if (event.button !== 0 || window.matchMedia(COMPACT_CONTENT_QUERY).matches || !backdropElement) return;
+		if (event.button !== 0 || window.matchMedia(COMPACT_CONTENT_QUERY).matches || !backdropElement || backdropElement.classList.contains('side-detail')) return;
 		const target = event.target;
 		if (!(target instanceof Element) || target.closest('button,a,input,textarea,select,[role="button"],[data-modal-drag-ignore]')) return;
 		const header = target.closest<HTMLElement>('dialog.app-modal > header');

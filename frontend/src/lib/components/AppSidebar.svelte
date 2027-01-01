@@ -1,16 +1,20 @@
 <script lang="ts">
 	import { COMPACT_NAVIGATION_QUERY } from '#lib/responsive-layout.js';
 	import { localeMessages, formatLocaleTemplate } from '#lib/locale-messages.js';
-	import { onMount } from 'svelte';
+	import LoadingSpinner from './LoadingSpinner.svelte';
+	import ControlButton from './ControlButton.svelte';
+	import FavoriteButton from './FavoriteButton.svelte';
+	import { personalNavigation, favoriteKey, type Favorite } from '#lib/navigation-preferences.svelte.js';
+	import { onMount, tick } from 'svelte';
 	import { productName } from '#lib/brand.js';
 	import favicon from '#lib/assets/favicon.svg';
-	import { canOperate, type SessionUser } from '#lib/auth.js';
+	import { type SessionUser } from '#lib/auth.js';
 	import { clearExternalLinks, externalLinks, loadExternalLinks } from '#lib/externalLinks.js';
 	import { localization } from '#lib/localization.js';
-	import { menuIcon, groupIcon, localizedMenus, type Item, type MenuGroup } from './sidebarNavigation';
+	import { menuIcon, groupIcon, sidebarGroups, type Item, type MenuGroup } from './sidebarNavigation';
 	import { sidebarGroupExpanded, type SidebarGroupState, type SidebarGroupId } from '#lib/sidebar-groups.js';
 
-	let { forceExpanded = false, collapsed, user, currentPath = '', groupExpansion = {}, onToggleGroup }: { forceExpanded?: boolean; collapsed: boolean; user: SessionUser | null; currentPath?: string; groupExpansion?: SidebarGroupState; onToggleGroup?: (id: string) => void } = $props();
+	let { forceExpanded = false, collapsed, user, currentPath = '', groupExpansion = {}, onSelect, onToggleGroup }: { forceExpanded?: boolean; collapsed: boolean; user: SessionUser | null; currentPath?: string; groupExpansion?: SidebarGroupState; onSelect?: () => void; onToggleGroup?: (id: string) => void } = $props();
 	const id = $props.id();
 	const groupOpen = (groupId: string) => sidebarGroupExpanded(groupExpansion, groupId as SidebarGroupId);
 	let animatedGroup = $state('');
@@ -24,24 +28,51 @@
 		groupAnimationTimer = setTimeout(() => animatedGroup = '', 220);
 	}
 	let navigationText = $derived(localeMessages[$localization.displayLanguage].navigation);
-	let sidebarMenus = $derived.by((): MenuGroup[] => localizedMenus($localization.displayLanguage).map((group) => group.id === 'dashboard'
-		? { ...group, items: group.items.filter(item => item.id !== 'assetOverview' || user?.capabilities.canReadAssets) }
-		: group.id === 'projects'
-        ? {...group,items:group.items.filter(item=>canOperate(user,'projects.read'))}
-        : group.id === 'general'
-		? { ...group, items: group.items.filter((item) => (item.id !== 'projects' || canOperate(user,'projects.read')) && (item.id !== 'workflows' || canOperate(user,'workflows.read')) && (item.id !== 'schedule' || canOperate(user,'schedule.read')) && (item.id !== 'workCalendars' || user?.capabilities.canReadCalendars) && (item.id !== 'teams' || user?.capabilities.canReadTeams) && (item.id !== 'skills' || user?.capabilities.canReadSkills) && (item.id !== 'clients' || user?.capabilities.canReadClients) && (item.id !== 'engagements' || user?.capabilities.canReadEngagements)) }
-		: group.id === 'assets'
-			? { ...group, items: group.items.filter((item) => item.id !== 'softwareLicenses' || user?.capabilities.canReadSoftware) }
-			: group).flatMap((group) => group.id === 'siteManagement' && $externalLinks.length
+	let sidebarMenus = $derived.by((): MenuGroup[] => sidebarGroups($localization.displayLanguage,user).flatMap((group) => group.id === 'siteManagement' && $externalLinks.length
 		? [{ id: 'otherSystems', label: navigationText.groups.otherSystems, items: $externalLinks.map((link): Item => ({ id: `external-${link.id}`, text: link.name, icon: 'external', href: link.url, external: true })) }, group]
 		: [group]));
+	const navigation = personalNavigation();
+	const shortcuts = ['favorites','recent'] as const;
+	type Menu = typeof shortcuts[number];
+	let trigger: HTMLButtonElement | undefined;
+	let compact = $state(false);
+	let inRail = $derived(collapsed || compact);
 	let openMenu = $state('');
+	function toggleShortcut(menu: Menu, event: MouseEvent) {
+		trigger = event.currentTarget as HTMLButtonElement;
+		toggle({id:menu, text:navigation.text[menu], icon:menu}, event);
+		if ((inRail ? railFlyout : openMenu) !== menu) return;
+		if (inRail) railFlyoutTop = Math.max(8,Math.min(trigger.getBoundingClientRect().top,window.innerHeight - 400));
+		void navigation.refresh();
+	}
+	async function openShortcut(ref: Favorite, menu: Menu) {
+		const button = trigger;
+		const success = await navigation.open(ref,menu);
+		if (!success) { button?.focus(); return; }
+		railFlyout = railLabel = '';
+		onSelect?.();
+		if (!forceExpanded) document.getElementById('sph-main')?.focus({preventScroll:true});
+	}
+	async function focusTrigger() {
+		await tick();
+		trigger?.focus({preventScroll:true});
+	}
+	function closeShortcut(event: KeyboardEvent) {
+		if (!(event.target instanceof Element) || !event.target.closest('.shortcuts')?.contains(trigger ?? null)) return;
+		if (event.key !== 'Escape' || !trigger || !(inRail ? railFlyout : openMenu)) return;
+		event.preventDefault();
+		event.stopPropagation();
+		railFlyout = openMenu = '';
+		void focusTrigger();
+	}
+	$effect(() => {
+		if (inRail) openMenu = '';
+	});
 	let previousPath = '';
 	let railFlyout = $state('');
 	let railFlyoutTop = $state(0);
 	let railLabel = $state('');
 	let railLabelTop = $state(0);
-	let compact = $state(false);
 	let animateMenu = $state(false);
 	let animationTimer: ReturnType<typeof setTimeout> | undefined;
 	function stopMenuAnimation() {
@@ -106,18 +137,69 @@
 		};
 		query.addEventListener('change', update);
 		document.addEventListener('click', closeMenusOutside);
+		document.addEventListener('keydown', closeShortcut, true);
 		return () => {
 			query.removeEventListener('change', update);
 			document.removeEventListener('click', closeMenusOutside);
+			document.removeEventListener('keydown', closeShortcut, true);
 			clearTimeout(animationTimer);
 			clearTimeout(groupAnimationTimer);
 		};
 	});
 </script>
 
+{#snippet shortcutItems(menu: Menu)}
+	{@const entries = navigation[menu]}
+	<div class="navigation-items" aria-busy={navigation.loading}>
+		{#if navigation.loading}
+			<LoadingSpinner compact/>
+		{:else}
+			{#if navigation.issue}<p role="alert">{navigation.text[navigation.issue]}</p>{/if}
+			{#each entries as entry (favoriteKey(entry.ref))}
+				<div class="navigation-row">
+					<ControlButton class="navigation-open" disabled={navigation.updating} onclick={() => openShortcut(entry.ref,menu)}>
+						<span>{entry.label}</span>
+						{#if entry.context}<small>{entry.context}</small>{/if}
+					</ControlButton>
+					{#if menu === 'favorites'}
+						<FavoriteButton item={entry.ref} label={[entry.label,entry.context].filter(Boolean).join(' · ')} onRemoved={focusTrigger}/>
+					{/if}
+				</div>
+			{:else}
+				{#if navigation.available}<p role="status">{menu === 'favorites' ? navigation.text.emptyFavorites : navigation.text.emptyRecent}</p>{/if}
+			{/each}
+			{#if menu === 'recent' && navigation.available}
+				<ControlButton class="navigation-clear" disabled={navigation.updating} onclick={async () => { await navigation.clear(); await focusTrigger(); }}>{navigation.text.clear}</ControlButton>
+			{/if}
+		{/if}
+	</div>
+{/snippet}
+
 <aside class="app-sidebar" class:force-expanded={forceExpanded} class:collapsed aria-label={navigationText.primaryNavigation}>
 	<a class="brand" href="/" aria-label={productName}><img class="brand-icon" src={favicon} alt="" width="28" height="28" /><strong>{productName}</strong></a>
 	<nav class="sidebar-nav" onscroll={() => { railFlyout = ''; railLabel = ''; }}>
+		{#if user}
+			<div class="shortcuts">
+				{#each shortcuts as menu}
+					{@const expanded = (inRail ? railFlyout : openMenu) === menu}
+					{@const label = navigation.text[menu]}
+					<button type="button" class="nav-link nav-toggle" data-navigation-menu={menu} aria-label={label} aria-expanded={expanded}
+						onmouseenter={event => showRailLabel(label,event)} onmouseleave={() => hideRailLabel(label)}
+						onfocus={event => showRailLabel(label,event)} onblur={() => hideRailLabel(label)}
+						onclick={event => toggleShortcut(menu,event)}>
+						<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+							{#if menu === 'favorites'}<path d="m12 2 3 6.4 7 .9-5.1 5 1.3 7-6.2-3.4-6.2 3.4 1.3-7-5.1-5 7-.9z"/>
+							{:else}<path d="M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l4 2"/>{/if}
+						</svg>
+						<span class="nav-text">{label}</span><i class="nav-chev" aria-hidden="true">›</i>
+					</button>
+					{#if expanded}
+						{#if inRail}<div class="rail-flyout" style:top={railFlyoutTop+'px'} style:max-height={'calc(100dvh - '+(railFlyoutTop+8)+'px)'}>{@render shortcutItems(menu)}</div>
+						{:else}{@render shortcutItems(menu)}{/if}
+					{/if}
+				{/each}
+			</div>
+		{/if}
 		{#each user ? sidebarMenus : [] as group (group.id)}
 			{#if group.items.length && (!group.systemAdministratorOnly || user?.capabilities.canManageSystemSettings)}
 			<div class="nav-group" data-group-id={group.id} class:group-open={groupOpen(group.id)} class:group-animate={animatedGroup === group.id}>
@@ -142,6 +224,26 @@
 </aside>
 
 <style>
+	.shortcuts{padding:0 var(--sph-space-8px)}
+	.shortcuts .rail-flyout{width:min(280px,calc(100vw - 80px));color:var(--text)}
+	.shortcuts .nav-toggle[aria-expanded=true] .nav-chev{transform:rotate(90deg)}
+	.navigation-items{min-width:0;overflow-wrap:anywhere;font-size:var(--font-size-body)}
+	.shortcuts>.navigation-items{margin-left:var(--sph-space-12px);border-left:1px solid var(--sph-color-sidebar-tree)}
+	.navigation-row{display:flex;align-items:center;min-width:0}
+	.navigation-items p{padding:var(--sph-space-8px) var(--sph-space-12px);margin:0;font-size:var(--font-size-support)}
+	.navigation-items :global(button){min-height:36px;border:none;border-radius:var(--sph-radius-4px);background:transparent;color:inherit;cursor:pointer}
+	.navigation-items :global(.navigation-open),.navigation-items :global(.navigation-clear){display:grid;flex:1;min-width:0;gap:var(--sph-space-2px);padding:var(--sph-space-8px) var(--sph-space-12px);font:inherit;text-align:left;overflow-wrap:anywhere}
+	.navigation-items small{font-size:var(--font-size-support)}
+	.navigation-items :global(.navigation-clear){width:100%;color:var(--danger);background:var(--surface);font-size:var(--font-size-support)}
+	:global([data-theme='dark']) .navigation-items :global(.navigation-clear){color:var(--sph-color-danger-text-dark)}
+	.navigation-items :global(button:focus-visible),.shortcuts :global(.nav-toggle:focus-visible){outline:2px solid currentColor;outline-offset:-2px}
+	.navigation-items :global(button:hover:not(:disabled)){background:var(--surface-hover)}
+	.shortcuts>.navigation-items :global(.favorite-toggle[aria-pressed=true]){color:var(--sph-color-on-emphasis)}
+	.shortcuts>.navigation-items :global(button:not(.navigation-clear):hover:not(:disabled)){background:var(--sph-color-sidebar-hover)}
+	@media(any-pointer:coarse),(max-width:760px){
+		.navigation-items :global(button),.shortcuts :global(.nav-toggle){min-height:44px}
+		.navigation-row :global(.favorite-toggle){min-width:44px}
+	}
 	.group-toggle{position:relative;display:flex;align-items:center;gap:var(--sph-space-8px);width:100%;min-height:40px;border:0;border-radius:var(--sph-radius-4px);background:transparent;text-align:left;cursor:pointer;font-family:inherit}.group-toggle:hover{background:var(--sph-color-sidebar-hover);color:var(--sph-color-on-emphasis)}.group-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}.group-title{flex:1;min-width:0;overflow-wrap:anywhere}.group-icon{display:none;place-items:center;width:18px;height:18px;flex:none}.group-icon :global(svg){width:18px;height:18px}.group-chevron{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}.group-open>.group-toggle .group-chevron{transform:rotate(90deg)}.group-content{display:grid;grid-template-rows:0fr;visibility:hidden}.group-items{min-height:0;overflow:hidden}.group-open>.group-content{grid-template-rows:1fr;visibility:visible}.group-animate>.group-content{transition:grid-template-rows .2s}.group-animate>.group-toggle .group-chevron{transition:transform .2s}
 	@media(prefers-reduced-motion:reduce){.group-animate>.group-content,.group-animate>.group-toggle .group-chevron{transition:none}}
 	aside{position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;width:252px;overflow:hidden;background:var(--sidebar);color:var(--sph-color-on-emphasis);z-index:60;transition:width .22s}

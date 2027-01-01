@@ -142,6 +142,18 @@
   const root=document.documentElement,previous=root.style.overflow;root.style.overflow='hidden';
   return()=>{root.style.overflow=previous;};
  });
+ const searchReady=$derived(!searchState.initializing);
+ $effect(()=>{
+  const command=page.state.command;
+  if(!ready || (command!=='request' && command!=='pending'))return;
+  if(command==='pending' && (!searchPanel || !searchReady))return;
+  if(command==='request' && !newRequestTrigger)return;
+  untrack(()=>{
+   void goto(page.url.href,{shallow:true,replace:true,reset:false,state:{...page.state,command:undefined}});
+   if(command==='pending' && canOperate(user,'workflows.approve'))searchPanel?.showOnly({view:'pending'});
+   if(command==='request' && canOperate(user,'workflows.create'))newRequestTrigger?.click();
+  });
+ });
  let seenUrl='';
  $effect(()=>{const requestKey=page.url.searchParams.get('request')??'';if(ready&&requestKey&&requestKey!==seenUrl){seenUrl=requestKey;untrack(()=>{if(selected?.requestKey!==requestKey)void open(requestKey);});}});
  $effect(()=>{if($notificationTargetRequest&&selected&&definition&&!busy&&!creating)confirmNotificationView('workflow-request',selected.requestKey);});
@@ -152,7 +164,18 @@
  <div class="request-title-actions"><TextActionButton class="title-link" type="button" data-request-key={item.requestKey} onclick={e=>open(item.requestKey,e.currentTarget)} data-button-scope="button-3317e9986b">{item.title}</TextActionButton>{#if item.canDelete}<IconActionButton class="workflow-delete-draft" aria-label={t('下書きを削除：','Delete draft: ')+item.title} title={t('下書きを削除','Delete draft')} disabled={busy} onclick={e=>confirmDelete(item,e.currentTarget)}><MenuItemIcon name="delete"/></IconActionButton>{/if}</div><small class="list-template">{item.templateVersion.name}</small>
 {/snippet}
 {#snippet requestStatus(item:ListItem)}<span class="badge">{stateName(item.status,ja)}</span><small class="list-assignees">{item.steps.map(step=>step.employeeName).join('、')}</small>{/snippet}
-{#snippet mobileRequest(item:ListItem)}<article class="workflow-mobile-request">{@render requestTitle(item)}<div class="mobile-request-meta"><span>{item.applicant}</span>{@render requestStatus(item)}<time>{stamp((item as ListItem).updatedAt)}</time></div></article>{/snippet}
+{#snippet mobileRequest(item:ListItem, columns:string[])}
+ <article class="workflow-mobile-request">
+  {#each columns as key}
+   {#if key==='title'}<div data-column={key}>{@render requestTitle(item)}</div>
+   {:else}<div class="mobile-request-meta" data-column={key}>
+    {#if key==='applicant'}<span>{item.applicant}</span>
+    {:else if key==='status'}{@render requestStatus(item)}
+    {:else}<time>{stamp(item.updatedAt)}</time>{/if}
+   </div>{/if}
+  {/each}
+ </article>
+{/snippet}
 <svelte:window onbeforeunload={e=>{if(dirty){e.preventDefault();e.returnValue='';}}}/>
 <AssetManagementShell title={jaText} active="/workflows">
  <div class="workflow-ui workflow-page"><MasterPageHeader title={jaText}/>
@@ -205,7 +228,7 @@
    <div inert={!!selected||creating||!!deleteTarget}>
     <ViewportListPage>
      <SearchPanel bind:this={searchPanel} onDefinitions={contexts=>searchContexts=contexts} target="workflows" userId={user?.id??null} bind:searchState draftOptions={searchOptions} onRestoreOptions={options=>searchOptions=options} filters={workflowFilters}/>
-     <div class="request-list"><MasterList hideEmptyPagination bind:this={requestList} bind:searchState endpoint="/v1/workflow-searches" title={t('申請','Requests')} listHeading={t('申請一覧','Requests')} description="" initialSortBy="updatedAt" pageSizeStorageKey="workflows-page-size" minTableWidth={720} headerActions={listActions} mobileItem={mobileRequest} onDetail={(item,trigger)=>void open(item.requestKey,trigger??undefined)} actionLabel={item=>item.title} columns={[
+     <div class="request-list"><MasterList screen="workflows" hideEmptyPagination bind:this={requestList} bind:searchState endpoint="/v1/workflow-searches" title={t('申請','Requests')} listHeading={t('申請一覧','Requests')} description="" initialSortBy="updatedAt" pageSizeStorageKey="workflows-page-size" minTableWidth={720} headerActions={listActions} mobileItem={mobileRequest} onDetail={(item,trigger)=>void open(item.requestKey,trigger??undefined)} actionLabel={item=>item.title} columns={[
       {key:'title',label:t('件名・テンプレート','Request / template'),cell:requestTitle,width:35},
       {key:'applicant',label:t('申請者','Applicant'),value:item=>item.applicant,sortable:false,width:20},
       {key:'status',label:t('状態・担当者','Status / assignee'),cell:requestStatus,width:25},

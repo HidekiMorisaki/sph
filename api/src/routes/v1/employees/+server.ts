@@ -39,6 +39,10 @@ export async function POST({ request, locals, url }: import('./$types').RequestE
 			const referenceErrors = await employeeReferenceErrors(tx, { ...input.employee, departmentIds: input.departmentIds, primaryDepartmentId: input.primaryDepartmentId, positionIds: input.positionIds });
 			if (referenceErrors.length) return { status: 'invalid_reference' as const, errors: referenceErrors };
 			const created = await tx.employee.create({ data: input.employee, select: { id: true } });
+			await tx.employeeSettings.create({
+				data: { employeeId: created.id, myPagePreferences: { schemaVersion: 1, revision: 0, initial: true, cards: [] } },
+				select: { id: true }
+			});
 			await syncEmployeeTeams(tx, actor, created.id, input.teamIds);
 			await syncEmployeeDepartments(tx, created.id, input.departmentIds, input.primaryDepartmentId);
 			await syncEmployeePositions(tx, created.id, input.positionIds, input.primaryPositionId);

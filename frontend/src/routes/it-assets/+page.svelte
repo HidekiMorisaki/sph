@@ -39,6 +39,8 @@
 	import SearchMultiSelect from '#lib/components/SearchMultiSelect.svelte';
 	import SearchSelect from '#lib/components/SearchSelect.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
+	import { ListDetail } from '#lib/list-detail.svelte.js';
+	import GlobalSearchDetail from '#lib/components/GlobalSearchDetail.svelte';
 	import { formatDate, formatEmployeeName, localization } from '#lib/localization.js';
 	import { formSnapshot } from '#lib/modalForm.js';
 	import type { Employee } from '#lib/employees.js';
@@ -121,6 +123,9 @@
 	let historyLoading = $state(false);
 	let historyError = $state(false);
 	let historyRequestId = 0;
+	const detailView = new ListDetail();
+	let globalSearch = $state<{cancelPending: () => void}>();
+	let fromRow = $state(false);
 	let detailAsset = $state<Asset | null>(null);
 	let detailBeforeEdit = $state<Asset | null>(null);
 	let detailReturnFocus = $state<HTMLElement | null>(null);
@@ -272,6 +277,7 @@
 		closeFormImmediately();
 	}
 	function create() {
+		closeDetail();
 		detailBeforeEdit = null;
 		returnFocus = document.activeElement as HTMLElement;
 		editing = null;
@@ -320,6 +326,9 @@
 		if (canReadAssetCredentials) void loadCredentialStatus(item.id);
 	}
 	function showDetail(item: Asset, focusReturn: HTMLElement | null = null) {
+		globalSearch?.cancelPending();
+		closeDetail();
+		fromRow = Boolean(focusReturn?.closest('[data-row-id]'));
 		detailReturnFocus = focusReturn ?? document.activeElement as HTMLElement;
 		detailAsset = item;
 		void loadChangeHistory(item.id);
@@ -619,7 +628,18 @@
 {#snippet manufacturerCell(item: Asset)}{item.manufacturer?.name ?? ''}{#if item.modelNumber}<small class="asset-secondary" title={item.modelNumber}>{item.modelNumber}</small>{/if}{/snippet}
 {#snippet assigneeCell(item: Asset)}{#if item.assignments[0]}<TextActionButton class="asset-employee-link" type="button" disabled={employeeDetailLoading} onclick={(event) => void openEmployeeDetail(item.assignments[0].employee.id, event.currentTarget)} data-button-scope="button-e1c0a75c5d">{assigneeName(item.assignments[0])}</TextActionButton>{/if}{/snippet}
 {#snippet statusCell(item: Asset)}<span class="status">{item.status.name}</span>{/snippet}
-{#snippet mobileAsset(item: Asset)}<div class="mobile-asset"><strong>{item.assetTag}</strong><span>{item.type.name} · {item.status.name}</span><span>{item.manufacturer?.name ?? ''} {item.modelNumber ?? ''}</span><span>{item.storage.room.branch.name} / {item.storage.room.name} / {item.storage.name}</span>{#if item.assignments[0]}{@render assigneeCell(item)}{:else}<span>{text.unassigned}</span>{/if}</div>{/snippet}
+{#snippet mobileAsset(item: Asset, columns: string[], labels: Map<string, string>)}
+	<div class="mobile-asset">
+		{#each columns as key}
+			{#if key === 'assetTag'}<strong data-column={key}>{item.assetTag}</strong>
+			{:else if key === 'status'}<span data-column={key}>{item.status.name}</span>
+			{:else if key === 'type'}<span data-column={key}>{item.type.name}</span>
+			{:else if key === 'manufacturer'}<span data-column={key}>{item.manufacturer?.name ?? ''} {item.modelNumber ?? ''}</span>
+			{:else if key === 'user'}<span data-column={key}>{#if item.assignments[0]}{@render assigneeCell(item)}{:else}{text.unassigned}{/if}</span>
+			{:else}<span data-column={key}>{labels.get(key)}　{key === 'branch' ? item.storage.room.branch.name : key === 'room' ? item.storage.room.name : item.storage.name}</span>{/if}
+		{/each}
+	</div>
+{/snippet}
 {#snippet pageActions()}{#if allowedOperation('assets.create')}<AddButton label={text.add} onclick={create} />{/if}{/snippet}
 {#snippet typeFilter()}<div class="asset-search-quick"><div class="asset-type-filter"><span>{text.typeFilter}</span>{#if types.length === 1}<SearchSelect label={text.typeFilter} field="assetTypeFilter" value={String(types[0].id)} options={[{ value: String(types[0].id), label: types[0].name }]} searchable={false} onSelect={() => undefined} />{:else}<SearchMultiSelect label={text.typeFilter} field="assetTypeFilter" values={typeSelection} options={[{ value: allTypesValue, label: text.allTypes }, ...types.map((item) => ({ value: String(item.id), label: item.name }))]} onChange={chooseTypes} />{/if}</div><SearchSelect label={text.branch} field="assetSearchBranch" value={String(assetOptions.branchId??'')} options={[{value:'',label:text.allBranches},...branches.map(item=>({value:String(item.id),label:item.name}))]} onSelect={chooseSearchBranch}/><label class="asset-unassigned"><input type="checkbox" checked={assetOptions.unassigned===true} onchange={event=>chooseUnassigned(event.currentTarget.checked)}/>{text.summaryFilter}</label></div>{/snippet}
 
@@ -627,9 +647,10 @@
  <ViewportListPage>
 	<MasterPageHeader title={text.title} />
 	{#if message}<StatusNotice message={message} tone={messageTone} onDismiss={() => message = ''} />{/if}
+	<GlobalSearchDetail bind:this={globalSearch} target="assets" userId={typeFilterReady ? currentUserId : null} {showDetail}/>
 	{#if employeeDetailError && !detailAsset}<StatusNotice message={text.employeeDetailFailed} tone="error" onDismiss={() => employeeDetailError = false} />{/if}
 	{#if typeFilterError}{#if !typeFilterErrorDismissed}<StatusNotice message={text.typeFilterLoadFailed} tone="error" onDismiss={() => typeFilterErrorDismissed = true} />{/if}<ActionButton type="button" class="type-filter-retry" onclick={() => void load()} variant="secondary" data-button-scope="button-e1c0a75c5d">{text.retryTypeFilter}</ActionButton>{/if}
-	{#if typeFilterReady}<SearchPanel restoreSelectedFilter={!summaryOrigin} target="assets" userId={currentUserId} bind:searchState draftOptions={assetOptions} onRestoreOptions={restoreAssetOptions} filters={typeFilter}/><MasterList mobileItem={mobileAsset} bind:searchState bind:this={assetList} endpoint="/v1/it-asset-searches" title={text.listTitle} listHeading={text.allAssets} description="" initialSortBy="assetTag" pageSizeStorageKey="it-assets-page-size" minTableWidth={1080} edgePagination canDetail={true} actionLabel={(item) => (item as Asset).assetTag} headerActions={pageActions} loadingLabel={text.loading} emptyLabel={text.empty} columns={[
+	{#if typeFilterReady}<SearchPanel restoreSelectedFilter={!summaryOrigin} target="assets" userId={currentUserId} bind:searchState draftOptions={assetOptions} onRestoreOptions={restoreAssetOptions} filters={typeFilter}/><MasterList screen="assets" {detailView} activeDetailId={fromRow ? detailAsset?.id : null} onDetailLost={closeDetail} mobileItem={mobileAsset} bind:searchState bind:this={assetList} endpoint="/v1/it-asset-searches" title={text.listTitle} listHeading={text.allAssets} description="" initialSortBy="assetTag" pageSizeStorageKey="it-assets-page-size" minTableWidth={1080} edgePagination canDetail={true} actionLabel={(item) => (item as Asset).assetTag} headerActions={pageActions} loadingLabel={text.loading} emptyLabel={text.empty} columns={[
 		{ key: 'assetTag', label: text.assetTag, width: 15.5, cell: assetCodeCell, searchKeys: ['assetTag', 'notes'] },
 		{ key: 'type', label: text.type, width: 9, value: (item) => (item as Asset).type.name },
 		{ key: 'manufacturer', label: text.manufacturerModel, width: 17.5, cell: manufacturerCell, searchKeys: ['manufacturer', 'modelNumber'] },
@@ -704,14 +725,14 @@
 		</ModalBackdrop>
 		{#if confirmingDiscard}<DiscardChangesDialog onContinue={() => confirmingDiscard = false} onDiscard={closeFormImmediately} />{/if}
 	{/if}
-	{#if detailAsset}
-		<div hidden={Boolean(detailEmployee || revealType)} inert={Boolean(detailEmployee || revealType)}>
-		<DetailModal title={text.detail} titleId="asset-detail-title" closeLabel={text.closeDetail} returnFocus={detailReturnFocus} onClose={closeDetail}>
+	{#if detailAsset}{#key detailAsset.id}
+		<div class="asset-detail" hidden={Boolean(detailEmployee || revealType)} inert={Boolean(detailEmployee || revealType)}>
+		<DetailModal detailView={fromRow ? detailView : undefined} title={text.detail} titleId="asset-detail-title" closeLabel={text.closeDetail} returnFocus={detailReturnFocus} onClose={closeDetail}>
 			{#snippet headerActions()}{#if canManageAssets}<DetailActionButtons editing={false} editLabel={commonText.edit} deleteLabel={commonText.delete} onEdit={(allowedOperation('assets.update', detailAsset?.storage.branchId) || allowedOperation('assets.delete', detailAsset?.storage.branchId)) ? () => { const item = detailAsset!; const row = detailReturnFocus; detailBeforeEdit = item; closeDetail(); edit(item, row); } : undefined} onDelete={allowedOperation('assets.delete', detailAsset?.storage.branchId) ? () => void remove(detailAsset!) : undefined} />{/if}{/snippet}
 			{#if employeeDetailError}<StatusNotice message={text.employeeDetailFailed} tone="error" onDismiss={() => employeeDetailError = false} />{/if}
 			{#if detailAsset}
 {#snippet basic()}{#if detailAsset}
-<section class="app-detail-section"><h3>{text.basic}</h3><dl class="app-detail-grid">
+<section class="app-detail-section"><dl class="app-detail-grid">
 						{@render detailField(text.assetTag, detailAsset.assetTag)}
 						{@render detailField(text.type, detailAsset.type.name)}
 						{@render detailField(text.status, detailAsset.status.name)}
@@ -722,7 +743,7 @@
 {/if}{/snippet}
 {#snippet hardware()}{#if detailAsset}
 {#if detailAsset.type.supportsCpu || detailAsset.type.supportsRam || detailAsset.type.supportsOs}
-				<section class="app-detail-section"><h3>{text.hardware}</h3><dl class="app-detail-grid">
+				<section class="app-detail-section"><dl class="app-detail-grid">
 							{#if detailAsset.type.supportsCpu}{@render detailField(text.cpuType, detailAsset.cpuType?.name)}{/if}
 							{#if detailAsset.type.supportsRam}{@render detailField(text.ramGb, detailAsset.ramGb)}{/if}
 							{#if detailAsset.type.supportsOs}{@render detailField(text.operatingSystem, detailAsset.operatingSystem ? operatingSystemName(detailAsset.operatingSystem) : null)}{/if}
@@ -730,7 +751,7 @@
 			{/if}
 {/if}{/snippet}
 {#snippet location()}{#if detailAsset}
-<section class="app-detail-section"><h3>{text.location}</h3><dl class="app-detail-grid">
+<section class="app-detail-section"><dl class="app-detail-grid">
 						{@render detailField(text.branch, detailAsset.storage.room.branch.name)}
 						{@render detailField(text.room, detailAsset.storage.room.name)}
 						{@render detailField(text.storage, detailAsset.storage.name)}
@@ -742,7 +763,7 @@
 			</dl></section>
 {/if}{/snippet}
 {#snippet network()}{#if detailAsset}
-<section class="app-detail-section"><h3>{text.network}</h3><dl class="app-detail-grid">
+<section class="app-detail-section"><dl class="app-detail-grid">
 				{@render detailField(text.ipAddress1, detailAsset.ipAddress1)}
 				{@render detailField(text.ipAddress2, detailAsset.ipAddress2)}
 				{@render detailField(text.hostname, detailAsset.hostname)}
@@ -764,14 +785,14 @@
 			</section>
 {/if}{/snippet}
 {#snippet history()}{#if detailAsset}
-<ChangeHistorySection collapsible={false} entries={changeHistory} loading={historyLoading} error={historyError} fieldLabels={historyFields} dateFields={['purchasedOn','disposalOn']} actionLabels={historyActions} onEmployeeClick={openEmployeeDetail} />
+<ChangeHistorySection hideHeading collapsible={false} entries={changeHistory} loading={historyLoading} error={historyError} fieldLabels={historyFields} dateFields={['purchasedOn','disposalOn']} actionLabels={historyActions} onEmployeeClick={openEmployeeDetail} />
 {/if}{/snippet}
 <DetailTabs label={text.detail} kind="asset" tabs={[{id:'basic',label:text.basic,content:basic},...(detailAsset.type.supportsCpu || detailAsset.type.supportsRam || detailAsset.type.supportsOs ? [{id:'hardware',label:text.hardware,content:hardware}]:[]),{id:'location',label:text.location,content:location},{id:'network',label:commonText.detailNetworkCredentials,content:network},{id:'history',label:commonText.history,content:history}]} />
 {/if}
 
 		</DetailModal>
 		</div>
-	{/if}
+	{/key}{/if}
 	{#if detailEmployee}<EmployeeDetailModal employee={detailEmployee} returnFocus={employeeReturnFocus} onClose={closeEmployeeDetail} />{/if}
 	{#if revealType}
 		<ModalBackdrop>
@@ -789,6 +810,8 @@
 </AssetManagementShell>
 
 <style>
+	.asset-detail :global(.history-employee-link){color:var(--action-primary-text)}
+	:global(html[data-theme=dark]) .credential-statuses>div>span.configured{color:var(--sph-color-success-text-dark)}
  .asset-search-quick .asset-type-filter{flex-direction:column;align-items:stretch;gap:var(--sph-space-6px)}
  .asset-search-quick{display:flex;flex-wrap:wrap;align-items:end;gap:var(--sph-space-12px);min-width:0}.asset-search-quick :global(.form-select-field){width:208px;max-width:100%}.asset-unassigned{display:flex;align-items:center;gap:var(--sph-space-8px);min-height:44px;font-size:var(--font-size-support);color:var(--text-secondary)}.asset-unassigned input{width:16px;height:16px;accent-color:var(--action-primary)}
 .mobile-asset{display:flex;min-width:0;flex-direction:column;gap:var(--sph-space-3px);overflow-wrap:anywhere}.mobile-asset>span{color:var(--text-secondary);font-size:var(--font-size-support)}.mobile-asset :global(button){align-self:flex-start;min-height:44px}
@@ -796,6 +819,6 @@
 	.asset-primary{display:block;color:var(--text);font-weight:var(--sph-weight-600)}.asset-secondary{display:block;color:var(--muted);font-size:var(--font-size-support);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status{display:inline-block;padding:var(--sph-space-3px) var(--sph-space-6px);text-wrap:balance;border-radius:var(--sph-radius-10px);background:var(--sph-color-accent-badge);color:var(--sph-color-accent-hover);font-size:var(--font-size-support)}
 	:global(.asset-employee-link[data-button-scope="button-e1c0a75c5d"]){border:0;padding:0;background:transparent;color:var(--text);font:inherit;text-align:left;text-decoration:underline;cursor:pointer}:global(.asset-employee-link:disabled[data-button-scope="button-e1c0a75c5d"]){opacity:.6;cursor:wait}:global(.asset-employee-link:focus-visible[data-button-scope="button-e1c0a75c5d"]){outline:2px solid var(--action-primary);outline-offset:2px}
 	.wide{grid-column:1/-1}
-	.credential-field{display:grid;gap:var(--sph-space-6px)}.clear-credential{display:flex;align-items:center;gap:var(--sph-space-6px);color:var(--muted);font-size:var(--font-size-support)}.clear-credential input{width:14px;height:14px}.console-link{color:var(--action-primary);overflow-wrap:anywhere}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.credential-statuses{display:grid;gap:var(--sph-space-8px);margin-top:var(--sph-space-14px);padding-top:var(--sph-space-14px);border-top:1px solid var(--border-light)}.credential-statuses>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--sph-space-10px);font-size:var(--font-size-support)}.credential-statuses>div>span:nth-child(2){color:var(--muted)}.credential-statuses>div>span.configured{color:var(--success,var(--sph-color-accent-hover))}.credential-statuses :global(button[data-button-scope="button-e1c0a75c5d"]){height:28px;padding:0 var(--sph-space-10px);border:1px solid var(--action-primary);border-radius:var(--sph-radius-4px);background:transparent;color:var(--action-primary);font-size:var(--font-size-body)}.credential-dialog{width:min(480px,calc(100vw - 32px))}.credential-dialog-body{display:grid;gap:var(--sph-space-14px);padding:var(--sph-space-18px) var(--sph-space-24px) var(--sph-space-24px)}.credential-dialog-body p{margin:0;color:var(--muted);font-size:var(--font-size-support)}.credential-dialog-body label{display:grid;gap:var(--sph-space-6px);font-size:var(--font-size-support)}.credential-dialog-body input{height:36px;padding:0 var(--sph-space-10px);border:1px solid var(--border);border-radius:var(--sph-radius-4px);background:var(--surface);color:var(--text)}
+	.credential-field{display:grid;gap:var(--sph-space-6px)}.clear-credential{display:flex;align-items:center;gap:var(--sph-space-6px);color:var(--muted);font-size:var(--font-size-support)}.clear-credential input{width:14px;height:14px}.console-link{color:var(--action-primary-text);overflow-wrap:anywhere}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.credential-statuses{display:grid;gap:var(--sph-space-8px);margin-top:var(--sph-space-14px);padding-top:var(--sph-space-14px);border-top:1px solid var(--border-light)}.credential-statuses>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--sph-space-10px);font-size:var(--font-size-support)}.credential-statuses>div>span:nth-child(2){color:var(--muted)}.credential-statuses>div>span.configured{color:var(--sph-color-success-strong)}.credential-statuses :global(button[data-button-scope="button-e1c0a75c5d"]){height:28px;padding:0 var(--sph-space-10px);border:1px solid var(--action-primary);border-radius:var(--sph-radius-4px);background:transparent;color:var(--action-primary-text);font-size:var(--font-size-body)}.credential-dialog{width:min(480px,calc(100vw - 32px))}.credential-dialog-body{display:grid;gap:var(--sph-space-14px);padding:var(--sph-space-18px) var(--sph-space-24px) var(--sph-space-24px)}.credential-dialog-body p{margin:0;color:var(--muted);font-size:var(--font-size-support)}.credential-dialog-body label{display:grid;gap:var(--sph-space-6px);font-size:var(--font-size-support)}.credential-dialog-body input{height:36px;padding:0 var(--sph-space-10px);border:1px solid var(--border);border-radius:var(--sph-radius-4px);background:var(--surface);color:var(--text)}
 	@media(max-width:700px){.asset-type-filter,.asset-type-filter :global(.form-multi-select-field),.asset-type-filter :global(.form-select-field){width:100%}}
 </style>

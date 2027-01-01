@@ -333,7 +333,7 @@ export async function installSamples(client, catalog, {adminId, branchId, displa
    name_kana:displayLanguage==='ja' ? `${catalog.lastNamesKana[lastNameIndex]} ${(gender==='female'||gender==='unspecified'&&i%2===0 ? catalog.femaleNamesKana:catalog.maleNamesKana)[firstNameIndex]}` : null,
    notes:note,deleted_at:deleted};
   const id = await insert(client,'employees',row); employees.push({id,firstName,lastName,hire,retired,deleted});
-  await insert(client,'employee_settings',{employee_id:id,display_language:displayLanguage,time_zone:displayLanguage==='ja'?'Asia/Tokyo':'Europe/London'});
+  await insert(client,'employee_settings',{employee_id:id,display_language:displayLanguage,time_zone:displayLanguage==='ja'?'Asia/Tokyo':'Europe/London',my_page_preferences:{schemaVersion:1,revision:0,initial:true,cards:[]}});
   await insert(client,'employee_departments',{employee_id:id,department_id:masterIds.employment_departments[group],is_primary:true});
   await insert(client,'employee_positions',{employee_id:id,position_id:masterIds.employment_positions[position],is_primary:true});
   if (i%4===0) {

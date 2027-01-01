@@ -5,8 +5,12 @@
  import ModalActionButton from '#lib/components/ModalActionButton.svelte';
  import TextActionButton from '#lib/components/TextActionButton.svelte';
 	import { COMPACT_CONTENT_QUERY } from '#lib/responsive-layout.js';
- import { onMount, tick, type Snippet } from 'svelte';
+ import { page } from '$app/state';
+ import FavoriteButton from './FavoriteButton.svelte';
+ import { personalNavigation, type MemberView } from '#lib/navigation-preferences.svelte.js';
+ import { onMount, tick, untrack, type Snippet } from 'svelte';
  import { beforeNavigate } from '$app/navigation';
+ import { listSnapshot } from '#lib/list-return.js';
  import { localization } from '#lib/localization.js';
  import { localeMessages, formatLocaleTemplate } from '#lib/locale-messages.js';
  import { emptyGroup, ruleCount, summarizeSearch, searchMessages, type SearchState, type SearchTarget, type SearchContext, type SearchGroup, type SavedFilter, type SearchDefinition } from '#lib/search.js';
@@ -22,7 +26,7 @@
  import { searchInputExample } from '#lib/search-input-examples.js';
  import '#lib/styles/search-form.css';
  import { normalizeSharedOptions } from '#lib/shared-search-options.js';
- let {target,storageNamespace=target,searchState=$bindable(),draftOptions={},onRestoreOptions,filters,parentTabs,panelId,panelLabelledBy,userId=null,restoreSelectedFilter=true,configuration=searchConfigurations[target],onDefinitions}:{target:SearchTarget;storageNamespace?:string;searchState:SearchState;draftOptions?:Record<string,string|boolean>;onRestoreOptions:(options:Record<string,string|boolean>)=>void;filters?:Snippet<[SearchGroup,(value:SearchGroup)=>void]>;parentTabs?:Snippet;panelId?:string;panelLabelledBy?:string;userId?:number|null;restoreSelectedFilter?:boolean;configuration?:SearchConfiguration;onDefinitions?:(contexts:SearchContext[])=>void}=$props();
+ let {target,projectId,memberView,onMemberView,storageNamespace=target,searchState=$bindable(),draftOptions={},onRestoreOptions,filters,parentTabs,panelId,panelLabelledBy,userId=null,restoreSelectedFilter=true,configuration=searchConfigurations[target],onDefinitions}:{target:SearchTarget;projectId?:number;memberView?:MemberView;onMemberView?:(view:MemberView)=>boolean;storageNamespace?:string;searchState:SearchState;draftOptions?:Record<string,string|boolean>;onRestoreOptions:(options:Record<string,string|boolean>)=>void;filters?:Snippet<[SearchGroup,(value:SearchGroup)=>void]>;parentTabs?:Snippet;panelId?:string;panelLabelledBy?:string;userId?:number|null;restoreSelectedFilter?:boolean;configuration?:SearchConfiguration;onDefinitions?:(contexts:SearchContext[])=>void}=$props();
  const id=$props.id();
  let t=$derived(searchMessages[$localization.displayLanguage]);
  let nameExample=$derived(searchInputExample({code:configuration.filterNameExample,type:'string'},$localization.displayLanguage));
@@ -46,6 +50,33 @@
  let dirty=$derived(stable({keyword:keyword.trim(),conditions,options:draftOptions})!==stable({keyword:searchState.definition.keyword,conditions:searchState.definition.conditions,options:searchState.definition.options}));
  let canSave=$derived(definitionsReady&&searchState.success&&!searchState.loading&&!searchState.error&&!dirty);
 
+ type PreviousSearch = {
+  definition:SearchDefinition; selectedId:string; revision?:number;
+  activeTab:SearchTab; collapsed:boolean; mobileExpanded:boolean;
+ };
+ let previous:PreviousSearch|undefined;
+ let disposed=false;
+ const navigation=personalNavigation();
+ let favorite:ReturnType<typeof navigation.takeFilter>;
+ let mounted=$state(false);
+ $effect(()=>{
+  if(searchState.success&&!searchState.initializing&&!searchState.error)navigation.listReady(page.url.pathname);
+ });
+ $effect(()=>{
+  if(!mounted||busy)return;
+  const next=navigation.takeFilter(userId,target,projectId);
+  if(!next)return;
+  favorite=next;
+  untrack(()=>void initializeSearch());
+ });
+ listSnapshot<PreviousSearch>(()=>'search:'+storageNamespace,()=>{
+  if(!userId||searchState.initializing||!searchState.success)return;
+  return {definition:clone(searchState.definition),selectedId,revision:selected?.revision,activeTab,collapsed,mobileExpanded};
+ },value=>{
+  previous=value;
+  if(definitionsReady&&!busy)void initializeSearch();
+ });
+
  // A previous result can change the bound state while the next query is waiting.
  let initializing=$derived(searchState.initializing);
  $effect(()=>{
@@ -65,41 +96,81 @@
  function rememberSelection(value:string){if(userId===null)return;try{const key=`${storageNamespace}-search-selected-filter:${userId}`;if(value)localStorage.setItem(key,value);else localStorage.removeItem(key);}catch{/* Storage is optional. */}}
  function rememberedSelection(){if(userId===null)return '';try{const value=localStorage.getItem(`${storageNamespace}-search-selected-filter:${userId}`)??'';if(!value)return '';if(!/^[1-9]\d*$/.test(value)||!Number.isSafeInteger(Number(value))){rememberSelection('');return '';}return value;}catch{return '';}}
  function apply(definition?:SearchDefinition){clearNotice();initializationFailed=false;searchState={...searchState,initializing:false,definition:definition??{...searchState.definition,keyword:keyword.trim(),conditions:clone(conditions),options:clone(draftOptions)},version:searchState.version+1,success:false,loading:true,error:false};}
- function clear(){keyword='';conditions=emptyGroup();selectedId='';rememberSelection('');name='';saveMode=filterOperations.includes('create')?'new':'update';onRestoreOptions({});apply({...searchState.definition,keyword:'',conditions:emptyGroup(),options:{}});}
+ export function showOnly(options: SearchDefinition['options']){
+  activeTab='simple'; collapsed=false; mobileExpanded=true; showSelectedTab();
+  keyword=''; conditions=emptyGroup(); selectedId=''; name='';
+  saveMode=filterOperations.includes('create')?'new':'update';
+  onRestoreOptions(options);
+  apply({...searchState.definition,keyword:'',conditions:emptyGroup(),options});
+ }
+ function clear(){favorite=undefined;keyword='';conditions=emptyGroup();selectedId='';rememberSelection('');name='';saveMode=filterOperations.includes('create')?'new':'update';onRestoreOptions({});apply({...searchState.definition,keyword:'',conditions:emptyGroup(),options:{}});}
  class FilterLoadError extends Error {status:number;constructor(status:number){super([400,403,404,422].includes(status)?t.invalid:t.failed);this.status=status;}}
- async function applySavedFilter(value:string){
+ async function applySavedFilter(value:string,prior?:PreviousSearch){
   const response=await fetch(`/v1/search-filters/${value}`);if(!response.ok)throw new FilterLoadError(response.status);
-  const item=(await response.json()).data as SavedFilter;if(item.target!==target)throw new FilterLoadError(422);
+  const item=(await response.json()).data as SavedFilter;if(item.target!==target||item.id!==Number(value))throw new FilterLoadError(422);
+  if(disposed)return;
+  if(favorite && (!navigation.valid(favorite)||favorite.ref.memberView!==memberView))throw new FilterLoadError(403);
+  if(prior && prior.revision===item.revision){
+   selectedId=value;name=item.name;saveMode=filterOperations.includes('update')?'update':'new';
+   restoreDefinition(prior.definition);
+   return;
+  }
   const definition=normalizeSharedOptions(clone(item.definition),target==='employees'?contexts:[]);
-  keyword=definition.keyword;conditions=definition.conditions;onRestoreOptions(clone(definition.options));selectedId=value;name=item.name;saveMode=filterOperations.includes('update')?'update':'new';saved=saved.some(row=>row.id===item.id)?saved.map(row=>row.id===item.id?item:row):[...saved,item];rememberSelection(value);apply(definition);
+  selectedId=value;name=item.name;saveMode=filterOperations.includes('update')?'update':'new';saved=saved.some(row=>row.id===item.id)?saved.map(row=>row.id===item.id?item:row):[...saved,item];if(!prior&&!favorite)rememberSelection(value);restoreDefinition(definition);
+ }
+ function restoreDefinition(definition:SearchDefinition){
+  keyword=definition.keyword;conditions=clone(definition.conditions);onRestoreOptions(clone(definition.options));apply(definition);
  }
  async function initializeSearch(){
   busy=true;initializationFailed=false;clearNotice();searchState={...searchState,initializing:true};
   try{
-   if(!await loadDefinitions())throw Error(t.failed);
-   const value=restoreSelectedFilter?rememberedSelection():'';
-   const filtersLoaded=await loadFilters();
-   if(value&&filterOperations.includes('read')){
-    try{await applySavedFilter(value);return;}catch(error){
-     if(!(error instanceof FilterLoadError)||![400,403,404,422].includes(error.status))throw error;
-     rememberSelection('');apply({...searchState.definition,options:clone(draftOptions)});message=t.invalid;messageError=true;return;
+   if(favorite){
+    previous=undefined;
+    if(!navigation.valid(favorite))throw Error();
+    if(favorite.ref.memberView){
+     if(!onMemberView?.(favorite.ref.memberView))throw Error();
+     await tick();
     }
    }
-   if(value)rememberSelection('');
+   if(!await loadDefinitions())throw Error(t.failed);
+   if(disposed)return;
+   const filtersLoaded=await loadFilters();
+   if(disposed)return;
+   if(favorite){
+    if(!filterOperations.includes('read'))throw Error();
+    await applySavedFilter(String(favorite.ref.filterId));
+    favorite=undefined;
+    return;
+   }
+   const prior=previous;
+   const value=prior?.selectedId??(restoreSelectedFilter?rememberedSelection():'');
+   if(prior){
+    activeTab=prior.activeTab;collapsed=prior.collapsed;mobileExpanded=prior.mobileExpanded;
+    selectedId='';name='';
+    if(!value){restoreDefinition(prior.definition);return;}
+   }
+   if(value&&filterOperations.includes('read')){
+    try{await applySavedFilter(value,prior);return;}catch(error){
+     if(disposed)return;
+     if(!(error instanceof FilterLoadError)||![400,403,404,422].includes(error.status))throw error;
+     if(value===rememberedSelection())rememberSelection('');apply({...searchState.definition,options:clone(draftOptions)});message=t.invalid;messageError=true;return;
+    }
+   }
+   if(value&&value===rememberedSelection())rememberSelection('');
    apply({...searchState.definition,options:clone(draftOptions)});
    if(!filtersLoaded){message=t.failed;messageError=true;}
-  }catch{initializationFailed=true;message=t.failed;messageError=true;}finally{busy=false;}
+  }catch{initializationFailed=true;message=favorite?navigation.text.filterFailed:t.failed;messageError=true;}finally{if(!initializationFailed)previous=undefined;busy=false;}
  }
  async function selectFilter(value:string){
   if(busy)return;
   if(!value){selectedId='';rememberSelection('');name='';saveMode=filterOperations.includes('create')?'new':'update';return;}
-  busy=true;message='';
+  favorite=undefined;busy=true;message='';
   try{await applySavedFilter(value);
   }catch(error){message=error instanceof Error?error.message:t.failed;messageError=true;}finally{busy=false;}
  }
  async function openDialog(mode:'save',event:MouseEvent){clearNotice();saveCompleted=false;returnFocus=event.currentTarget as HTMLElement;saveMode=selected&&filterOperations.includes('update')?'update':filterOperations.includes('create')?'new':'update';name=saveMode==='new'?'':selected?.name??'';renameId='';dialog=mode;await tick();(dialogElement?.querySelector<HTMLElement>('input')??dialogElement?.querySelector<HTMLElement>('.app-modal-close'))?.focus();}
  function closeDialog(){if(busy)return;clearNotice();saveCompleted=false;dialog=null;void tick().then(()=>returnFocus?.focus({preventScroll:true}));}
- async function mutate(path:string,method:string,body?:unknown){const response=await fetch(path,{method,...(body===undefined?{}:{headers:{'content-type':'application/json'},body:JSON.stringify(body)})});const payload=await response.json();if(!response.ok)throw Error(payload.error?.code==='FILTER_LIMIT_REACHED'?t.filterLimitReached:response.status===409?t.conflict:response.status===422?t.invalid:t.failed);return payload.data;}
+ async function mutate(path:string,method:string,body?:unknown){const response=await fetch(path,{method,...(body===undefined?{}:{headers:{'content-type':'application/json'},body:JSON.stringify(body)})});const payload=await response.json();if(!response.ok)throw Error(payload.error?.code==='FILTER_LIMIT_REACHED'?t.filterLimitReached:response.status===409?t.conflict:response.status===422?t.invalid:t.failed);void navigation.refresh();return payload.data;}
  async function save(){
   if(!canSave||busy||saveCompleted||!name.trim())return;
   const current=selected;const definition={...searchState.definition,...(compactMode?{limit:20}:{})};busy=true;message='';
@@ -125,8 +196,8 @@
   const tab=event.key==='Home'?'simple':event.key==='End'?'saved':tabs[(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
   chooseTab(tab);document.getElementById(`${id}-${tab}-tab`)?.focus();
  }
- onMount(()=>{keyword=searchState.definition.keyword;conditions=clone(searchState.definition.conditions);});
- onMount(()=>{if(userId!==null)try{const savedTab=localStorage.getItem(`${storageNamespace}-search-tab:${userId}`);activeTab=tabs.includes(savedTab as SearchTab)?savedTab as SearchTab:'simple';collapsed=localStorage.getItem(`${storageNamespace}-search-collapsed:${userId}`)==='true';}catch{ /* Default to simple search. */ }void initializeSearch();showSelectedTab();});
+ onMount(()=>{keyword=searchState.definition.keyword;conditions=clone(searchState.definition.conditions);return()=>{disposed=true;};});
+ onMount(()=>{if(userId!==null)try{const savedTab=localStorage.getItem(`${storageNamespace}-search-tab:${userId}`);activeTab=tabs.includes(savedTab as SearchTab)?savedTab as SearchTab:'simple';collapsed=localStorage.getItem(`${storageNamespace}-search-collapsed:${userId}`)==='true';}catch{ /* Default to simple search. */ }favorite=navigation.takeFilter(userId,target,projectId);mounted=true;void initializeSearch();showSelectedTab();});
 </script>
 
 {#snippet quickControls()}
@@ -143,7 +214,7 @@
   <div class="filter-card" class:selected={selectedId===String(item.id)} data-filter-id={item.id} role="listitem">
    <div class="filter-card-heading">
     <TextActionButton class="filter-card-name" type="button" title={item.name} aria-pressed={selectedId===String(item.id)} disabled={busy||renameId===String(item.id)} onclick={()=>void selectFilter(String(item.id))} data-button-scope="button-928e3b15a4">{item.name}</TextActionButton>
-    <div class="filter-card-actions"><DetailActionButtons editLabel={`${t.rename}: ${item.name}`} deleteLabel={`${t.delete}: ${item.name}`} disabled={busy||renameId===String(item.id)} onEdit={filterOperations.includes('update')?()=>startCardRename(item):undefined} onDelete={filterOperations.includes('delete')?()=>void remove(item):undefined}/></div>
+    <div class="filter-card-actions"><FavoriteButton filterId={item.id} label={item.name} {memberView} disabled={busy||renameId===String(item.id)}/><DetailActionButtons editLabel={`${t.rename}: ${item.name}`} deleteLabel={`${t.delete}: ${item.name}`} disabled={busy||renameId===String(item.id)} onEdit={filterOperations.includes('update')?()=>startCardRename(item):undefined} onDelete={filterOperations.includes('delete')?()=>void remove(item):undefined}/></div>
    </div>
    {#if renameId===String(item.id)}
     <div class="filter-card-editor">
@@ -202,7 +273,7 @@
 <style>
  .search-parent-tabs{margin:-16px -16px var(--sph-space-16px)}
  @media(max-width:700px),(min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.search-parent-tabs{margin:-12px -12px var(--sph-space-12px)}}
- .filter-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));grid-auto-rows:1fr;align-content:start;gap:var(--sph-space-12px);padding:var(--sph-space-3px)}.filter-card{display:flex;flex-direction:column;min-width:0;align-self:stretch;border:1px solid var(--border);border-radius:var(--sph-radius-6px);background:color-mix(in srgb,var(--text) 4%,var(--surface))}.filter-card.selected{border-color:var(--action-primary);background:color-mix(in srgb,var(--action-primary) 6%,var(--surface))}.filter-card-heading{display:flex;flex:1;align-items:flex-start;min-width:0}:global(.filter-card-name[data-button-scope="button-928e3b15a4"]){display:flex;align-items:flex-start;flex:1;min-width:0;align-self:stretch;min-height:52px;padding:var(--sph-space-12px);background:transparent!important;color:var(--text-secondary);border:0;border-radius:var(--sph-radius-5px);text-align:left;overflow-wrap:anywhere;font-size:var(--font-size-body);font-weight:var(--sph-weight-400)}:global(.filter-card-name:hover:not(:disabled)[data-button-scope="button-928e3b15a4"]){background:var(--surface-hover,var(--surface-secondary))!important}:global(.filter-card-name:focus-visible[data-button-scope="button-928e3b15a4"]){outline:2px solid var(--action-primary);outline-offset:-2px}.filter-card-actions{flex:none;padding:var(--sph-space-8px) var(--sph-space-8px) var(--sph-space-8px) 0}.filter-card-actions :global(button+button){margin-left:0}.filter-card-editor{display:grid;gap:var(--sph-space-12px);padding:0 var(--sph-space-12px) var(--sph-space-12px)}.filter-card-edit-actions{display:flex;flex-wrap:wrap;gap:var(--sph-space-8px)}.filter-card-edit-actions :global(button[data-button-scope="button-928e3b15a4"]+button[data-button-scope="button-928e3b15a4"]){margin-left:0}.empty-filters{grid-column:1/-1;margin:0;color:var(--muted);font-size:var(--font-size-support)}
+ .filter-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));grid-auto-rows:1fr;align-content:start;gap:var(--sph-space-12px);padding:var(--sph-space-3px)}.filter-card{display:flex;flex-direction:column;min-width:0;align-self:stretch;border:1px solid var(--border);border-radius:var(--sph-radius-6px);background:color-mix(in srgb,var(--text) 4%,var(--surface))}.filter-card.selected{border-color:var(--action-primary);background:color-mix(in srgb,var(--action-primary) 6%,var(--surface))}.filter-card-heading{display:flex;flex:1;align-items:flex-start;min-width:0}:global(.filter-card-name[data-button-scope="button-928e3b15a4"]){display:flex;align-items:flex-start;flex:1;min-width:0;align-self:stretch;min-height:52px;padding:var(--sph-space-12px);background:transparent!important;color:var(--text-secondary);border:0;border-radius:var(--sph-radius-5px);text-align:left;overflow-wrap:anywhere;font-size:var(--font-size-body);font-weight:var(--sph-weight-400)}:global(.filter-card-name:hover:not(:disabled)[data-button-scope="button-928e3b15a4"]){background:var(--surface-hover,var(--surface-secondary))!important}:global(.filter-card-name:focus-visible[data-button-scope="button-928e3b15a4"]){outline:2px solid var(--action-primary);outline-offset:-2px}.filter-card-actions{display:flex;align-items:center;gap:var(--sph-space-4px);flex:none;padding:var(--sph-space-8px) var(--sph-space-8px) var(--sph-space-8px) 0}.filter-card-actions :global(button+button){margin-left:0}.filter-card-editor{display:grid;gap:var(--sph-space-12px);padding:0 var(--sph-space-12px) var(--sph-space-12px)}.filter-card-edit-actions{display:flex;flex-wrap:wrap;gap:var(--sph-space-8px)}.filter-card-edit-actions :global(button[data-button-scope="button-928e3b15a4"]+button[data-button-scope="button-928e3b15a4"]){margin-left:0}.empty-filters{grid-column:1/-1;margin:0;color:var(--muted);font-size:var(--font-size-support)}
  .search-simple.shared-search-simple{flex-direction:row;align-items:flex-start}.shared-search-simple .keyword-control{flex:0 1 220px;width:220px;max-width:100%;min-width:0}.shared-search-simple .search-filters,.shared-search-simple :global(.employee-workforce-filters){display:contents}
  .search-footer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sph-space-12px);margin:var(--sph-space-16px) -16px -16px;padding:var(--sph-space-12px) var(--sph-space-16px);border-top:1px solid var(--border)}.search-footer :global(button[data-button-scope="button-928e3b15a4"]+button[data-button-scope="button-928e3b15a4"]){margin-left:0}@media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.search-footer{margin:var(--sph-space-12px) -12px -12px;padding:var(--sph-space-12px)}}
  .search-header{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:var(--sph-space-12px);margin:-16px -16px var(--sph-space-16px);padding:var(--sph-space-12px) var(--sph-space-16px) 0;border-bottom:1px solid var(--border)}.search-tabs{display:flex;flex:1;min-width:0;gap:var(--sph-space-8px);max-width:100%;overflow-x:auto}.search-tabs :global(button[data-button-scope="button-928e3b15a4"]){flex:none;white-space:nowrap}.search-tabs :global(button[data-button-scope="button-928e3b15a4"]){border:0;border-radius:0;border-bottom:2px solid transparent;padding:var(--sph-space-10px) var(--sph-space-12px);background:transparent;color:var(--muted)}.search-tabs :global(button[aria-selected="true"][data-button-scope="button-928e3b15a4"]){border-bottom-color:var(--action-primary);color:var(--text);font-weight:var(--sph-weight-600)}.search-tabs :global(button:focus-visible[data-button-scope="button-928e3b15a4"]){outline:2px solid var(--action-primary);outline-offset:-2px}[hidden]{display:none!important}

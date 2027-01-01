@@ -12,10 +12,15 @@
  import DeleteIconButton from '../DeleteIconButton.svelte';
  import StatusNotice from '../StatusNotice.svelte';
  import MasterList from '../MasterList.svelte';
+ import {listSnapshot} from '#lib/list-return.js';
  let {project,userId,onchanged}:{project:Project;userId:number|null;onchanged:(p:Project)=>void}=$props();
  let ja=$derived($localization.displayLanguage==='ja');const tr=(j:string,e:string)=>ja?j:e;
  let canManage=$derived(project.status!=='archived'&&canProject(project,'members.manage',true));
  let view=$state('members'),searchState=$state<SearchState>(initialSearch('projectMembers')),busy=$state(false),error=$state('');
+ let list=$state<MasterList>();
+ listSnapshot(()=>'member-view:'+project.id,()=>view,previous=>{
+  if(previous==='members'||(previous==='candidates'&&canManage))view=previous;
+ });
  let candidateRoles=$state<Record<number,string>>({});
  let configuration=$derived({...searchConfigurations.projectMembers,fieldsEndpoint:`/v1/project-member-search-fields?projectId=${project.id}&view=${view}`});
  let title=$derived(view==='members'?tr('参加者','Members'):tr('追加候補の従業員','Employees to add'));
@@ -30,7 +35,7 @@
   return [...graphemes.segment(upper)].length===1?upper:first;
  }
  $effect(()=>{if(!canManage&&view==='candidates')view='members';});
- async function update(employeeId:number,nextRole:string){busy=true;error='';try{const p=await projectRequest<Project>(`/v1/projects/${project.id}/members/${employeeId}`,'PATCH',{revision:project.revision,role:nextRole});delete candidateRoles[employeeId];onchanged(p);}catch(e){error=projectError(e,ja);}finally{busy=false;}}
+ async function update(employeeId:number,nextRole:string){busy=true;error='';try{const p=await projectRequest<Project>(`/v1/projects/${project.id}/members/${employeeId}`,'PATCH',{revision:project.revision,role:nextRole});delete candidateRoles[employeeId];onchanged(p);void list?.refresh();}catch(e){error=projectError(e,ja);}finally{busy=false;}}
 </script>
 {#snippet employeeCell(employee:Person)}
  <div class="employee-cell"><span class="avatar" aria-hidden="true">{monogram(employee)}</span><div><strong>{fullName(employee)}</strong></div></div>
@@ -44,19 +49,30 @@
  {#if canManage}<div class="member-actions">{#if view==='members'}<DeleteIconButton label={tr('参加を解除','Remove member')} disabled={busy||searchState.loading} onclick={()=>{if(confirm(tr('参加を解除しますか？','Remove this member?')))void update(employee.id,'removed');}}/>
  {:else}<ActionButton label={tr('参加者を追加','Add member')} variant="primary" disabled={busy||searchState.loading} onclick={()=>void update(employee.id,candidateRoles[employee.id]??'editor')}/>{/if}</div>{/if}
 {/snippet}
-{#snippet mobileEmployee(employee:Person)}
- <div class="mobile-employee">{@render employeeCell(employee)}<small>{employee.employeeCode}</small><div class="mobile-member-controls">{@render roleCell(employee)}{@render memberActions(employee)}</div></div>
+{#snippet mobileEmployee(employee:Person, columns:string[])}
+ <div class="mobile-employee">
+  {#each columns as key}
+   {#if key==='lastName'}<div data-column={key}>{@render employeeCell(employee)}</div>
+   {:else if key==='employeeCode'}<small data-column={key}>{employee.employeeCode}</small>{/if}
+  {/each}
+  <div class="mobile-member-controls">{@render roleCell(employee)}{@render memberActions(employee)}</div>
+ </div>
 {/snippet}
 {#snippet memberSearchTabs()}
  <PageTabs embedded idPrefix="project-member-search" panelPrefix="project-member-search-panel" label={tr('検索対象','Search scope')} bind:active={view} tabs={[{id:'members',label:tr('登録済み参加者','Current members')},...(canManage?[{id:'candidates',label:tr('追加候補の従業員','Employees to add')}]:[])]}/>
 {/snippet}
 <div class="member-page">
  <ViewportListPage>
- {#if userId}<SearchPanel parentTabs={memberSearchTabs} panelId={'project-member-search-panel-'+view} panelLabelledBy={'project-member-search-'+view+'-tab'} target="projectMembers" {configuration} storageNamespace={'project-members-'+project.id} {userId} bind:searchState onRestoreOptions={()=>{}}/>{/if}
+ {#if userId}<SearchPanel parentTabs={memberSearchTabs} panelId={'project-member-search-panel-'+view} panelLabelledBy={'project-member-search-'+view+'-tab'} target="projectMembers" projectId={project.id}
+  memberView={view==='candidates'?'candidates':'members'} onMemberView={next=>{
+   if(next==='candidates'&&!canManage)return false;
+   view=next;
+   return true;
+  }} {configuration} storageNamespace={'project-members-'+project.id} {userId} bind:searchState onRestoreOptions={()=>{}}/>{/if}
  {#if error}<StatusNotice message={error} tone="error" onDismiss={()=>error=''}/>{/if}
  <div class="member-results" aria-busy={searchState.loading||busy}>
- {#key view+':'+project.revision}
- <MasterList bind:searchState endpoint={`/v1/project-member-searches?projectId=${project.id}&view=${view}`} {title} listHeading="" description="" initialSortBy="lastName" pageSizeStorageKey="project-members-page-size" minTableWidth={720} mobileItem={mobileEmployee} loadingLabel={tr('検索中…','Searching…')} emptyLabel={view==='members'?tr('検索条件に一致する参加者はいません。','No members match your search.'):tr('検索条件に一致する追加可能な従業員はいません。','No employees are available to add for these conditions.')} columns={[
+ {#key view}
+ <MasterList bind:this={list} screen={view==='members'?'projectMembers':'projectMemberCandidates'} targetId={project.id} bind:searchState endpoint={`/v1/project-member-searches?projectId=${project.id}&view=${view}`} {title} listHeading="" description="" initialSortBy="lastName" pageSizeStorageKey="project-members-page-size" minTableWidth={720} mobileItem={mobileEmployee} loadingLabel={tr('検索中…','Searching…')} emptyLabel={view==='members'?tr('検索条件に一致する参加者はいません。','No members match your search.'):tr('検索条件に一致する追加可能な従業員はいません。','No employees are available to add for these conditions.')} columns={[
   {key:'lastName',label:tr('従業員','Employee'),width:40,cell:employeeCell},
   {key:'employeeCode',label:tr('従業員コード','Employee code'),width:20,value:(employee:Person)=>employee.employeeCode},
   {key:'role',label:tr('役割','Role'),width:20,cell:roleCell,sortable:false},

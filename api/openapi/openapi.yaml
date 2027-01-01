@@ -466,6 +466,85 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
+  /v1/global-searches:
+    post:
+      operationId: searchAcrossResources
+      summary: Search visible employees, IT assets, book titles, projects and tickets
+      description: |
+        Same-origin session only. Send no query parameters. The JSON body is limited to 65536 bytes.
+        Matches a literal case-insensitive substring in codes, display names and subtitles.
+        Employees and assets require employees.read and assets.read respectively, with own_branch
+        enforced on the employee or storage location. Retired employees are excluded.
+        Book titles require books.read. Projects and tickets require projects.read and internal
+        visibility or active membership. Non-member private reads require both projects.admin
+        and system.manage and are audited once per returned project.
+        Omitted targets select all permitted types. Forbidden groups are omitted, including their
+        counts. No permitted type returns 403. Unknown targets and invalid conditions return 422.
+        Sorting and pagination apply per group. Code order for tickets uses project code then
+        ticket number. Ties use ascending ID. The palette explicitly requests five results per group.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [keyword]
+              properties:
+                keyword: { type: string, description: '1 to 500 characters after trimming', minLength: 1 }
+                targets:
+                  type: array
+                  uniqueItems: true
+                  minItems: 1
+                  maxItems: 5
+                  items: &globalSearchTarget
+                    type: string
+                    enum: [employees, assets, books, projects, projectTickets]
+                offset: { type: integer, minimum: 0, maximum: 9007199254740991, default: 0 }
+                limit: { type: integer, minimum: 1, maximum: 500, default: 100 }
+                sortBy: { type: string, enum: [code, name], default: code }
+                sortOrder: { type: string, enum: [asc, desc], default: asc }
+      responses:
+        '200':
+          description: Authorized groups in target enumeration order, including groups with zero matches.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, responseCode, data]
+                properties:
+                  status: { const: success }
+                  responseCode: { const: 200 }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [target, total, offset, limit, items]
+                      additionalProperties: false
+                      properties:
+                        target: *globalSearchTarget
+                        total: { type: integer, minimum: 0, description: Visible matches before paging }
+                        offset: { type: integer, minimum: 0 }
+                        limit: { type: integer, minimum: 1, maximum: 500 }
+                        items:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required: [id, code, name]
+                            properties:
+                              id: { type: integer, minimum: 1 }
+                              code: { type: string }
+                              name: { type: string }
+                              subtitle: { type: string, description: 'Asset model, book author and ISBN, or project name for tickets' }
+                              projectCode: { type: string, description: Required for tickets only }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
   /v1/personal-settings:
     get:
       tags: [Settings]
@@ -497,6 +576,281 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
+  /v1/personal-settings/my-page:
+    get:
+      tags: [Settings]
+      operationId: getMyPagePreferences
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires widgets.read. No query or body. Returns the signed-in employee's
+        permitted cards in display order, available kinds and initial suggestions.
+        An unsupported saved configuration returns 409. Unsupported methods return 405.
+      responses:
+        '200': { $ref: '#/components/responses/MyPagePreferences' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Settings]
+      operationId: updateMyPagePreferences
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires widgets.read, widgets.layout.update and a matching Origin.
+        No query. Send the latest revision and ordered selection as JSON
+        (at most 65536 bytes). Unavailable kinds in the request return 403.
+        Previously selected kinds now hidden by permissions keep their slots.
+        A missing or changed owner, stale revision or unsupported stored version
+        returns 409. A successful save increments revision and clears suggestions.
+      parameters:
+        - { $ref: '#/components/parameters/SettingsOwnerId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MyPageSelection', unevaluatedProperties: false }
+      responses:
+        '200': { $ref: '#/components/responses/MyPagePreferences' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+  /v1/my-page-summaries/{kind}:
+    get:
+      tags: [Settings]
+      operationId: getMyPageSummary
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Session only, widgets.read required. No query or body. Returns one
+        authorized summary, including zero totals when applicable. Checks the
+        source operations and visibility before counting and selecting excerpts.
+        Unknown kind returns 404. An unavailable kind returns 403. Unsupported
+        stored recent screen settings return 409. Unsupported methods return 405.
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/MyPageKind' }
+      responses:
+        '200':
+          description: Current employee's summary. Private, no-store.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/SuccessEnvelope' }
+                  - properties:
+                      responseCode: { const: 200 }
+                      data: { $ref: '#/components/schemas/MyPageSummary' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+  /v1/personal-settings/favorites:
+    get:
+      tags: [Settings]
+      operationId: getFavorites
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Session only, no query parameters or body. Returns the employee's permitted
+        favorites and recent screens in newest-first order. Rechecks screen access,
+        branch scope, project visibility and tab access. Saved filters also require
+        search_filters.read, ownership, the correct target and valid references.
+        Unavailable items are omitted. Unsupported saved versions return 409.
+      responses:
+        '200':
+          description: Current personal settings. Private, no-store.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/SuccessEnvelope' }
+                  - properties:
+                      responseCode: { const: 200 }
+                      data:
+                        $ref: '#/components/schemas/NavigationState'
+                        required: [favorites]
+                        properties:
+                          favorites: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/FavoriteItem' } }
+                        unevaluatedProperties: false
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [Settings]
+      operationId: changeFavorites
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Same-origin session only. Send one JSON operation, at most 65536 bytes,
+        without query parameters. Rechecks the same access as GET. Screen or
+        filter permission failures return 403. Unknown screens and unavailable
+        references return 404. A different or missing owner, outdated revision
+        or historyGeneration, or unsupported stored version returns 409.
+        Fetch GET again after a favorite change or conflict. Do not replay stale
+        visits. Add, remove and clear are audited atomically with the update.
+      parameters:
+        - { $ref: '#/components/parameters/SettingsOwnerId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NavigationChange' }
+      responses:
+        '200':
+          description: Current counters and readable recent screens. Private, no-store.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/SuccessEnvelope' }
+                  - properties:
+                      responseCode: { const: 200 }
+                      data: { $ref: '#/components/schemas/NavigationState', unevaluatedProperties: false }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+  /v1/personal-settings/list-preferences/{screen}:
+    parameters:
+      - name: screen
+        in: path
+        required: true
+        schema: { type: string, enum: [employees, assets, books, workflows, teams, teamMembers, skills, clients, engagements, softwareProducts, softwareContracts, projectMembers, projectMemberCandidates, ticketChildren, ldapGroups, ldapServiceAccounts] }
+      - name: projectId
+        in: query
+        description: Required for projectMembers, projectMemberCandidates and ticketChildren only. Used to verify access, never stored.
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
+      - name: teamId
+        in: query
+        description: Required for teamMembers only. Used to verify access, never stored.
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
+    get:
+      tags: [Settings]
+      operationId: getListPreferences
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires the list read operation, the applicable branch or project scope and any additional permissions for the screen. Team members require both teams.read and scoped employees.read. Project candidates also require projects.members.manage and manager access to a non-archived project. LDAP screens require system administration and system.ldap.read. Layout schemaVersion is 1.
+      responses:
+        '200': { $ref: '#/components/responses/ColumnPreferences' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Settings]
+      operationId: updateListPreferences
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires the list read operation, the applicable branch or project scope and any additional permissions for the screen. Team members require both teams.read and scoped employees.read. Project candidates also require projects.members.manage and manager access to a non-archived project. LDAP screens require system administration and system.ldap.read. Layout schemaVersion is 1.
+        Project screens also require projects.preferences.update.
+        Requires same origin and a matching owner. A revision mismatch returns 409. The JSON body limit is 65536 bytes.
+      parameters:
+        - { $ref: '#/components/parameters/SettingsOwnerId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/ColumnLayout1' }
+      responses:
+        '200': { $ref: '#/components/responses/ColumnPreferences' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/personal-settings/project-columns:
+    get:
+      tags: [Settings]
+      operationId: getProjectColumns
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires projects.read. The ordered selection must include code or name. Layout schemaVersion is 2.
+      responses:
+        '200': { $ref: '#/components/responses/ColumnPreferences' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Settings]
+      operationId: updateProjectColumns
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires projects.read. The ordered selection must include code or name. Layout schemaVersion is 2.
+        Also requires projects.preferences.update. The legacy columns-only input is treated as revision zero.
+        Requires same origin and a matching owner. A revision mismatch returns 409. The JSON body limit is 65536 bytes.
+      parameters:
+        - { $ref: '#/components/parameters/SettingsOwnerId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - { $ref: '#/components/schemas/ColumnLayout2' }
+                - { $ref: '#/components/schemas/LegacyProjectColumns' }
+      responses:
+        '200': { $ref: '#/components/responses/ColumnPreferences' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/personal-settings/project-ticket-columns:
+    get:
+      tags: [Settings]
+      operationId: getProjectTicketColumns
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires projects.read. Cross-project and individual ticket lists share this layout. Select ticket or title. Only enabled custom fields in visible projects are available. Layout schemaVersion is 3.
+      responses:
+        '200': { $ref: '#/components/responses/ColumnPreferences' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Settings]
+      operationId: updateProjectTicketColumns
+      security: [{ sessionCookie: [] }]
+      description: >-
+        Requires projects.read. Cross-project and individual ticket lists share this layout. Select ticket or title. Only enabled custom fields in visible projects are available. Layout schemaVersion is 3.
+        Also requires projects.preferences.update. The legacy columns-only input is treated as revision zero.
+        Requires same origin and a matching owner. A revision mismatch returns 409. The JSON body limit is 65536 bytes.
+      parameters:
+        - { $ref: '#/components/parameters/SettingsOwnerId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - { $ref: '#/components/schemas/ColumnLayout3' }
+                - { $ref: '#/components/schemas/LegacyProjectColumns' }
+      responses:
+        '200': { $ref: '#/components/responses/ColumnPreferences' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /v1/personal-settings/employee-analytics-selection:
     get:
       tags: [Settings]
@@ -610,11 +964,54 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
         '401': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /v1/employee-searches:
+    post:
+      tags: [Employees]
+      operationId: searchEmployees
+      description: >-
+        Requires employees.read within the permitted branches. Without teams.read, team relations are not loaded,
+        teamIds and teams are empty arrays and teamNames is empty. Team filters and team sorting require teams.read.
+        includeColumns requires employee management permission. Personal column choices do not grant access.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmployeeListSearch' }
+      responses:
+        '200': { $ref: '#/components/responses/SearchRows' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /v1/project-ticket-searches:
+    post:
+      tags: [Projects]
+      operationId: searchProjectTickets
+      description: >-
+        Requires projects.read and project visibility. Only active, enabled fields in visible projects appear in
+        meta.projects[].customFields. Each ticket's customFields contains only stored values for its project and
+        applicable type. An unavailable field is omitted. Explicit ticket IDs are intersected with the authorized results.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: projectId, in: query, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketListSearch' }
+      responses:
+        '200': { $ref: '#/components/responses/SearchRows' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /v1/employees:
     get:
       tags: [Employees]
       operationId: listEmployees
-      description: Employee representations include request-time derived `age`, `lengthOfService`, and `employmentStatus` values. Current employees are returned by default; retired and soft-deleted employees can be included independently.
+      description: Employee representations include request-time derived `age`, `lengthOfService`, and `employmentStatus` values. Current employees are returned by default; retired and soft-deleted employees can be included independently. Without teams.read the server skips team relations and returns empty teamIds, teams and teamNames.
       summary: Requires the employees resource when using a personal API key.
       security: [{ sessionCookie: [] }, { personalApiKey: [] }]
       parameters:
@@ -2259,6 +2656,12 @@ components:
       name: X-API-Key
       description: Scoped personal API key. A session cookie and key on the same request return 400.
   parameters:
+    SettingsOwnerId:
+      name: x-settings-owner
+      in: header
+      required: true
+      description: Decimal employee ID from GET. Missing or changed owner returns 409.
+      schema: { type: string, pattern: '^[1-9][0-9]*$' }
     Id:
       name: id
       in: path
@@ -2389,6 +2792,50 @@ components:
         application/json:
           schema: { type: object }
   responses:
+    MyPagePreferences:
+      description: Current employee's work cards. Private, no-store.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: '#/components/schemas/SuccessEnvelope' }
+              - properties:
+                  responseCode: { const: 200 }
+                  data:
+                    $ref: '#/components/schemas/MyPageSelection'
+                    required: [employeeId, available, suggested]
+                    unevaluatedProperties: false
+                    properties:
+                      employeeId: { $ref: '#/components/schemas/NavigationId' }
+                      available: { $ref: '#/components/schemas/MyPageKinds' }
+                      suggested: { $ref: '#/components/schemas/MyPageKinds' }
+    SearchRows:
+      description: Authorized rows and pagination metadata.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: '#/components/schemas/SuccessEnvelope' }
+              - type: object
+                required: [meta]
+                properties:
+                  responseCode: { const: 200 }
+                  data: { type: array, items: { type: object } }
+                  meta:
+                    type: object
+                    required: [offset, limit, total]
+                    properties:
+                      offset: { type: integer, minimum: 0 }
+                      limit: { type: integer, minimum: 1, maximum: 500 }
+                      total: { type: integer, minimum: 0 }
+    ColumnPreferences:
+      description: Current authorized layout for the signed-in employee. Private, no-store.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: '#/components/schemas/SuccessEnvelope' }
+              - { properties: { responseCode: { const: 200 }, data: { $ref: '#/components/schemas/ColumnPreferences' } } }
     Success:
       description: Successful request
       content:
@@ -2525,6 +2972,361 @@ components:
       description: Key authentication or bibliographic lookup is temporarily unavailable.
       content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
   schemas:
+    ListSearchBody:
+      type: object
+      required: [definition]
+      properties:
+        definition:
+          type: object
+          required: [schemaVersion, keyword, conditions, sortBy, sortOrder, limit]
+          additionalProperties: false
+          properties:
+            schemaVersion: { const: 1 }
+            keyword: { type: string, maxLength: 500 }
+            conditions: { type: object, description: Root group validated against current search-field metadata. }
+            sortBy: { type: string }
+            sortOrder: { type: string, enum: [asc, desc] }
+            limit: { type: integer, minimum: 1, maximum: 500 }
+            options: { type: object, description: Target-specific filter options. }
+        offset: { type: integer, minimum: 0, default: 0 }
+        includeColumns: { type: boolean, default: false }
+        visibleSearch: { type: string, maxLength: 500 }
+        searchLocale: { type: string, enum: [ja, en] }
+    EmployeeListSearch:
+      allOf:
+        - { $ref: '#/components/schemas/ListSearchBody' }
+        - properties:
+            definition:
+              properties:
+                sortBy: { enum: [id, employee, employeeCode, firstName, lastName, age, lengthOfService, department, group, teams, position, employmentType, branch, roles, hiredAt, createdAt, updatedAt] }
+      unevaluatedProperties: false
+    TicketListSearch:
+      allOf:
+        - { $ref: '#/components/schemas/ListSearchBody' }
+        - properties:
+            definition:
+              properties:
+                sortBy: { enum: [id, number, code, title, project, type, status, assignee, priority, startsOn, dueOn, createdAt, updatedAt] }
+            ticketIds:
+              type: array
+              uniqueItems: true
+              minItems: 1
+              maxItems: 500
+              items: { type: integer, minimum: 1, maximum: 2147483647 }
+      unevaluatedProperties: false
+    ColumnIds:
+      type: array
+      uniqueItems: true
+      items: { type: string, minLength: 1 }
+    VisibleColumns:
+      allOf:
+        - { $ref: '#/components/schemas/ColumnIds' }
+        - { minItems: 1, maxItems: 1017 }
+      description: Visible IDs in display order. At least one identifier for the selected screen is required.
+    LegacyProjectColumns:
+      type: object
+      additionalProperties: false
+      required: [columns]
+      properties:
+        columns: { $ref: '#/components/schemas/VisibleColumns' }
+    ColumnLayout:
+      type: object
+      required: [schemaVersion, revision, columns, order, widths, pinned]
+      properties:
+        schemaVersion: { type: integer, enum: [1, 2, 3] }
+        revision: { type: integer, minimum: 0, maximum: 9007199254740991, description: Zero for a first save. Submit the currently returned value. }
+        columns: { $ref: '#/components/schemas/VisibleColumns' }
+        order:
+          allOf:
+            - { $ref: '#/components/schemas/ColumnIds' }
+          description: Column order including hidden IDs. Missing IDs are appended in catalogue order. Visible IDs must retain the order given in columns.
+        widths:
+          type: object
+          description: Optional width in CSS pixels for each permitted column ID. An empty object means default widths.
+          additionalProperties: { type: integer, minimum: 64, maximum: 2000 }
+        pinned: { type: [string, 'null'], description: First visible column ID or null. }
+    FixedScreen:
+      type: string
+      enum: [myPage, settings, financialTrends, employees, employeeAnalytics, itAssets, assetOverview, schedule, workCalendars, workflows, teams, skills, clients, engagements, softwareLicenses, books, projects, projectTickets, projectTicketPanel, projectGantt, systemInformation, systemSettings, widgets]
+    NavigationCounter:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+    NavigationId:
+      type: integer
+      minimum: 1
+      maximum: 2147483647
+    MyPageKind:
+      type: string
+      enum: [today, approvals, tickets, recent, assets, unread]
+    MyPageKinds:
+      type: array
+      maxItems: 6
+      uniqueItems: true
+      items: { $ref: '#/components/schemas/MyPageKind' }
+    MyPageSelection:
+      type: object
+      required: [schemaVersion, revision, cards]
+      properties:
+        schemaVersion: { const: 1 }
+        revision: { $ref: '#/components/schemas/NavigationCounter' }
+        cards: { $ref: '#/components/schemas/MyPageKinds' }
+    MyPageTicketGroup:
+      type: object
+      required: [total, items]
+      additionalProperties: false
+      properties:
+        total: { type: integer, minimum: 0 }
+        items:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [code, title, dueDate]
+            additionalProperties: false
+            properties:
+              code: { type: string }
+              title: { type: string }
+              dueDate: { type: string, format: date }
+    MyPageDueCounts:
+      type: object
+      required: [date, overdue, upcoming, items]
+      properties:
+        date: { type: string, format: date }
+        overdue: { type: integer, minimum: 0 }
+        upcoming: { type: integer, minimum: 0 }
+        items: { type: array, maxItems: 3 }
+    MyPageSummary:
+      type: object
+      required: [kind, employeeId, asOf]
+      unevaluatedProperties: false
+      properties:
+        employeeId: { $ref: '#/components/schemas/NavigationId' }
+        asOf: { type: string, format: date-time }
+      oneOf:
+        - description: Requires schedule.read. The employee's occurrences overlapping the local day, earliest first.
+          required: [date, total, items]
+          properties:
+            kind: { const: today }
+            date: { type: string, format: date }
+            total: { type: integer, minimum: 0 }
+            items:
+              type: array
+              maxItems: 3
+              items:
+                type: object
+                required: [occurrenceKey, title, startsAt, endsAt, allDay, meeting, rooms]
+                additionalProperties: false
+                properties:
+                  occurrenceKey: { type: string, format: uuid }
+                  title: { type: string }
+                  startsAt: { type: string, format: date-time }
+                  endsAt: { type: string, format: date-time }
+                  allDay: { type: boolean }
+                  meeting: { type: boolean }
+                  rooms: { type: array, items: { type: string } }
+        - description: Requires workflows.read and workflows.approve. Current approvals, oldest update first.
+          required: [total, items]
+          properties:
+            kind: { const: approvals }
+            total: { type: integer, minimum: 0 }
+            items:
+              type: array
+              maxItems: 3
+              items:
+                type: object
+                required: [requestKey, title, updatedAt]
+                additionalProperties: false
+                properties:
+                  requestKey: { type: string, format: uuid }
+                  title: { type: string }
+                  updatedAt: { type: string, format: date-time }
+        - description: Requires projects.read. Visible assigned open tickets through local Sunday. This week starts tomorrow.
+          required: [date, weekEnd, overdue, today, thisWeek]
+          properties:
+            kind: { const: tickets }
+            date: { type: string, format: date }
+            weekEnd: { type: string, format: date }
+            overdue: { $ref: '#/components/schemas/MyPageTicketGroup' }
+            today: { $ref: '#/components/schemas/MyPageTicketGroup' }
+            thisWeek: { $ref: '#/components/schemas/MyPageTicketGroup' }
+        - description: Permitted fixed screens, most recent first. Reading does not record a visit.
+          required: [recent]
+          properties:
+            kind: { const: recent }
+            recent: { type: array, uniqueItems: true, maxItems: 10, items: { $ref: '#/components/schemas/FixedScreen' } }
+        - description: Includes only authorized sections. At least one is required.
+          anyOf:
+            - required: [books]
+            - required: [contracts]
+            - required: [assignments]
+          properties:
+            kind: { const: assets }
+            books:
+              description: books.read. Personal outstanding loans through today plus 7 days in Japan.
+              $ref: '#/components/schemas/MyPageDueCounts'
+              unevaluatedProperties: false
+              properties:
+                items:
+                  items:
+                    type: object
+                    required: [copyCode, title, dueDate]
+                    additionalProperties: false
+                    properties:
+                      copyCode: { type: string }
+                      title: { type: string }
+                      dueDate: { type: string, format: date }
+            contracts:
+              description: Global software.read. Renewal or fallback end dates through today plus 30 days in UTC.
+              $ref: '#/components/schemas/MyPageDueCounts'
+              unevaluatedProperties: false
+              properties:
+                items:
+                  items:
+                    type: object
+                    required: [contractId, productName, dueDate]
+                    additionalProperties: false
+                    properties:
+                      contractId: { $ref: '#/components/schemas/NavigationId' }
+                      productName: { type: string }
+                      dueDate: { type: string, format: date }
+            assignments:
+              description: Global or own-branch assets.read. Undisposed assets with no open assignment on the Japan date.
+              type: object
+              required: [date, unassigned]
+              additionalProperties: false
+              properties:
+                date: { type: string, format: date }
+                unassigned: { type: integer, minimum: 0 }
+        - description: Requires notifications.read and source access. Readable unread notifications, newest first.
+          required: [total, items]
+          properties:
+            kind: { const: unread }
+            total: { type: integer, minimum: 0 }
+            items:
+              type: array
+              maxItems: 3
+              items:
+                type: object
+                required: [id, type, title, createdAt, href]
+                additionalProperties: false
+                properties:
+                  id: { $ref: '#/components/schemas/NavigationId', description: Recipient ID for the read receipt. }
+                  type:
+                    type: string
+                    enum: [schedule.invitation, schedule.change, schedule.cancellation, schedule.response, schedule.resource-release, workflow.requested, workflow.approved, workflow.returned, workflow.rejected, workflow.completed, workflow.cancelled, workflow.comment, workflow.reassigned, project.assigned, project.comment, project.ticket.created, project.ticket.updated, project.comment.updated]
+                  title: { type: string }
+                  createdAt: { type: string, format: date-time }
+                  href: { type: string, pattern: '^/(schedule\?occurrence=|workflows\?request=|projects/tickets\?ticket=)' }
+    FavoriteReference:
+      type: object
+      required: [screenId]
+      oneOf:
+        - not: { required: [filterId] }
+          properties:
+            screenId: { $ref: '#/components/schemas/FixedScreen' }
+        - required: [filterId]
+          properties:
+            screenId: { enum: [employees, itAssets, workflows, teams, skills, clients, engagements, books, projects, projectTickets, projectTicketPanel, projectGantt] }
+            filterId: { $ref: '#/components/schemas/NavigationId' }
+        - required: [projectId, view]
+          not: { required: [filterId] }
+          properties:
+            screenId: { const: project }
+            projectId: { $ref: '#/components/schemas/NavigationId' }
+            view: { enum: [overview, tickets, ticket-panel, gantt, evm, history, members, settings] }
+        - required: [projectId, view, filterId]
+          properties:
+            screenId: { const: project }
+            projectId: { $ref: '#/components/schemas/NavigationId' }
+            view: { enum: [tickets, ticket-panel, gantt] }
+            filterId: { $ref: '#/components/schemas/NavigationId' }
+        - required: [projectId, view, filterId, memberView]
+          properties:
+            screenId: { const: project }
+            projectId: { $ref: '#/components/schemas/NavigationId' }
+            view: { const: members }
+            filterId: { $ref: '#/components/schemas/NavigationId' }
+            memberView: { enum: [members, candidates] }
+    FavoriteItem:
+      $ref: '#/components/schemas/FavoriteReference'
+      dependentSchemas:
+        filterId:
+          required: [filterName]
+          properties:
+            filterName: { type: string, minLength: 1, maxLength: 100 }
+        projectId:
+          required: [projectCode]
+          properties:
+            projectCode: { type: string }
+      unevaluatedProperties: false
+    NavigationState:
+      type: object
+      required: [employeeId, schemaVersion, revision, historyGeneration, recent]
+      properties:
+        employeeId: { $ref: '#/components/schemas/NavigationId' }
+        schemaVersion: { const: 1 }
+        revision: { $ref: '#/components/schemas/NavigationCounter' }
+        historyGeneration: { $ref: '#/components/schemas/NavigationCounter' }
+        recent: { type: array, uniqueItems: true, maxItems: 10, items: { $ref: '#/components/schemas/FixedScreen' } }
+    NavigationChange:
+      type: object
+      oneOf:
+        - required: [op, revision, favorite]
+          additionalProperties: false
+          properties:
+            op: { enum: [add, remove] }
+            revision: { $ref: '#/components/schemas/NavigationCounter' }
+            favorite: { $ref: '#/components/schemas/FavoriteReference', unevaluatedProperties: false }
+        - required: [op, historyGeneration, screenId]
+          additionalProperties: false
+          properties:
+            op: { const: visit }
+            historyGeneration: { $ref: '#/components/schemas/NavigationCounter' }
+            screenId: { $ref: '#/components/schemas/FixedScreen' }
+        - required: [op, historyGeneration]
+          additionalProperties: false
+          properties:
+            op: { const: clear }
+            historyGeneration: { $ref: '#/components/schemas/NavigationCounter' }
+    ColumnLayout1:
+      allOf:
+        - { $ref: '#/components/schemas/ColumnLayout' }
+        - { properties: { schemaVersion: { const: 1 } } }
+      unevaluatedProperties: false
+    ColumnLayout2:
+      allOf:
+        - { $ref: '#/components/schemas/ColumnLayout' }
+        - { properties: { schemaVersion: { const: 2 } } }
+      unevaluatedProperties: false
+    ColumnLayout3:
+      allOf:
+        - { $ref: '#/components/schemas/ColumnLayout' }
+        - { properties: { schemaVersion: { const: 3 } } }
+      unevaluatedProperties: false
+    ColumnPreferences:
+      allOf:
+        - { $ref: '#/components/schemas/ColumnLayout' }
+        - type: object
+          required: [employeeId, screen, availableColumns]
+          properties:
+            employeeId: { type: integer, minimum: 1 }
+            screen: { type: string, enum: [employees, assets, books, workflows, teams, teamMembers, skills, clients, engagements, softwareProducts, softwareContracts, projectMembers, projectMemberCandidates, ticketChildren, ldapGroups, ldapServiceAccounts, projects, projectTickets] }
+            availableColumns: { $ref: '#/components/schemas/ColumnIds' }
+            customColumns:
+              type: array
+              description: Included only for projectTickets. Each key identifies a visible project's enabled field.
+              items:
+                type: object
+                required: [key, label]
+                properties:
+                  key: { type: string, pattern: '^custom\.[1-9][0-9]*$' }
+                  label:
+                    type: object
+                    required: [ja, en]
+                    properties:
+                      ja: { type: string }
+                      en: { type: string }
     PersonalApiKeyWriteScopes:
       type: array
       maxItems: 17

@@ -17,9 +17,29 @@
  import { searchCsv, downloadCsv, csvFilename, type CsvColumn } from '#lib/csv-export.js';
  let searchState=$state(initialSearch('books'));
 	import BookPurchaseFields from '#lib/components/BookPurchaseFields.svelte';
+	import InfoPopover from '#lib/components/InfoPopover.svelte';
 	import IsbnScanner from '#lib/components/IsbnScanner.svelte';
 	let isbnScannerOpen = $state(false);
 	let isbnScanTrigger = $state<HTMLButtonElement>();
+	async function revealIsbnControl(event: FocusEvent) {
+		const control = event.target;
+		if (!(control instanceof HTMLElement) || control.closest('.info-popover')) return;
+		await tick();
+		if (document.activeElement !== control) return;
+		const body = control.closest<HTMLElement>('.book-dialog-body');
+		const tabs = body?.querySelector('.form-tabs-card');
+		if (!body || !tabs) return;
+		const viewport = body.getBoundingClientRect();
+		const top = getComputedStyle(tabs).position === 'sticky' ? tabs.getBoundingClientRect().bottom : viewport.top;
+		const bounds = control.getBoundingClientRect();
+		// Keep room for the preview or an error while the camera starts.
+		const preview = control.matches('.scan-close') ? control.closest('.isbn-scanner')?.querySelector('video') : null;
+		const reserve = preview ? parseFloat(getComputedStyle(preview).maxHeight) + 12 : 0;
+		if (bounds.top >= top + 6 && bounds.bottom + reserve <= viewport.bottom - 6) return;
+		const group = control.closest('.book-isbn-field, .isbn-scanner header')?.getBoundingClientRect();
+		const target = group && group.height + 12 <= viewport.bottom - top ? group : bounds;
+		body.scrollTop += target.top - top - 6;
+	}
 	function closeIsbnScanner() {
 		isbnScannerOpen = false;
 		void tick().then(() => isbnScanTrigger?.focus({ preventScroll: true }));
@@ -52,6 +72,7 @@
 	import DetailTabs from '#lib/components/DetailTabs.svelte';
 	import DetailActionButtons from '#lib/components/DetailActionButtons.svelte';
 	import StatusNotice from '#lib/components/StatusNotice.svelte';
+	import GlobalSearchDetail from '#lib/components/GlobalSearchDetail.svelte';
 	import BookCover from '#lib/components/BookCover.svelte';
 	import FormSection from '#lib/components/FormSection.svelte';
 	import SearchSelect from '#lib/components/SearchSelect.svelte';
@@ -114,10 +135,9 @@
 	let exporting = $state(false);
 	let exportError = $state(false);
 	let exportErrorText = $derived($localization.displayLanguage === 'ja' ? '書籍を出力できませんでした。' : 'Unable to export books.');
-	async function exportCsv() {
-		if (exporting || !searchState.success || searchState.loading || searchState.error) return;
-		exporting = true; exportError = false;
-		const columns: CsvColumn<Title>[] = [
+	function bookColumns(): CsvColumn<Title>[] {
+		const {rentable, notRentable} = t;
+		return [
 			{ header: t.catalogCode, value: row => row.catalogCode },
 			{ header: t.name, value: row => row.name },
 			{ header: t.author, value: row => row.author },
@@ -126,15 +146,15 @@
 			{ header: t.isbn, value: row => row.isbn },
 			{ header: t.notes, value: row => row.notes },
 			{ header: t.copies, value: row => row.copyCount },
-			{ header: t.rental, value: row => row.rentable ? t.rentable : t.notRentable }
+			{ header: t.rental, value: row => row.rentable ? rentable : notRentable }
 		];
+	}
+	async function exportCsv() {
+		if (exporting || !searchState.success || searchState.loading || searchState.error) return;
+		exporting = true; exportError = false;
 		try {
 			const filename = csvFilename('books');
-			// Capture the translated values too, so switching language while fetching
-			// cannot mix languages within one file.
-			const rentable = t.rentable, notRentable = t.notRentable;
-			columns[8].value = row => row.rentable ? rentable : notRentable;
-			const content = await searchCsv<Title>({ endpoint: '/v1/book-searches', searchState, columns });
+			const content = await searchCsv<Title>({ endpoint: '/v1/book-searches', searchState, columns: bookColumns() });
 			downloadCsv(content, filename);
 		} catch { exportError = true; } finally { exporting = false; }
 	}
@@ -706,19 +726,27 @@
 							{#if editingTitleId && selectedTitle}
 								<div class="book-edit-actions">{#if user?.capabilities.canManageBookCovers}<ModalActionButton label={coverText.change} variant="secondary" disabled={saving} onclick={() => openCover(selectedTitle!)} />{/if}{#if editingSourceProvider === 'openbd' && user?.capabilities.canUpdateBookTitles}<ModalActionButton label={lookupText.refresh} variant="secondary" disabled={saving} onclick={() => void refreshSource()} />{/if}</div>
 							{/if}
-						<form id="book-title-form" hidden novalidate onsubmit={(event) => { event.preventDefault(); void saveTitle(); }}></form><div class="app-modal-form book-form">
+						<form id="book-title-form" hidden novalidate onsubmit={(event) => { event.preventDefault(); void saveTitle(); }}></form><div class="app-modal-form book-form" class:book-registration={editingTitleId === null}>
 							<FormTabs kind="book" label={sectionText.title} formId="book-title-form" formPanels={['basic','purchase']}>
-<div data-form-panel="basic"><fieldset class="editor-fields" disabled={Boolean(editingTitleId)&&!allowedOperation('books.titles.update')}><FormSection title={sectionText.title} framed>
+<div data-form-panel="basic"><fieldset class="editor-fields" disabled={Boolean(editingTitleId)&&!allowedOperation('books.titles.update')}><FormSection title={sectionText.title} hideTitle framed>
 								{#if sourceLocked}<p class="wide field-hint">{lookupText.readonly}</p>{/if}
-								<div class="book-lookup book-isbn-row" class:book-isbn-edit={editingTitleId !== null}>
-									<label>{t.isbn}<input maxlength="17" placeholder="9784873115658" bind:value={titleForm.isbn} readonly={sourceLocked || isbnScannerOpen} class:invalid={Boolean(fieldErrors.isbn)} aria-invalid={Boolean(fieldErrors.isbn)} aria-describedby={fieldErrors.isbn ? 'book-title-isbn-error' : undefined} oninput={changeLookupIsbn} onkeydown={(event) => { if (!isbnScannerOpen && editingTitleId === null && event.key === 'Enter') { event.preventDefault(); void searchBookLookup(); } }} /></label>
+								<div class="book-lookup book-isbn-row" class:book-isbn-edit={editingTitleId !== null} onfocusin={revealIsbnControl}>
+									<div class="book-isbn-field">
+										<div class="book-isbn-label">
+											<label for="book-title-isbn">{t.isbn}</label>
+											{#if editingTitleId === null}
+												<InfoPopover label={$localization.displayLanguage === 'ja' ? 'ISBN の検索について' : 'About ISBN lookup'}><p>{lookupText.help}</p></InfoPopover>
+											{/if}
+										</div>
+										<input id="book-title-isbn" maxlength="17" placeholder="9784873115658" bind:value={titleForm.isbn} readonly={sourceLocked || isbnScannerOpen} class:invalid={Boolean(fieldErrors.isbn)} aria-invalid={Boolean(fieldErrors.isbn)} aria-describedby={fieldErrors.isbn ? 'book-title-isbn-error' : undefined} oninput={changeLookupIsbn} onkeydown={(event) => { if (!isbnScannerOpen && editingTitleId === null && event.key === 'Enter') { event.preventDefault(); void searchBookLookup(); } }} />
+									</div>
 									<div class="book-isbn-actions">
 										{#if !sourceLocked}<ModalActionButton bind:element={isbnScanTrigger} class="secondary isbn-scan-trigger" type="button" disabled={isbnScannerOpen || lookupStatus === 'loading' || saving} aria-expanded={isbnScannerOpen} onclick={() => isbnScannerOpen = true} variant="secondary" data-button-scope="button-1e84df5316">{$localization.displayLanguage === 'ja' ? 'カメラで読み取る' : 'Scan with camera'}</ModalActionButton>{/if}
 										{#if editingTitleId === null}<ModalActionButton label={lookupStatus === 'loading' ? lookupText.searching : lookupText.search} variant="secondary" size="field" disabled={isbnScannerOpen || lookupStatus === 'loading' || saving || sourceLocked} onclick={() => void searchBookLookup()} />{/if}
 									</div>
 									{#if isbnScannerOpen}<IsbnScanner onRead={readIsbn} onClose={closeIsbnScanner} />{/if}
 									{#if fieldErrors.isbn}<small id="book-title-isbn-error" class="field-error" role="alert">{fieldErrors.isbn}</small>{/if}
-									{#if editingTitleId === null}<small class="field-hint">{lookupText.help}</small>
+									{#if editingTitleId === null}
 									{#if lookupStatus === 'empty'}<p role="status">{lookupText.empty}</p>{/if}
 									{#if lookupStatus === 'error'}<p role="alert">{lookupErrorCode === 'BOOK_LOOKUP_TIMEOUT' ? lookupText.timeout : lookupErrorCode === 'BOOK_LOOKUP_RATE_LIMITED' ? lookupText.limited : lookupText.failed}</p>{/if}
 										{#if lookupExisting}<div class="book-lookup-existing"><strong>{lookupText.existing} {lookupExisting.name}</strong><ModalActionButton label={purchaseText.existing} variant="secondary" onclick={() => { const item = titles.find(title => title.id === lookupExisting!.id); if (item) void showDetail(item, null); }} />{#if user?.capabilities.canManageBooks}<AddButton label={lookupText.addCopy} onclick={() => { const item = titles.find(title => title.id === lookupExisting!.id); if (item) openCopies(item); }} />{/if}</div>{/if}
@@ -730,9 +758,9 @@
 								<label>{t.publisher}<input maxlength="255" placeholder={t.publisher} bind:value={titleForm.publisher} readonly={sourceLocked} /></label>
 								<label>{t.edition}<input maxlength="100" placeholder={t.edition} bind:value={titleForm.edition} readonly={sourceLocked} /></label>
 								<label class="wide"><span>{t.name}<span class="required" aria-hidden="true">*</span></span><input required maxlength="500" placeholder={t.name} bind:value={titleForm.name} readonly={sourceLocked} class:invalid={Boolean(fieldErrors.name)} aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? 'book-title-name-error' : undefined} oninput={() => clearField('name')} />{#if fieldErrors.name}<small id="book-title-name-error" class="field-error" role="alert">{fieldErrors.name}</small>{/if}</label>
-								</FormSection><FormSection title={supplementalText.label} framed><label class="wide">{supplementalText.label}<textarea maxlength="5000" rows="4" placeholder={supplementalText.placeholder} bind:value={titleForm.notes}></textarea></label>
+								</FormSection><FormSection title={supplementalText.label} hideTitle framed><label class="wide">{supplementalText.label}<textarea maxlength="5000" rows="4" placeholder={supplementalText.placeholder} bind:value={titleForm.notes}></textarea></label>
 							</FormSection>
-							</fieldset></div><div data-form-panel="purchase">{#if editingTitleId && selectedTitle}<p>{detailCommon.relatedSaveNotice}</p>{@render purchase(true)}{:else}{#if !editingTitleId && user?.capabilities.canRequestBookPurchases}<FormSection title={purchaseText.heading} framed><label class="book-purchase-check wide"><input type="checkbox" bind:checked={purchaseRequested} />{purchaseText.request}</label>{#if purchaseRequested}<div class="wide"><BookPurchaseFields titleId={matchedTitle} branchId={user?.branchId} bind:quantity={purchaseQuantity} bind:reason={purchaseReason} bind:ready={purchaseReady} /></div>{/if}</FormSection>{/if}
+							</fieldset></div><div data-form-panel="purchase">{#if editingTitleId && selectedTitle}<p>{detailCommon.relatedSaveNotice}</p>{@render purchase(true)}{:else}{#if !editingTitleId && user?.capabilities.canRequestBookPurchases}<FormSection title={purchaseText.heading} hideTitle framed><label class="book-purchase-check wide"><input type="checkbox" bind:checked={purchaseRequested} />{purchaseText.request}</label>{#if purchaseRequested}<div class="wide"><BookPurchaseFields titleId={matchedTitle} branchId={user?.branchId} bind:quantity={purchaseQuantity} bind:reason={purchaseReason} bind:ready={purchaseReady} /></div>{/if}</FormSection>{/if}
 						{/if}</div>
 <div data-form-panel="copies">{#if editingTitleId && selectedTitle}<p>{detailCommon.relatedSaveNotice}</p>{@render detailActions()}{@render copies(true)}{:else}<p>{detailCommon.relatedAfterCreate}</p>{/if}</div></FormTabs></div>
 					{:else if mode === 'copies'}
@@ -829,8 +857,19 @@
 
 {#snippet titleCell(item: Title)}<strong class="book-title">{item.name}</strong>{#if item.purchaseRequestCount}<BookPurchaseBadge titleId={item.id} count={item.purchaseRequestCount} label={$localization.displayLanguage === 'ja' ? `${purchaseText.badge} ${item.purchaseRequestCount}件` : `${purchaseText.badge} ${item.purchaseRequestCount} ${item.purchaseRequestCount === 1 ? 'request' : 'requests'}`} onOpen={(trigger) => openPurchaseOverview(String(item.id), trigger)} />{/if}{/snippet}
 
-{#snippet mobileBook(item: Title)}
- <div class="mobile-book"><BookCover titleId={item.id} refresh={coverRefresh}/><div>{@render titleCell(item)}{#if item.author}<p>{item.author}</p>{/if}<p>{t.copies}: {item.copyCount} · {item.rentable ? t.rentable : t.notRentable}</p></div></div>
+{#snippet mobileBook(item: Title, columns: string[])}
+	<div class="mobile-book">
+		{#if columns[0] === 'cover'}<span data-column="cover">{@render coverCell(item)}</span>{/if}
+		<div>
+			{#each columns as key, index}
+				{#if key === 'cover' && index > 0}<span data-column={key}>{@render coverCell(item)}</span>
+				{:else if key === 'name'}<div data-column={key}>{@render titleCell(item)}</div>
+				{:else if key === 'author'}<p data-column={key}>{item.author ?? ''}</p>
+				{:else if key === 'copyCount'}<p data-column={key}>{t.copies}: {item.copyCount}</p>
+				{:else if key === 'rental'}<p data-column={key}>{item.rentable ? t.rentable : t.notRentable}</p>{/if}
+			{/each}
+		</div>
+	</div>
 {/snippet}
 {#snippet coverCell(item: Title)}<BookCover titleId={item.id} refresh={coverRefresh} />{/snippet}
 
@@ -906,13 +945,14 @@
 	<ViewportListPage>
 	<MasterPageHeader title={t.title} />
 	{#if exportError}<StatusNotice message={exportErrorText} tone="error" onDismiss={() => exportError = false} />{/if}
+	<GlobalSearchDetail target="books" userId={loaded && user ? user.id : null} {showDetail}/>
 	{#if notice && !modal}<StatusNotice message={notice} tone={noticeTone} onDismiss={() => notice = ''} />{/if}
 	{#if loadError}<div class="book-load-error"><p role="alert">{t.loadFailed}</p><ActionButton type="button" onclick={() => void load()} variant="secondary" data-button-scope="button-1e84df5316">{t.retry}</ActionButton></div>{/if}
-	{#if loaded}<SearchPanel target="books" userId={user?.id ?? null} bind:searchState draftOptions={purchaseOnly?{purchaseRequests:true}:{}} onRestoreOptions={options=>purchaseOnly=options.purchaseRequests===true} filters={purchaseFilter}/><MasterList mobileItem={mobileBook} bind:searchState bind:this={titleList} endpoint="/v1/book-searches" title={t.list} listHeading={t.list} description="" headerActions={listActions} footerLeading={sourceCredit} initialSortBy="name" pageSizeStorageKey="books-page-size" minTableWidth={760} canDetail actionLabel={(item) => (item as Title).name} loadingLabel={t.loading} emptyLabel={t.noBooks} columns={[
-		{ key: 'cover', label: coverText.cover, width: '76px', cell: coverCell, sortable: false },
-		{ key: 'name', label: t.name, width: 'calc(70% - 296px)', cell: titleCell, value: (item) => (item as Title).name, sortable: true },
+	{#if loaded}<SearchPanel target="books" userId={user?.id ?? null} bind:searchState draftOptions={purchaseOnly?{purchaseRequests:true}:{}} onRestoreOptions={options=>purchaseOnly=options.purchaseRequests===true} filters={purchaseFilter}/><MasterList screen="books" selectionExport={{prefix: "books", columns: bookColumns(), exporting}} mobileItem={mobileBook} bind:searchState bind:this={titleList} endpoint="/v1/book-searches" title={t.list} listHeading={t.list} description="" headerActions={listActions} footerLeading={sourceCredit} initialSortBy="name" pageSizeStorageKey="books-page-size" minTableWidth={760} canDetail actionLabel={(item) => (item as Title).name} loadingLabel={t.loading} emptyLabel={t.noBooks} columns={[
+		{ key: 'cover', label: coverText.cover, width: '92px', cell: coverCell, sortable: false },
+		{ key: 'name', label: t.name, width: 'auto', cell: titleCell, value: (item) => (item as Title).name, sortable: true },
 		{ key: 'author', label: t.author, width: 30, value: (item) => (item as Title).author ?? '' },
-		{ key: 'copyCount', label: t.copies, width: '80px', align: 'center', value: (item) => (item as Title).copyCount, sortable: false },
+		{ key: 'copyCount', label: t.copies, width: '96px', align: 'center', value: (item) => (item as Title).copyCount, sortable: false },
 		{ key: 'rental', label: t.rental, width: '140px', headerNoWrap: true, align: 'center', value: (item) => (item as Title).rentable ? t.rentable : t.notRentable, sortable: false }
 	]} onDetail={(item, trigger) => { forgetDetailReturn(trigger, 'book-modal-title'); void showDetail(item as Title, trigger); }} />{/if}
 	</ViewportListPage>
@@ -944,7 +984,16 @@
 	.book-copy-actions :global(button:disabled[data-button-scope="button-1e84df5316"]){opacity:.55;cursor:default}
 	.book-detail{display:grid;min-width:0;gap:var(--sph-space-16px)}.book-detail-overview{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:start;gap:var(--sph-space-18px)}.book-detail-cover{display:flex;justify-content:center}.book-detail-overview .app-detail-grid{min-width:0}.book-reservation-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sph-space-12px);margin:0 0 var(--sph-space-10px);color:var(--text-secondary);font-size:var(--font-size-body)}
 	.book-lookup{display:grid;gap:var(--sph-space-8px);min-width:0}.book-lookup-results{display:grid;gap:var(--sph-space-8px);border:1px solid var(--border);border-radius:var(--sph-radius-6px);padding:var(--sph-space-12px)}.book-lookup-results h3{margin:0;font-size:var(--font-size-section)}.book-lookup-result,.book-lookup-existing{display:grid;gap:var(--sph-space-5px);border-top:1px solid var(--border);padding-top:var(--sph-space-8px)}.book-lookup-result span,.book-source{overflow-wrap:anywhere;font-size:var(--font-size-support);color:var(--muted)}.book-lookup p{margin:0}
-	.book-isbn-row{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--sph-space-8px) var(--sph-space-12px)}.book-isbn-row>.field-error,.book-isbn-row>.field-hint,.book-isbn-row>p,.book-isbn-row>.book-lookup-existing,.book-isbn-row>.book-lookup-results,.book-isbn-row>.book-source{grid-column:1/-1}.book-isbn-edit label{grid-column:1/-1}.book-title-notes{white-space:pre-wrap;overflow-wrap:anywhere}
+	.book-isbn-row{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--sph-space-8px) var(--sph-space-12px)}.book-isbn-row>.field-error,.book-isbn-row>p,.book-isbn-row>.book-lookup-existing,.book-isbn-row>.book-lookup-results,.book-isbn-row>.book-source{grid-column:1/-1}.book-isbn-edit .book-isbn-field{grid-column:1/-1}.book-title-notes{white-space:pre-wrap;overflow-wrap:anywhere}
+	.book-isbn-field{display:grid;min-width:0;gap:var(--sph-space-6px)}
+	.book-isbn-label{display:flex;align-items:center;gap:var(--sph-space-6px)}
+	.book-registration :global(.form-tabs-card),.book-registration :global(.isbn-scanner){--primary:var(--text)}
+	.book-registration :global(:is(input,textarea)){--border:var(--muted);--sph-color-accent:var(--action-primary-text)}
+	.book-dialog .book-registration :global(:is(input,textarea)::placeholder){color:var(--text-secondary);opacity:1}
+	.book-registration .required{color:var(--sph-color-danger-hover)}
+	:global(html[data-theme='dark']) .book-registration .required{color:var(--sph-color-danger-text-dark)}
+	/* At short heights the pinned tabs would leave less room than one touch target. */
+	@media(max-height:360px){.book-form :global(.form-tabs-card){position:relative}}
 	.book-isbn-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sph-space-8px)}:global(.isbn-scan-trigger[data-button-scope="button-1e84df5316"]){min-height:36px;padding:0 var(--sph-space-12px);font:inherit}
 	@media(max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.book-isbn-row{grid-template-columns:minmax(0,1fr)}.book-isbn-actions{grid-column:1/-1}:global(.isbn-scan-trigger[data-button-scope="button-1e84df5316"]){min-height:44px}}
 	.book-lookup-result{grid-template-columns:44px minmax(0,1fr);align-items:start;gap:var(--sph-space-12px)}.book-lookup-result-details{display:grid;min-width:0;gap:var(--sph-space-5px)}.book-lookup-result-details strong{overflow-wrap:anywhere}

@@ -6,6 +6,9 @@
 	import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { readSessionUser } from '#lib/client-session.js';
+	import { provideNavigation } from '#lib/navigation-preferences.svelte.js';
+	import { provideNotificationLinks } from '#lib/notification-links.svelte.js';
+	import { provideListHistory } from '#lib/list-return.js';
 	import { safeLoginDestination } from '#lib/login-redirect.js';
 	import { clearAvatar, loadAvatarFor } from '#lib/avatar.js';
 	import { canOperate, type SessionUser } from '#lib/auth.js';
@@ -26,11 +29,23 @@
 	setContext(LOCALIZATION_CONTEXT, untrack(() => initializeLocalization(data.initialLocalization)));
 	let user = $state<SessionUser | null>(null);
 	setContext('operation-allowed', (code: string, branchId?: number) => canOperate(user, code, branchId));
+	setContext('list-viewer', () => user);
+	const clearListHistory = provideListHistory(() => user);
+	const navigation = provideNavigation(() => $localization.displayLanguage);
+	provideNotificationLinks();
+	$effect(() => navigation.recordVisit());
+	let viewerGeneration = $state(0);
+	let lastViewer: number | null = null;
 	let sidebarGroups = $state<SidebarGroupState>({});
 	let sidebarOwner: number | null = null;
 	function setSidebarUser(current: SessionUser | null) {
 		const employeeId = current?.id ?? null;
 		if (employeeId !== sidebarOwner) {
+			if (sidebarOwner !== null) clearListHistory();
+			if (employeeId !== null) {
+				if (lastViewer !== null && employeeId !== lastViewer) viewerGeneration++;
+				lastViewer = employeeId;
+			}
 			applyListDensity(current?.listDensity);
 			setThemeId(current?.themeId ?? DEFAULT_THEME_ID);
 			sidebarGroups = employeeId === null ? {} : readSidebarGroups(employeeId);
@@ -38,6 +53,7 @@
 		}
 		// Restore preferences before the new employee's navigation can render.
 		user = current;
+		navigation.setViewer(current);
 	}
 	function toggleSidebarGroup(id: string) {
 		if (!user || sidebarOwner !== user.id || !isSidebarGroupId(id)) return;
@@ -68,11 +84,13 @@
 	async function logout() {
 		if (loggingOut) return;
 		loggingOut = true;
+		navigation.setViewer(null);
 		logoutError = false;
 		++sessionRevision;
 		try {
 			const response = await fetch('/v1/auth/logout', { method: 'POST' });
 			if (!response.ok) throw new Error('Logout failed');
+			clearListHistory();
 			sessionStorage.removeItem('book-overdue-checked');
 			window.location.replace('/');
 		} catch {
@@ -126,8 +144,9 @@
 		});
 	});
 	beforeNavigate(({ to,shallow }) => { if(!shallow)navigationDestination = to?.url ?? null; });
-	afterNavigate(({ to,shallow }) => {
+	afterNavigate(({ from,to,shallow }) => {
         if(shallow)return;
+		navigation.arrived(page.url.pathname, from?.url.pathname !== to?.url.pathname);
 		// Client-side redirects cannot send the requested fragment to the server.
 		// Carry it into the sign-in URL so reloads and failed logins retain it.
 		if (to?.url.pathname === '/' && navigationDestination?.hash) {
@@ -156,9 +175,12 @@
 			setSidebarUser(current);
 			void applyLocalization(current);
 		};
+		const refreshNavigation = () => { if (user && !loggingOut) void navigation.refresh(); };
+		window.addEventListener('focus', refreshNavigation);
 		window.addEventListener('profile-updated', updateProfile);
 		window.addEventListener('session-user-updated', updateSessionUser);
 		return () => {
+			window.removeEventListener('focus', refreshNavigation);
 			window.removeEventListener('profile-updated', updateProfile);
 			window.removeEventListener('session-user-updated', updateSessionUser);
 		};
@@ -176,11 +198,11 @@
 	{#if showShell}<div class="desktop-navigation"><AppSidebar {collapsed} {user} groupExpansion={sidebarGroups} onToggleGroup={toggleSidebarGroup} currentPath={page.url.pathname} /></div>
  {#if mobileMenuOpen}<dialog bind:this={mobileMenu} class="mobile-navigation" aria-label={localeMessages[$localization.displayLanguage].navigation.primaryNavigation} onclick={event=>{if(event.target===mobileMenu)void closeMobileMenu();else mobileMenuClick(event);}} onkeydown={event=>{if(event.key==='Escape'){event.preventDefault();void closeMobileMenu();}}} oncancel={event=>{event.preventDefault();void closeMobileMenu();}}>
  <IconActionButton type="button" class="mobile-menu-close" aria-label={localeMessages[$localization.displayLanguage].common.close} onclick={()=>void closeMobileMenu()} data-button-scope="button-90990bb395">×</IconActionButton>
- <AppSidebar collapsed={false} forceExpanded {user} groupExpansion={sidebarGroups} onToggleGroup={toggleSidebarGroup} currentPath={page.url.pathname} />
+ <AppSidebar onSelect={closeMobileMenu} collapsed={false} forceExpanded {user} groupExpansion={sidebarGroups} onToggleGroup={toggleSidebarGroup} currentPath={page.url.pathname} />
  </dialog>{/if}{/if}
 	<div class:workspace={showShell}>
 		{#if showShell}<AppHeader {user} {collapsed} onLogout={logout} onToggleSidebar={toggleSidebar} breadcrumbs={breadcrumbsForPath(page.url.pathname, title, $localization.displayLanguage)} />{/if}
-		{#if showShell}<main id="sph-main" tabindex="-1" class="app-main">{#if logoutError}<StatusNotice message={localeMessages[$localization.displayLanguage].navigation.logoutFailed} tone="error" onDismiss={() => logoutError = false} />{/if}{#if overdueNotice}<StatusNotice message={overdueNotice} tone="warning" onDismiss={() => overdueNotice = ''} />{/if}{@render children()}</main>{:else}{@render children()}{/if}
+		{#if showShell}<main id="sph-main" tabindex="-1" class="app-main">{#if navigation.issue && !mobileMenuOpen}<StatusNotice message={navigation.text[navigation.issue]} tone="error" onDismiss={()=>navigation.issue=undefined}/>{/if}{#if logoutError}<StatusNotice message={localeMessages[$localization.displayLanguage].navigation.logoutFailed} tone="error" onDismiss={() => logoutError = false} />{/if}{#if overdueNotice}<StatusNotice message={overdueNotice} tone="warning" onDismiss={() => overdueNotice = ''} />{/if}{#key viewerGeneration}{@render children()}{/key}</main>{:else}{@render children()}{/if}
 	</div>
 </div>
 

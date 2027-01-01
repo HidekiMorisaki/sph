@@ -1,0 +1,18 @@
+{
+  "package": "@ericblade/quagga2",
+  "version": "1.13.0",
+  "packageUrl": "https://registry.npmjs.org/@ericblade/quagga2/-/quagga2-1.13.0.tgz",
+  "upstreamCommit": "91c09d982dc6de1d45424ac987fd57bf7c0350e3",
+  "file": "dist/quagga.min.js",
+  "modified": false,
+  "sha256": "dec8edc93a6b394f091d2415da26f1e9535bbc5df4893bdb8e673e707b095f99",
+  "reviewedBundleModules": [
+    "Quagga2 (MIT)",
+    "gl-matrix 3.4.4 (MIT)",
+    "lodash 4.18.1 (MIT; Underscore attribution retained)",
+    "@babel/runtime 7.28.4 (MIT; regenerator attribution retained)",
+    "webpack 4.47.0 bootstrap and built-ins (MIT)"
+  ],
+  "packageIntegrity": "sha512-DlBskCfQgP+HwAsCDFYPI6qeB5ifT4BQODNmedkxr364TD3Z4YtldBaQInM4ap6Os6vJ2YcgFiUPMAOTbHgkDw==",
+  "noticesSha256": "13d9b86c3499036b4ecd77acdf5e0f56fdc011d0e691b37ea5c2172e8270b9f4"
+}

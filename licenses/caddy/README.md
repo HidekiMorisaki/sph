@@ -47,3 +47,21 @@ All exact-version original/nested notices and patent grants are retained in
 The v0.10.0 update uses x/net 0.64.0 and x/crypto 0.60.0. Their exact
 archive notices are retained in `security-updates-2026-12-11.txt`; the Go standard-library
 and patent originals are the adjacent 1.26.12 files.
+
+The v0.12.0 gateway pins the OpenTelemetry OTLP log exporters to v0.24.0
+and the metric and trace exporters to v1.48.0. The Docker build checks
+both HTTP and gRPC for each signal in the compiled binary. The 23 changed
+modules include backoff/v7 and the slim OTLP protocol module. SPH uses
+these modules without modifying their sources.
+
+The manifest records the module archive and notice hashes for this update.
+The existing `THIRD_PARTY_NOTICES.txt` contains all 28 upstream files from
+the 23 modules, including the Go Authors' BSD terms in OpenTelemetry and
+grpc-gateway, the Go patent grant, the gRPC authors and notice, and the
+MIT and Apache terms and notice for YAML. Identical texts are reused across
+versions, including the MIT text for backoff and Apache 2.0 for slim OTLP.
+The version headings in the original bundle identify where each copy came
+from. Use the manifest for the corresponding versions in this build.
+
+[`caddy-adaptations.txt`](caddy-adaptations.txt) supplies additional
+copyright and license notices for upstream adaptations in Caddy v2.11.9.

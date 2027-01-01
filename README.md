@@ -11,9 +11,9 @@ SME Portal Hub (abbreviated as SPH) is a web-based system that enables small and
 > [!NOTE]
 > SPH is currently under active development. It can be installed and evaluated, but some functionality remains incomplete. Existing features may also change substantially in future updates.
 
-In v0.11.0, you can choose compact, standard or comfortable list spacing and adjust filters while a search is running. On phones, suggestions move to stay visible above the keyboard. You can also move dialogs and resize Gantt chart columns without dragging.
+In v0.12.0, you can use the command palette to find pages and actions or search across employees, IT assets, books, projects and tickets. You can also customize list columns and choose which work cards to show on My Page.
 
-[What's new in v0.11.0](./CHANGELOG.md#v0110---2026-12-22)
+[Changes in v0.12.0](./CHANGELOG.md#v0120---2027-01-01)
 
 ## Main features
 
@@ -269,7 +269,7 @@ The UI design was inspired by [Gentelella v4 - Free Admin Dashboard Template](ht
 
 We also thank the contributors to the libraries and font used for barcode scanning, PDF reports, and image processing:
 
-- [Quagga2](https://github.com/ericblade/quagga2): Reads ISBN barcodes through the browser camera. Notices for the browser bundle and its included modules are preserved in [the bundled licenses](./frontend/static/vendor/quagga2-1.12.1/LICENSES.txt); see [ISBN camera scanning](./docs/ISBN_Scanner.md) for source and version details.
+- [Quagga2](https://github.com/ericblade/quagga2): Reads ISBN barcodes through the browser camera. Notices for the browser bundle and its included modules are preserved in [the bundled licenses](./frontend/static/vendor/quagga2-1.13.0/LICENSES.txt); see [ISBN camera scanning](./docs/ISBN_Scanner.md) for source and version details.
 - [jsPDF](https://github.com/parallax/jsPDF): Generates PDF reports in the browser.
 - [Noto Sans JP](https://github.com/notofonts/noto-cjk): Provides the font embedded in English and Japanese PDF reports. See the [font source and transformation record](./frontend/static/fonts/README.md) and [SIL Open Font License](./frontend/static/fonts/OFL.txt).
 - [pngjs](https://github.com/pngjs/pngjs) and [jpeg-js](https://github.com/jpeg-js/jpeg-js): Process avatar images and book covers. License texts and copyright notices are linked in [the image processing license record](./docs/licenses/README.md).

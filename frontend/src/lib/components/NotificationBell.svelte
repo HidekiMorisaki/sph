@@ -8,6 +8,9 @@
  import SearchInput from './SearchInput.svelte';
  import {awaitNotificationView} from '#lib/notification-view.js';
  import { notificationDestination } from '#lib/notification-destination.js';
+ import { notificationLinks } from '#lib/notification-links.svelte.js';
+ const links=notificationLinks();
+ let lastUnread:number|undefined;
  let {user}:{user:SessionUser|null}=$props();
  type Notice={id:number;key:string;type:string;createdAt:string;readAt:string|null;title:string|null;href:string|null;available:boolean};
  let text=$derived(scheduleText[$localization.displayLanguage]);
@@ -27,6 +30,9 @@
   try {
    const result=await scheduleRequest<Notice[]>(`/v1/notifications?sortOrder=desc&limit=20&offset=${append?items.length:0}&unread=${tab==='unread'}&category=${tab==='unread'?'all':tab}&search=${encodeURIComponent(query.trim())}`,'GET',undefined,{},controller.signal);
    if(current!==generation||version!==loadVersion)return;
+   const nextUnread=Number(result.meta.unreadCount??0);
+   if(lastUnread!==undefined&&lastUnread!==nextUnread)links.revision++;
+   lastUnread=nextUnread;
    items=append?[...items,...result.data.filter(i=>!items.some(old=>old.id===i.id))]:result.data;unread=Number(result.meta.unreadCount??0);readCount=Number(result.meta.readCount??0);hasMore=!!result.meta.hasMore;snapshot=String(result.meta.readThrough);total=Number(result.meta.total??0);const counts=result.meta.unreadCounts as Partial<Record<Tab,number>>|undefined;unreadCounts=Object.fromEntries(tabs.map(key=>[key,Math.max(0,Number(counts?.[key]??0))])) as Record<Tab,number>;error=false;
   }catch(e){if(current===generation&&version===loadVersion&&!(e instanceof DOMException&&e.name==='AbortError'))error=true;}
   finally{if(current===generation&&version===loadVersion)busy=false;}
@@ -35,6 +41,7 @@
  // change; the timer and focus handler share the same in-flight guard.
  $effect(()=>{
   const id=userId,enabled=allowed;++generation;cancelVisit?.();cancelVisit=undefined;clearTimeout(queryTimer);controller?.abort();items=[];unread=0;readCount=0;busy=false;open=false;error=false;tab='all';query='';unreadCounts={all:0,unread:0,workflows:0,projects:0,information:0};total=0;hasMore=false;snapshot='';updating=false;
+  lastUnread=undefined;
   if(!id||!enabled)return;
   const refresh=()=>{if(!document.hidden&&!updating&&!busy)void load();};
   untrack(refresh);const timer=setInterval(refresh,30000);
@@ -46,7 +53,8 @@
  }
  function close(){open=false;trigger?.focus();}
  function toggle(){open=!open;trigger?.focus();if(open&&!updating&&!busy)void load();}
- async function mark(item:Notice) {
+ type NoticeLink=Pick<Notice,'id'|'href'|'available'>;
+ async function mark(item:NoticeLink) {
   if(updating||busy)return;
   const href=notificationDestination(item.href);if(!href)return;
   const current=generation;updating=true;
@@ -60,11 +68,19 @@
   }catch{if(current===generation)error=true;}
   finally{visit?.cancel();if(current===generation){cancelVisit=undefined;updating=false;}}
  }
- function openNotice(event:MouseEvent,item:Notice){
+ function openNotice(event:MouseEvent,item:NoticeLink){
   if(busy||updating){event.preventDefault();return;}
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   event.preventDefault();void mark(item);
  }
+ $effect(()=>{
+  links.open=(event,owner,item)=>{
+   if(!allowed||owner!==userId){event.preventDefault();return;}
+   if(busy&&!updating){++loadVersion;controller?.abort();busy=false;}
+   openNotice(event,{...item,available:true});
+  };
+  return ()=>{links.open=undefined;};
+ });
  function selectTab(next:Tab){if(busy||updating)return;tab=next;items=[];hasMore=false;void load();}
  function tabKeydown(event:KeyboardEvent){if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)||busy||updating)return;event.preventDefault();const index=event.key==='Home'?0:event.key==='End'?tabs.length-1:(tabs.indexOf(tab)+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;selectTab(tabs[index]);void tick().then(()=>document.getElementById('notification-tab-'+tab)?.focus());}
  function search(value:string){query=value.slice(0,200);clearTimeout(queryTimer);queryTimer=setTimeout(()=>{items=[];hasMore=false;void load();},250);}

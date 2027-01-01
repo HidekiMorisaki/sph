@@ -13,8 +13,8 @@ function keys(v:Record<string,unknown>,allowed:string[]){if(Object.keys(v).some(
 function text(v:unknown,max:number,required=false){if(typeof v!=='string'||v.length>max||required&&!v.trim())invalid();return (v as string).trim();}
 function integer(v:unknown):number{if(typeof v!=='number'||!Number.isSafeInteger(v)||v<1||v>2147483647)invalid();return v as number;}
 const empty=(v:unknown)=>v===null||v===undefined||v===''||Array.isArray(v)&&v.length===0;
-export async function customFieldDefinitions(tx:Tx,projectId:number|number[]){
- const rows=await tx.projectCustomField.findMany({where:{projectId:Array.isArray(projectId)?{in:projectId}:projectId,deletedAt:null},include:{options:{where:{deletedAt:null},orderBy:[{position:'asc'},{id:'asc'}]},types:{where:{deletedAt:null},select:{typeId:true}}},orderBy:[{position:'asc'},{id:'asc'}]});
+export async function customFieldDefinitions(tx:Tx,projectId:number|number[],enabledOnly=false){
+ const rows=await tx.projectCustomField.findMany({where:{projectId:Array.isArray(projectId)?{in:projectId}:projectId,deletedAt:null,...(enabledOnly?{enabled:true}:{})},include:{options:{where:{deletedAt:null},orderBy:[{position:'asc'},{id:'asc'}]},types:{where:{deletedAt:null},select:{typeId:true}}},orderBy:[{position:'asc'},{id:'asc'}]});
  return rows.map(({types,...f})=>({...f,typeIds:types.map(t=>t.typeId)}));
 }
 export type FieldDefinition=Awaited<ReturnType<typeof customFieldDefinitions>>[number];
@@ -94,11 +94,11 @@ export async function saveCustomValues(tx:Tx,projectId:number,ticketId:number,ty
 }
 
 // All expressions are built from database integer IDs, never user-supplied SQL.
-export async function customSearchContexts(actor:AuthenticatedUser,base:SearchContext[]){
+export async function customSearchContexts(actor:AuthenticatedUser,base:SearchContext[],tx:Tx=getPrisma()){
  if(!actor.permissionOperations.includes('projects.read'))return base;
- const projects=await getPrisma().$queryRaw<{id:number;name:string;code:string}[]>(Prisma.sql`SELECT p.id,p.name,p.code FROM projects p WHERE p.deleted_at IS NULL AND ${projectVisibility(actor)}`);
+ const projects=await tx.$queryRaw<{id:number;name:string;code:string}[]>(Prisma.sql`SELECT p.id,p.name,p.code FROM projects p WHERE p.deleted_at IS NULL AND ${projectVisibility(actor)}`);
  const fields:SearchField[]=[];
- const definitions=await customFieldDefinitions(getPrisma(),projects.map(p=>p.id));
+ const definitions=await customFieldDefinitions(tx,projects.map(p=>p.id),true);
  for(const f of definitions){const p=projects.find(p=>p.id===f.projectId)!;
   if(!f.enabled)continue;
   const applicable=`t.project_id=${p.id}${f.typeIds.length?' AND t.type_id IN ('+f.typeIds.join(',')+')':''}`;

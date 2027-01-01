@@ -27,7 +27,7 @@
 
 <AssetManagementShell title={localeMessages[$localization.displayLanguage].myPage.title}>
 	{#if user}
-		<MyPage {user} />
+		<MyPage {user} onExpire={() => { user = null; failed = true; window.location.replace('/'); }} />
 	{:else}
 		<div class="page-state">{#if failed}<p role="alert">{localeMessages[$localization.displayLanguage].common.loadFailed}</p>{:else}<LoadingSpinner />{/if}</div>
 	{/if}

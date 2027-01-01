@@ -216,7 +216,7 @@
 <div id="ldap-settings-groups" class="ldap-settings-panel" role="tabpanel" aria-labelledby="ldap-settings-groups-tab" hidden={activeTab!=='groups'} tabindex="0">
     {#if notice}<StatusNotice message={notice} tone="success" onDismiss={()=>notice=''} />{/if}
     {#snippet actions()}{#if canManage}<AddButton label={text.add} onclick={()=>open('add')} />{/if}{/snippet}
-    <MasterList bind:this={list} endpoint="/v1/ldap-groups" {columns} title={text.groups} listHeading="" description="" initialSortBy="name" minTableWidth={540} headerActions={actions} emptyLabel={text.empty} onDetail={(group,trigger)=>open('detail',group as Group,trigger)} />
+    <MasterList screen="ldapGroups" bind:this={list} endpoint="/v1/ldap-groups" {columns} title={text.groups} listHeading="" description="" initialSortBy="name" minTableWidth={540} headerActions={actions} emptyLabel={text.empty} onDetail={(group,trigger)=>open('detail',group as Group,trigger)} />
 </div>
 
 <div id="ldap-settings-service-accounts" class="ldap-settings-panel" role="tabpanel" aria-labelledby="ldap-settings-service-accounts-tab" hidden={activeTab!=='service-accounts'} tabindex="0">

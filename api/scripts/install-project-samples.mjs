@@ -6,7 +6,7 @@ export async function installProjectSamples(client,{adminId,displayLanguage}){
  if(!['ja','en'].includes(displayLanguage))throw Error('Unsupported project sample language');
  const ja=displayLanguage==='ja',text=(j,e)=>ja?j:e;
  const insert=async(table,row)=>{if(!tables.has(table)||Object.keys(row).some(k=>!/^[a-z_]+$/.test(k)))throw Error('Invalid project sample table');const keys=Object.keys(row);return (await client.query(`INSERT INTO ${table} (${keys.join(',')}) VALUES (${keys.map((_,i)=>'$'+(i+1)).join(',')}) RETURNING id`,keys.map(k=>row[k]))).rows[0].id;};
- const today=(await client.query('SELECT CURRENT_DATE::text AS day')).rows[0].day;
+ const today=(await client.query("SELECT (now() AT TIME ZONE time_zone)::date::text AS day FROM employee_settings WHERE employee_id=$1",[adminId])).rows[0].day;
  const day=offset=>new Date(Date.parse(today+'T00:00:00Z')+offset*86400000).toISOString().slice(0,10);
  const definitions=[
   {code:'DEVELOP',name:text('社内ツール開発','Internal tool development'),label:text('開発','development'),titles:ja?['リリースを計画する','ログイン画面を設計する','ログイン画面を実装する','入力チェックの不具合を修正する','結合テストを実施する','リリース判定','開発環境を準備する','実装をレビューする','旧方式の採用を取りやめる','次期改善を検討する']:['Plan the release','Design the login screen','Implement the login screen','Fix input validation','Run integration tests','Release decision','Prepare the development environment','Review the implementation','Cancel the old approach','Plan follow-up improvements']},
@@ -37,7 +37,8 @@ export async function installProjectSamples(client,{adminId,displayLanguage}){
   const draft=text('# 実装計画\n\n共通の確認事項\n旧方式で実装する\n', '# Implementation plan\n\nShared review points\nImplement the old approach\n');
   const reviewed=text('# 実装計画\n\n共通の確認事項\n新方式で実装する\nレビュー結果を反映する\n', '# Implementation plan\n\nShared review points\nImplement the new approach\nApply the review findings\n');
   for(const [i,row] of rows.entries()){
-   const id=await insert('project_tickets',{project_id:projectId,number:i+1,title:definition.titles[i],description:markdown.tickets[i],type_id:types[row.type],status_id:statuses[row.status],parent_id:row.parent===null?null:tickets[row.parent-1],author_id:adminId,assignee_id:[1,2,6,7].includes(i)?adminId:null,priority:i===3?'high':i===8?'low':'normal',starts_on:row.start===null?null:day(row.start),due_on:row.end===null?null:day(row.end),estimated_minutes:[0,0,120,60,90,0,60,30,30,0][i],position:i,labels:JSON.stringify([definition.label])});
+   const deadline=i===2?index-1:row.end;
+   const id=await insert('project_tickets',{project_id:projectId,number:i+1,title:definition.titles[i],description:markdown.tickets[i],type_id:types[row.type],status_id:statuses[row.status],parent_id:row.parent===null?null:tickets[row.parent-1],author_id:adminId,assignee_id:[1,2,6,7].includes(i)?adminId:null,priority:i===3?'high':i===8?'low':'normal',starts_on:row.start===null?null:day(row.start),due_on:deadline===null?null:day(deadline),estimated_minutes:[0,0,120,60,90,0,60,30,30,0][i],position:i,labels:JSON.stringify([definition.label])});
    tickets.push(id);
    await insert('project_history',{project_id:projectId,ticket_id:id,actor_id:adminId,kind:'ticket.created',detail:JSON.stringify({initialData:true,title:definition.titles[i],number:i+1,description:i===2?draft:markdown.tickets[i]})});
   }
@@ -51,6 +52,11 @@ export async function installProjectSamples(client,{adminId,displayLanguage}){
   for(const [position,completed] of [true,false].entries())await insert('project_checklists',{ticket_id:tickets[2],text:position===0?text('要件を確認する','Review requirements'):text('動作を確認する','Verify behavior'),completed,position});
   await insert('project_time_entries',{ticket_id:tickets[6],employee_id:adminId,work_date:day(-8),minutes:60,note:text('準備作業を完了しました。','Preparation completed.')});
   await installManagementSamples(client,{adminId,displayLanguage,projectId,tickets,definition,index,today});
+  await client.query(`WITH notice AS (
+   INSERT INTO notification_events (type,source,target_type,target_key,deduplication_key)
+   VALUES ('project.assigned','projects','project-ticket',$1,$2) RETURNING id
+  ) INSERT INTO notification_recipients (notification_id,employee_id) SELECT id,$3 FROM notice`,
+   [String(tickets[2]),'project:initial:'+tickets[2],adminId]);
   await insert('project_watchers',{ticket_id:tickets[2],employee_id:adminId});
   await insert('audit_logs',{actor_id:adminId,action:'initial_data_import',resource:'projects',resource_id:projectId,detail:JSON.stringify({initialData:true,language:displayLanguage,code:definition.code,tickets:10})});
  }

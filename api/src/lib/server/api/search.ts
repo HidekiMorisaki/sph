@@ -18,6 +18,8 @@ import { requireOperationApi } from './admin';
 import type { SearchNode } from './search-conditions';
 import { success } from './response';
 import { parseAssetSummaryFilters } from './it-asset-summary';
+import { workforceFilters } from './workforce-filters';
+import { parseSearch } from './query';
 
 export function searchActor(user:AuthenticatedUser|null,target:SearchTarget) {
  if(target==='projects'||target==='projectTickets'||target==='projectMembers')return requireOperationApi(user?{...user,activeOperation:undefined}:null,'projects.read');
@@ -60,7 +62,7 @@ export async function searchFields(user:AuthenticatedUser|null,target:SearchTarg
   const fields=[];
   for(const field of context.fields){
    const source=contexts.find(ctx=>ctx.code===context.code)!.fields.find(f=>f.code===field.code)!;
-   const options=source.reference?await referenceOptions(context.code,source.reference,actor,target):undefined;
+   const options=source.reference?await referenceOptions(source.reference,actor,target):undefined;
    fields.push({...field,...(options?{options}: {})});
   }
   result.push({...context,fields});
@@ -79,20 +81,57 @@ export async function validateSavedDefinition(definition:unknown,target:SearchTa
  return parsed;
 }
 
-async function referenceOptions(contextCode:string,reference:{table:string;key:string;name:string},user:AuthenticatedUser,target:SearchTarget) {
- if(target==='projectTickets')return ticketReferenceOptions(reference.table,user);
- if(target==='workflows')return workflowOptions(reference.table,user);
+type Reference = {table:string;key:string;name:string};
+async function referenceOptions(reference:Reference,user:AuthenticatedUser,target:SearchTarget,tx:Prisma.TransactionClient=getPrisma()) {
+ if(target==='projectTickets')return ticketReferenceOptions(reference.table,user,tx);
+ if(target==='workflows')return workflowOptions(reference.table,user,tx);
  const scope=operationScope(user,target==='employees'?'employees.read':target==='assets'?'assets.read':'books.read');
  const branch=scope===null?Prisma.empty:reference.table==='branches'?Prisma.sql`AND id=${scope}`:target==='assets'&&['rooms','storage'].includes(reference.table)?Prisma.sql`AND branch_id=${scope}`:Prisma.empty;
- return getPrisma().$queryRaw<Array<{value:string;label:string}>>(Prisma.sql`SELECT ${Prisma.raw(reference.key)}::text AS value,${Prisma.raw(reference.name)} AS label FROM ${Prisma.raw(reference.table)} WHERE deleted_at IS NULL ${branch} ORDER BY ${Prisma.raw(reference.name)},id`);
+ return tx.$queryRaw<Array<{value:string;label:string}>>(Prisma.sql`SELECT ${Prisma.raw(reference.key)}::text AS value,${Prisma.raw(reference.name)} AS label FROM ${Prisma.raw(reference.table)} WHERE deleted_at IS NULL ${branch} ORDER BY ${Prisma.raw(reference.name)},id`);
 }
-async function validateSearchReferences(definition:SearchDefinition,target:SearchTarget,user:AuthenticatedUser,contexts=contextsFor(target)) {
+
+// Request-scoped: all definitions for one employee share each permitted set
+// and one ticket field catalogue. Never fetch result rows for navigation.
+function referenceValues(user:AuthenticatedUser,tx:Prisma.TransactionClient) {
+ const cache=new Map<string,Set<string>>();
+ return async (target:SearchTarget,reference:Reference)=>{
+  const key=JSON.stringify([target,reference.table,reference.key]);
+  let values=cache.get(key);
+  if(!values){
+   const options=await referenceOptions(reference,user,target,tx);
+   values=new Set(options.map(option=>option.value));
+   cache.set(key,values);
+  }
+  return values;
+ };
+}
+
+export function savedReferenceValidator(tx:Prisma.TransactionClient,user:AuthenticatedUser) {
+ const values=referenceValues(user,tx);
+ let ticketFields:ReturnType<typeof contextsFor>|undefined;
+ return async (target:SearchTarget,definition:unknown)=>{
+  const actor=searchActor(user,target);
+  const contexts=target==='projectTickets'
+   ? ticketFields??=await customSearchContexts(actor,contextsFor(target),tx)
+   : contextsFor(target);
+  const parsed=parseSearchDefinition(definition,target,actor,contexts);
+  if(target==='employees'||isBusinessTarget(target)){
+   const url=definitionUrl(parsed,new URL('http://search.invalid'));
+   if(target==='employees')workforceFilters(url,new Date());
+   else parseSearch(url);
+  }
+  await validateSearchReferences(parsed,target,actor,contexts,values);
+ };
+}
+
+async function validateSearchReferences(definition:SearchDefinition,target:SearchTarget,user:AuthenticatedUser,contexts=contextsFor(target),valuesFor=referenceValues(user,getPrisma())) {
+ const permittedValues=(table:string)=>valuesFor(target,{table,key:'id',name:'name'});
  if(target==='projectTickets'){
   for(const [key,kind] of [['projectIds','project'],['assigneeIds','assignee'],['typeIds','type'],['statusIds','status'],['categories','category']]){
    const raw=definition.options[key];if(raw===undefined)continue;if(typeof raw!=='string')invalidSearch(key);const values=raw.split(',');
    if(values.length>100||new Set(values).size!==values.length)invalidSearch(key);
-   const permitted=kind==='category'?['open','active','done','cancelled'].map(value=>({value})):await ticketReferenceOptions('project_ticket_'+kind,user);
-   if(values.some(value=>!(key==='assigneeIds'&&value==='unassigned')&&!permitted.some(p=>p.value===value)))invalidSearch(key);
+   const permitted=kind==='category'?new Set(['open','active','done','cancelled']):await permittedValues('project_ticket_'+kind);
+   if(values.some(value=>!(key==='assigneeIds'&&value==='unassigned')&&!permitted.has(value)))invalidSearch(key);
   }
  }
  if(target==='workflows'){
@@ -102,23 +141,23 @@ async function validateSearchReferences(definition:SearchDefinition,target:Searc
    if(definition.options[key]===undefined)continue;
    const raw=definition.options[key];if(typeof raw!=='string')invalidSearch(key);const values=raw.split(',');
    if(values.length>100||new Set(values).size!==values.length||values.some(value=>!/^[1-9]\d*$/.test(value)||!Number.isSafeInteger(Number(value))))invalidSearch(key);
-   const permitted=await workflowOptions('workflow_'+kind,user);if(values.some(value=>!permitted.some(option=>option.value===value)))invalidSearch(key);
+   const permitted=await permittedValues('workflow_'+kind);if(values.some(value=>!permitted.has(value)))invalidSearch(key);
   }
  }
 
  if(target==='assets'){
   parseAssetSummaryFilters(definitionUrl(definition,new URL('http://search.invalid')),operationScope(user,'assets.read'));
   if(definition.options.branchId!==undefined){
-   const branches=await referenceOptions('asset',{table:'branches',key:'id',name:'name'},user,target);
-   if(!branches.some(item=>item.value===definition.options.branchId))invalidSearch('branchId');
+   const branches=await permittedValues('branches');
+   if(!branches.has(String(definition.options.branchId)))invalidSearch('branchId');
   }
   const raw=definition.options.typeIds;
   if(raw!==undefined){
    if(typeof raw!=='string')invalidSearch('typeIds');
    const ids=raw.split(',');
    if(ids.length>100||new Set(ids).size!==ids.length||ids.some(id=>!/^[1-9]\d*$/.test(id)||!Number.isSafeInteger(Number(id))))invalidSearch('typeIds');
-   const permitted=await referenceOptions('asset',{table:'it_asset_types',key:'id',name:'name'},user,target);
-   if(ids.some(id=>!permitted.some(item=>item.value===id)))invalidSearch('typeIds');
+   const permitted=await permittedValues('it_asset_types');
+   if(ids.some(id=>!permitted.has(id)))invalidSearch('typeIds');
   }
  }
  for(const [key,table,operation] of [['branchIds','branches','employees.read'],['teamIds','teams','teams.read'],['skillIds','skills','skills.read']] as const){
@@ -128,8 +167,8 @@ async function validateSearchReferences(definition:SearchDefinition,target:Searc
   if(typeof raw!=='string')invalidSearch(key);
   const values=raw.split(',');
   if(values.length>100||new Set(values).size!==values.length||values.some(value=>!/^[1-9]\d*$/.test(value)||!Number.isSafeInteger(Number(value))))invalidSearch(key);
-  const permitted=await referenceOptions(key,{table,key:'id',name:'name'},user,target);
-  if(values.some(value=>!permitted.some(option=>option.value===value)))invalidSearch(key);
+  const permitted=await permittedValues(table);
+  if(values.some(value=>!permitted.has(value)))invalidSearch(key);
  }
  async function visit(node:SearchNode,contextCode:string):Promise<void>{
   if(node.kind==='group'){
@@ -145,9 +184,9 @@ async function validateSearchReferences(definition:SearchDefinition,target:Searc
   }
   const field=contexts.find(ctx=>ctx.code===contextCode)!.fields.find(f=>f.code===node.field)!;
   if(!field.reference||['set','unset'].includes(node.operator))return;
-  const options=await referenceOptions(contextCode,field.reference,user,target);
+  const options=await valuesFor(target,field.reference);
   const values=Array.isArray(node.value)?node.value:[node.value];
-  if(values.some(value=>!options.some(option=>option.value===value)))invalidSearch('selection');
+  if(values.some(value=>typeof value!=='string'||!options.has(value)))invalidSearch('selection');
  }
  await visit(definition.conditions,contexts[0].code);
 }

@@ -3,6 +3,15 @@
 	"repositoryUrl": "https://github.com/HidekiMorisaki/sph",
 	"revisionHistory": [
 		{
+			"version": "0.12.0",
+			"releasedAt": "2027-01-01",
+			"changeGroups": {
+				"newFeatures": ["v0_12_0_command_palette", "v0_12_0_global_search", "v0_12_0_list_columns", "v0_12_0_column_widths", "v0_12_0_list_return", "v0_12_0_selected_rows", "v0_12_0_favorites", "v0_12_0_side_detail", "v0_12_0_my_page"],
+				"improvements": [],
+				"bugFixes": ["v0_12_0_security", "v0_12_0_app_security", "v0_12_0_gateway", "v0_12_0_isbn_focus"]
+			}
+		},
+		{
 			"version": "0.11.0",
 			"releasedAt": "2026-12-22",
 			"changeGroups": {

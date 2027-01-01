@@ -1,5 +1,22 @@
 .app-modal-backdrop{--app-modal-top-gap:max(20px,env(safe-area-inset-top));--app-modal-bottom-gap:max(20px,env(safe-area-inset-bottom));--app-modal-max-height:calc(100dvh - var(--app-modal-top-gap) - var(--app-modal-bottom-gap));position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:var(--app-modal-top-gap) var(--sph-space-20px) var(--app-modal-bottom-gap);background:var(--sph-color-modal-backdrop)}
 .app-modal-backdrop--confirmation{z-index:1300;background:var(--sph-color-confirmation-backdrop)}
+.app-main:has(dialog[data-side-detail]){
+ --detail-width:min(36vw,680px);
+ padding-right:calc(var(--detail-width) + var(--sph-space-28px) + var(--sph-space-16px));
+}
+.app-modal-backdrop.side-detail{
+ inset:var(--sph-space-88px) var(--sph-space-28px) var(--sph-space-24px) auto;
+ width:var(--detail-width);display:flex;padding:0;z-index:10;background:transparent;
+}
+.side-detail>dialog.app-modal[data-side-detail]{
+ position:relative;inset:auto;width:100%;height:100%!important;max-height:100%;transform:none;box-shadow:var(--shadow);
+}
+.side-detail>dialog.app-modal>header{
+ padding:var(--sph-space-16px) var(--sph-space-24px);gap:var(--sph-space-12px);
+ cursor:default;touch-action:auto;user-select:auto;
+}
+.side-detail>dialog.app-modal>header>div:first-child{min-width:0;overflow-wrap:anywhere}
+.side-detail>dialog.app-modal .app-detail-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
 .app-modal{--app-modal-translate-x:0px;--app-modal-translate-y:0px;display:flex;flex-direction:column;width:min(100%,900px);height:auto;max-height:var(--app-modal-max-height,calc(100dvh - 40px));margin:auto;padding:0;overflow:hidden;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--sph-radius-8px);transform:translate3d(var(--app-modal-translate-x),var(--app-modal-translate-y),0)}
 .app-modal--compact{height:auto;max-height:var(--app-modal-max-height,calc(100dvh - 40px))}
 @media (max-width:700px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){

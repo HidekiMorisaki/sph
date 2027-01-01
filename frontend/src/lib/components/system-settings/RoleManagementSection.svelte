@@ -241,6 +241,9 @@
 				if (errors.name) void tick().then(() => dialogElement?.querySelector<HTMLInputElement>('[name="name"]')?.focus());
 				return;
 			}
+			// Unpaged lists keep their old rows during refresh. Keep the editor
+			// open until the saved role can be reopened from the updated rows.
+			await list?.refresh();
 			selected = null;
 			detailBeforeEdit = null;
 			isAdding = false;
@@ -249,7 +252,6 @@
 				...(creating ? [text.roleCreated] : updatingRoleInfo ? [text.roleInfoSaved] : []),
 				...(!creating && updatingPermissions ? [text.rolePermissionsSaved] : [])
 			]);
-			await list?.refresh();
 			void tick().then(() => returnFocus?.focus());
 		} catch {
 			formError = isAdding ? text.roleCreateRetry : text.roleSaveRetry;
@@ -344,15 +346,13 @@
 					{#if formError}<StatusNotice title={text.roleSaveHeading} message={formError} tone="error" onDismiss={() => formError = ''} />{/if}
 					<div data-form-panel="basic">
 <FormSection title={text.roleInformation} framed columns={2}>
-						<label><span>{text.name} <span class="required" aria-hidden="true">*</span></span><input name="name" value={name} required maxlength="128" class:invalid={Boolean(errors.name)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'role-name-error' : undefined} oninput={(event) => updateName(event.currentTarget.value)} />{#if errors.name}<span class="field-error" id="role-name-error" role="alert">{errors.name}</span>{/if}</label>
-						<label class="wide"><span>{text.notes}</span><textarea name="notes" bind:value={notes} maxlength="5000"></textarea></label>
+						<label><span>{text.name} <span class="required" aria-hidden="true">*</span></span><input name="name" value={name} readonly={saving} required maxlength="128" class:invalid={Boolean(errors.name)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'role-name-error' : undefined} oninput={(event) => updateName(event.currentTarget.value)} />{#if errors.name}<span class="field-error" id="role-name-error" role="alert">{errors.name}</span>{/if}</label>
+						<label class="wide"><span>{text.notes}</span><textarea name="notes" bind:value={notes} readonly={saving} maxlength="5000"></textarea></label>
 					</FormSection>
 </div><div data-form-panel="permissions">
-<FormSection title={text.permissionHeading} framed columns={2}>
-						{#snippet action()}
-							{#if selected?.defaultPermissionCodes}<ActionButton class="permission-reset-button" type="button" disabled={saving || atDefaultPermissions} onclick={resetPermissionsToDefault} variant="secondary" data-button-scope="button-ff387708e7">{text.resetPermissionsToDefault}</ActionButton>{/if}
-						{/snippet}
+<FormSection hideTitle title={text.permissionHeading} framed columns={2}>
 						<div class="permission-section wide">
+							{#if selected?.defaultPermissionCodes}<div class="permission-actions"><ActionButton class="permission-reset-button" type="button" disabled={saving || atDefaultPermissions} onclick={resetPermissionsToDefault} variant="secondary" data-button-scope="button-ff387708e7">{text.resetPermissionsToDefault}</ActionButton></div>{/if}
 		{#each ['employees', 'masters', 'calendars', 'schedule', 'notifications', 'workflows', 'projects', 'assets', 'software', 'books', 'system'] as category}
 							{#if editingPermissions.some((permission) => permission.category === category)}
 								<fieldset><legend>{categoryLabels[category]}</legend><div class="role-permission-table-wrap app-table-scroll app-table-scroll--bounded"><table class="role-permission-table role-permission-table--scoped"><thead><tr><th scope="col">{text.permissionColumn}</th><th scope="col">{text.permissionGlobalColumn}</th><th scope="col">{text.permissionOwnBranchColumn}</th></tr></thead><tbody>
@@ -381,7 +381,11 @@
 	:global(.permission-reset-button:hover:not(:disabled)[data-button-scope="button-ff387708e7"]){background:var(--surface-hover,var(--surface-secondary))!important;color:var(--text)!important}
 	:global(.permission-reset-button:focus-visible[data-button-scope="button-ff387708e7"]){outline:2px solid var(--action-primary);outline-offset:2px}
 	:global(.permission-reset-button:disabled[data-button-scope="button-ff387708e7"]){cursor:not-allowed;opacity:.6}
-	.role-dialog,:global(dialog[aria-labelledby="role-detail-title"]){width:min(100%,650px)}.role-form-body{grid-template-columns:1fr}.permission-section{display:grid;gap:var(--sph-space-12px)}.permission-section fieldset{border:1px solid var(--border-light);border-radius:var(--sph-radius-5px);padding:var(--sph-space-10px)}.permission-section legend{font-weight:var(--sph-weight-600);padding:0 var(--sph-space-4px)}
+	.role-dialog,:global(dialog[aria-labelledby="role-detail-title"]){width:min(100%,650px)}.role-form-body{grid-template-columns:1fr}
+	.permission-section{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:var(--sph-space-12px)}
+	.permission-actions{justify-self:end}
+	.permission-section fieldset{min-width:0;border:1px solid var(--border-light);border-radius:var(--sph-radius-5px);padding:var(--sph-space-10px)}
+	.permission-section legend{font-weight:var(--sph-weight-600);padding:0 var(--sph-space-4px)}
 	.role-permission-description{margin:0 0 var(--sph-space-16px);color:var(--text-secondary)}.role-permission-table-wrap{max-width:100%;overflow-x:auto}.role-permission-table{width:100%;border-collapse:collapse;table-layout:fixed;color:var(--text-secondary)}.role-permission-table th,.role-permission-table td{padding:var(--sph-space-10px) var(--sph-space-8px);border-bottom:1px solid var(--border-light);text-align:left;vertical-align:top;overflow-wrap:anywhere}.role-permission-table thead th{background:var(--surface-secondary);color:var(--muted);font-size:var(--font-size-support);font-weight:var(--sph-weight-700)}.role-permission-table thead th:last-child,.role-permission-table td{width:104px;text-align:center}.role-permission-table tbody th[scope="row"]{font-weight:var(--sph-weight-500)}.role-permission-table tbody small{display:block;margin-top:var(--sph-space-3px);color:var(--muted);font-size:var(--font-size-support);font-weight:var(--sph-weight-400);line-height:var(--sph-leading-1-4)}.role-permission-table .role-permission-category th{background:var(--surface-secondary);color:var(--text);font-weight:var(--sph-weight-700)}
 	.role-permission-state{display:inline-flex;justify-content:center;align-items:center;max-width:100%;padding:var(--sph-space-2px) var(--sph-space-6px);border:1px solid var(--border-light);border-radius:var(--sph-radius-4px);background:var(--surface-secondary);color:var(--text-secondary);font-size:var(--font-size-support);font-weight:var(--sph-weight-600);line-height:var(--sph-leading-1-3)}.role-permission-state.allowed{border-color:color-mix(in srgb,var(--action-primary) 25%,var(--border));background:color-mix(in srgb,var(--action-primary) 10%,var(--surface));color:var(--action-primary)}.role-permission-state.unavailable{border-color:transparent;background:transparent;color:var(--muted);font-weight:var(--sph-weight-400)}
 	.role-permission-table--scoped thead th:nth-child(n+2){width:104px;text-align:center}

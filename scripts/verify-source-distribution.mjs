@@ -16,10 +16,21 @@ for (const file of files) {
  assert.ok(!/(?:^|\/)\.env$|\.(?:dump|pem|key)$/.test(file), 'Private distribution content: ' + file);
 }
 await import('../frontend/scripts/verify-distribution.mjs');
-const scanner = await json('frontend/static/vendor/quagga2-1.12.1/source.json');
-assert.equal(hash(await read('frontend/static/vendor/quagga2-1.12.1/' + scanner.file.split('/').at(-1))), scanner.sha256);
-const scannerNotices = (await read('frontend/static/vendor/quagga2-1.12.1/LICENSES.txt')).toString();
-for (const name of ['Quagga2', 'gl-matrix', 'Lodash', 'Underscore', 'regenerator', 'webpack']) assert.ok(scannerNotices.toLowerCase().includes(name.toLowerCase()), 'Scanner notice: ' + name);
+const scannerVersion = '1.13.0';
+const scannerPath = `/vendor/quagga2-${scannerVersion}/`;
+const scannerDir = 'frontend/static' + scannerPath;
+assert.deepEqual(files.filter(file => file.startsWith('frontend/static/vendor/quagga2-')).sort(),
+ ['LICENSES.txt', 'quagga.min.js', 'source.json'].map(file => scannerDir + file));
+const scanner = await json(scannerDir + 'source.json');
+assert.equal(scanner.version, scannerVersion);
+assert.equal(scanner.file, 'dist/quagga.min.js');
+assert.equal(hash(await read(scannerDir + 'quagga.min.js')), scanner.sha256);
+const scannerNotices = await read(scannerDir + 'LICENSES.txt');
+assert.equal(hash(scannerNotices), scanner.noticesSha256);
+for (const name of [`Quagga2 ${scannerVersion}`, 'gl-matrix 3.4.4', 'Lodash 4.18.1', 'Underscore', '@babel/runtime 7.28.4', 'regenerator-runtime', 'Facebook, Inc.', 'webpack 4.47.0']) {
+ assert.ok(scannerNotices.includes(name), 'Scanner notice: ' + name);
+}
+assert.ok((await read('frontend/src/lib/isbn-scanner.ts')).includes(scannerPath + 'quagga.min.js'));
 const font = await json('frontend/static/fonts/source.json');
 assert.equal(hash(await read('frontend/static/fonts/' + font.distributedFile)), font.sha256);
 assert.equal((await read('frontend/static/fonts/COPYRIGHT.txt')).toString().trim(), font.copyright);

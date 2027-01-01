@@ -32,22 +32,29 @@ settings are changed by this feature. Manual ISBN entry remains available.
 
 ## Browser library and redistribution
 
-Quagga2 **1.12.1** is included as the **unchanged official browser distribution**
-in `frontend/static/vendor/quagga2-1.12.1/quagga.min.js`. It is loaded from the
+Quagga2 **1.13.0** is included as the **unchanged official browser distribution**
+in `frontend/static/vendor/quagga2-1.13.0/quagga.min.js`. It is loaded from the
 same origin only when scanning starts. The distribution has no CDN dependency
 and runs with workers disabled. Node-only optional packages from the npm package
 are not included. `package.json` and `package-lock.json` are unchanged.
 
-The reviewed browser source map contains Quagga2, gl-matrix 3.4.4, Lodash
-4.17.21, Babel runtime helpers 7.28.4 (including the regenerator attribution),
-and webpack 4.44.2 bootstrap. Versions were cross-checked with the official
-package and upstream lock at commit `c124025c6c72dc2cdcee0e4af8fb0705711c021a`.
-All applicable MIT texts and copyright notices, including the Underscore
-attribution in Lodash, accompany the distribution in `LICENSES.txt`. Package
-source and SHA-256 are recorded in `source.json`. No fonts, sample photographs,
-test images, Node image codecs or other npm dependencies are copied.
+The inline source map in the official `dist/quagga.js` contains 248 entries.
+We compared the included Lodash 4.18.1 (148 files), gl-matrix 3.4.4 (5 files),
+Babel runtime 7.28.4 (40 files) and webpack 4.47.0 built-ins (2 files) with
+their official packages and checked their integrity against the upstream lock
+at commit `91c09d982dc6de1d45424ac987fd57bf7c0350e3`. The remaining entries
+are Quagga2 source and the webpack bootstrap and wrapper. The minified bundle
+also contains the corrected Lodash `_baseUnset` path checks used by `omit`.
+Quagga2 passes three fixed camera constraint names to `omit`.
 
-These files are served under `/vendor/quagga2-1.12.1/` and included in the
+All applicable MIT texts and copyright notices, including the Underscore
+attribution in Lodash and the Facebook notice for Babel's regenerator helpers,
+accompany the distribution in `LICENSES.txt`. The package source, integrity
+and SHA-256 hashes of the script and notices are recorded in `source.json`.
+No fonts, sample photographs, test images, Node image codecs or other npm
+dependencies are copied.
+
+These files are served under `/vendor/quagga2-1.13.0/` and included in the
 production frontend image through the built static assets. When updating,
 review the **actual browser bundle**, source map modules, upstream license
 texts, additional notices and redistribution obligations again; the top-level
@@ -55,12 +62,13 @@ MIT label alone is insufficient.
 
 Official sources:
 
-- https://registry.npmjs.org/@ericblade/quagga2/-/quagga2-1.12.1.tgz
-- https://github.com/ericblade/quagga2/tree/c124025c6c72dc2cdcee0e4af8fb0705711c021a
+- https://registry.npmjs.org/@ericblade/quagga2/-/quagga2-1.13.0.tgz
+- https://github.com/ericblade/quagga2/tree/91c09d982dc6de1d45424ac987fd57bf7c0350e3
 - https://registry.npmjs.org/gl-matrix/-/gl-matrix-3.4.4.tgz
-- https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz
+- https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz
 - https://registry.npmjs.org/@babel/runtime/-/runtime-7.28.4.tgz
-- https://registry.npmjs.org/webpack/-/webpack-4.44.2.tgz
+- https://github.com/babel/babel/blob/v7.28.4/packages/babel-helpers/LICENSE
+- https://registry.npmjs.org/webpack/-/webpack-4.47.0.tgz
 - https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia
 
 ## Verification

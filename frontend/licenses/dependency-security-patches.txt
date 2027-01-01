@@ -1,7 +1,7 @@
-SPH downstream security changes, 2026-10-31
+SPH downstream security changes, 2026-12-31
 
 Modified deepmerge 4.3.1: write own data properties without invoking prototype setters.
-Former SvelteKit 2.70.3 backport superseded by the unmodified upstream 3.2.0 fix.
+Former SvelteKit 2.70.3 backport superseded by the unmodified upstream 3.4.1 fix.
 The exact upstream render source is checked; the real malicious-header prerender passed.
 Original sources remain npm-registry packages; exact original and modified file hashes
 and the complete changes are in licenses/security-patches.json.
@@ -32,7 +32,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-Official SvelteKit 2.70.3 license:
+Official SvelteKit 3.4.1 and adapter-node 6.0.6 / adapter-server 0.2.1 license:
 Copyright (c) 2020 [these people](https://github.com/sveltejs/kit/graphs/contributors)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:

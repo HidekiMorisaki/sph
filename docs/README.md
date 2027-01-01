@@ -9,6 +9,7 @@ branch name does not by itself mean a new release has shipped.
 | Area | Guide |
 | --- | --- |
 | Projects, tickets, Markdown, panels, Gantt and permissions | [Projects](Projects.md) |
+| Column selection, order and cross-browser layout preferences | [Personal list columns](List_Preferences.md) |
 | Schedules, notifications and room reservations | [Scheduling](Scheduling.md) |
 | Forms, template versions and sequential approvals | [Workflows](Workflows.md) |
 | Employee skills, clients and engagement participation | [Workforce management](Workforce_Management.md) |

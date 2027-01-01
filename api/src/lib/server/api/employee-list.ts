@@ -84,6 +84,14 @@ function parseTeamIdsQuery(url: URL): number[] {
 
 type EmployeeVisibility = { includeRetired: boolean; includeDeleted: boolean; referenceDate: Date; branchIds: number[]; teamIds: number[]; canReadTeams: boolean; workforce: ReturnType<typeof workforceFilters>; advanced?: Prisma.Sql };
 
+type ListQuery = Pick<Prisma.EmployeeFindManyArgs, 'where' | 'orderBy' | 'skip' | 'take'>;
+async function listEmployees(tx: Prisma.TransactionClient, visibility: EmployeeVisibility, query: ListQuery) {
+	if (visibility.canReadTeams) return tx.employee.findMany({ ...query, select: employeeSafeSelect });
+	const { teamAssignments, ...select } = employeeSafeSelect;
+	const records = await tx.employee.findMany({ ...query, select });
+	return records.map(record => ({ ...record, teamAssignments: [] }));
+}
+
 function employeeWhere(search: string, visibility: EmployeeVisibility): Prisma.EmployeeWhereInput {
 	const visibleEmployees: Prisma.EmployeeWhereInput[] = [{
 		deletedAt: null,
@@ -272,7 +280,7 @@ async function visibleEmployeePage(
 		SELECT employee.id ${from} WHERE true ${visibilityClause} ${branchClause} AND ${match}
 		ORDER BY ${ordering}, employee.id ASC OFFSET ${offset} LIMIT ${limit}`);
 	const ids = ordered.map((row) => row.id);
-	const records = await tx.employee.findMany({ where: { id: { in: ids } }, select: employeeSafeSelect });
+	const records = await listEmployees(tx, visibility, { where: { id: { in: ids } } });
 	const byId = new Map(records.map((record) => [record.id, record]));
 	return { total: count[0]?.total ?? 0, items: ids.flatMap((id) => byId.has(id) ? [byId.get(id)!] : []) };
 }
@@ -465,7 +473,7 @@ export async function employeeList(user: AuthenticatedUser | null, url: URL, adv
 		} else {
 			const total = await tx.employee.count({ where });
 			if (!['roles', 'lengthOfService', 'department', 'position', 'teams'].includes(query.sortBy)) {
-				const items = await tx.employee.findMany({ where, select: employeeSafeSelect, orderBy: employeeOrderBy(query.sortBy, query.sortOrder), skip: query.offset, take: query.limit });
+				const items = await listEmployees(tx, visibility, { where, orderBy: employeeOrderBy(query.sortBy, query.sortOrder), skip: query.offset, take: query.limit });
 				page = { total, items };
 			} else {
 				const ids = query.sortBy === 'roles'
@@ -473,7 +481,7 @@ export async function employeeList(user: AuthenticatedUser | null, url: URL, adv
 					: query.sortBy === 'lengthOfService'
 						? await lengthOfServiceSortedEmployeeIds(tx, search, visibility, query.sortOrder, query.offset, query.limit, referenceDate)
 						: await assignmentSortedEmployeeIds(tx, search, visibility, query.sortBy as 'department' | 'position' | 'teams', query.sortOrder, query.offset, query.limit);
-				const records = await tx.employee.findMany({ where: { id: { in: ids } }, select: employeeSafeSelect });
+				const records = await listEmployees(tx, visibility, { where: { id: { in: ids } } });
 				const recordById = new Map(records.map((record) => [record.id, record]));
 				page = { total, items: ids.flatMap((id) => { const record = recordById.get(id); return record ? [record] : []; }) };
 			}

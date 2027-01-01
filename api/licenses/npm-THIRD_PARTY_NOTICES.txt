@@ -2671,8 +2671,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-===== node_modules/@sveltejs/adapter-node@6.0.2 / LICENSE =====
-Source: https://registry.npmjs.org/@sveltejs/adapter-node/-/adapter-node-6.0.2.tgz
+===== node_modules/@sveltejs/adapter-node@6.0.6 / LICENSE =====
+Source: https://registry.npmjs.org/@sveltejs/adapter-node/-/adapter-node-6.0.6.tgz
 
 Copyright (c) 2020 [these people](https://github.com/sveltejs/kit/graphs/contributors)
 
@@ -2682,8 +2682,19 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-===== node_modules/@sveltejs/kit@3.2.0 / LICENSE =====
-Source: https://registry.npmjs.org/@sveltejs/kit/-/kit-3.2.0.tgz
+===== node_modules/@sveltejs/adapter-server@0.2.1 / LICENSE =====
+Source: https://registry.npmjs.org/@sveltejs/adapter-server/-/adapter-server-0.2.1.tgz
+
+Copyright (c) 2020 [these people](https://github.com/sveltejs/kit/graphs/contributors)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+===== node_modules/@sveltejs/kit@3.4.1 / LICENSE =====
+Source: https://registry.npmjs.org/@sveltejs/kit/-/kit-3.4.1.tgz
 
 Copyright (c) 2020 [these people](https://github.com/sveltejs/kit/graphs/contributors)
 
@@ -4853,8 +4864,8 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-===== node_modules/esrap@2.3.7 / LICENSE =====
-Source: https://registry.npmjs.org/esrap/-/esrap-2.3.7.tgz
+===== node_modules/esrap@2.4.2 / LICENSE =====
+Source: https://registry.npmjs.org/esrap/-/esrap-2.4.2.tgz
 
 Copyright (c) 2023-2025 [these people](https://github.com/sveltejs/esrap/graphs/contributors)
 
@@ -5385,8 +5396,8 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-===== node_modules/ldapts@9.2.0 / LICENSE =====
-Source: file:../vendor/npm/generated/ldapts-9.2.0
+===== node_modules/ldapts@9.3.8 / LICENSE =====
+Source: file:../vendor/npm/generated/ldapts-9.3.8
 
 Copyright (c) 2018 jim@biacreations.com
 
@@ -5410,8 +5421,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-===== node_modules/ldapts@9.2.0 / LICENSE-SPH =====
-Source: file:../vendor/npm/generated/ldapts-9.2.0
+===== node_modules/ldapts@9.3.8 / LICENSE-SPH =====
+Source: file:../vendor/npm/generated/ldapts-9.3.8
 
 MIT License
 
@@ -5846,8 +5857,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-===== node_modules/mysql2@3.24.6 / License =====
-Source: https://registry.npmjs.org/mysql2/-/mysql2-3.24.6.tgz
+===== node_modules/mysql2@3.27.0 / License =====
+Source: https://registry.npmjs.org/mysql2/-/mysql2-3.27.0.tgz
 
 Copyright (c) 2016 Andrey Sidorov (sidorares@yandex.ru) and contributors
 
@@ -5868,32 +5879,6 @@ Copyright (c) 2016 Andrey Sidorov (sidorares@yandex.ru) and contributors
  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  THE SOFTWARE.
-
-
-===== node_modules/named-placeholders@1.1.6 / LICENSE =====
-Source: https://registry.npmjs.org/named-placeholders/-/named-placeholders-1.1.6.tgz
-
-The MIT License (MIT)
-
-Copyright (c) 2014 Andrey Sidorov
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 
 ===== node_modules/nanoid@3.3.20 / LICENSE =====
@@ -7944,8 +7929,8 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-===== node_modules/sql-escaper@1.5.2 / LICENSE =====
-Source: https://registry.npmjs.org/sql-escaper/-/sql-escaper-1.5.2.tgz
+===== node_modules/sql-escaper@1.10.6 / LICENSE =====
+Source: https://registry.npmjs.org/sql-escaper/-/sql-escaper-1.10.6.tgz
 
 MIT License
 
@@ -7970,8 +7955,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-===== node_modules/svelte@5.57.2 / LICENSE-SPH =====
-Source: file:../vendor/npm/generated/svelte-5.57.2
+===== node_modules/svelte@5.59.2 / LICENSE-SPH =====
+Source: file:../vendor/npm/generated/svelte-5.59.2
 
 MIT License
 
@@ -7996,10 +7981,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-===== node_modules/svelte@5.57.2 / LICENSE.md =====
-Source: file:../vendor/npm/generated/svelte-5.57.2
+===== node_modules/svelte@5.59.2 / LICENSE.md =====
+Source: file:../vendor/npm/generated/svelte-5.59.2
 
-Copyright (c) 2016-2025 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
+Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -8096,6 +8081,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+===== node_modules/svelte/node_modules/devalue@6.0.4 / LICENSE =====
+Source: https://registry.npmjs.org/devalue/-/devalue-6.0.4.tgz
+
+Copyright (c) 2018-19 [these people](https://github.com/rich-harris/devalue/graphs/contributors)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ===== node_modules/tinyglobby@0.2.17 / LICENSE =====

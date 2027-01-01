@@ -55,8 +55,10 @@ project membership, operations, archived-state and revision checks run in the AP
 Changes are recorded in project/ticket history.
 
 Personal display columns accept `custom.{fieldId}`. Search metadata supplies
-authorized fields and option labels to project and cross-project lists, Ticket
-panels and Gantt. Cross-project labels include project and field names; equal names
+enabled fields and option labels from visible projects to project and
+cross-project lists, Ticket panels and Gantt. Each row includes only values
+applicable to its ticket type. Detail and history keep the stored values.
+Cross-project labels include project and field names; equal names
 never merge identities. Numeric/date comparisons, text matching, selection and
 unset predicates use the existing AND/OR and saved-filter contracts. Multiple
 selections support `in` (any), `allIn` (all) and `notIn` (none). Inapplicable
@@ -399,7 +401,7 @@ Ticket list columns are shared between cross-project and individual project list
 Project ID, project name, ticket ID and ticket name are independently selectable
 and reorderable columns; IDs show the public codes. The defaults are project
 name, ticket ID, ticket name, type, status, assignee and due date. Project ID is
-hidden by default and after Restore defaults. At least one column must remain.
+hidden by default and after Restore defaults. Keep Ticket ID or Ticket name visible.
 Assignees show names without employee codes and open the existing employee detail
 modal through REST; access failures show an error without opening ticket details.
 Project ID/name links use the link color without underlines. Mobile cards obey
@@ -409,10 +411,10 @@ empty-result notices, form choices and historical unset markers are preserved.
 The Display columns dialog uses the same ON/OFF switches as widget approvals in
 System settings. Drag handles reorder all columns, including disabled columns,
 with mouse/touch and keyboard support (Space/Enter, arrows, Escape). The last
-remaining column cannot be switched off. Changes remain drafts until Save;
+remaining identifier cannot be switched off. Changes remain drafts until Save;
 Cancel and Restore defaults retain their existing behavior. Saving uses REST and is
 independent of searches, so another browser restores the same preferences.
-Column width is saved in localStorage per employee and shared by global and
+The Gantt ticket column width is saved in localStorage per employee and shared by global and
 project Gantt views in that browser. Completed pointer and keyboard adjustments
 are saved; cancelling a drag restores its starting width without changing the
 saved value. Double-click saves the default width. Invalid stored widths fall
@@ -424,24 +426,25 @@ and a matching `x-settings-owner` header. Empty lists and unknown/duplicate IDs
 are rejected. Keys `project` and `ticket` identify ID columns; `projectName` and
 `title` identify name columns. Existing legacy arrays expand each project/ticket
 entry into ID/name pairs in place, preserving their display and order. New saves
-use `{schemaVersion:2,columns:[...]}` in the existing JSON field, while GET/PUT
-responses retain `{employeeId,columns}`. Unset/invalid stored preferences use the
-defaults. No schema migration is required. Existing global Projects reader roles receive the new
-personal-preference operation in the current initial role definitions; it grants no project or ticket mutation rights.
-Fresh initial roles include it. Baseline m0046 creates the JSON preference column and
-expands the saved-filter target constraint. No existing project data migration is
-required.
+use schema version 3 in `employee_settings.project_ticket_columns`. Version 2
+objects remain readable. GET and PUT include employeeId, columns and authorized
+customColumns. The server resolves custom field IDs against enabled definitions
+in visible projects. The preference operation grants no project or ticket mutation rights.
 
 Project catalogue columns are independently stored per employee in
 `employee_settings.project_columns` (JSONB, created by baseline m0046).
-`GET/PUT /v1/personal-settings/project-columns` returns `{employeeId,columns}`;
-PUT accepts `{columns}` and requires `projects.preferences.update` plus the
-matching `x-settings-owner` header. GET requires `projects.read`. The five allowed
+`GET/PUT /v1/personal-settings/project-columns` uses schema version 2 and
+reads version 1 layouts. Both resources require `projects.read`. PUT also
+requires `projects.preferences.update` and the matching `x-settings-owner`
+header. The five allowed
 keys, also the defaults in order, are `code`, `name`, `status`, `visibility` and
 `updatedAt`. Empty/duplicate/unknown keys and extra input fields are rejected.
-Storage uses `{schemaVersion:1,columns:[...]}`; unset/invalid values use defaults.
-The catalogue Display columns dialog follows the ticket dialog controls, draft,
-Save, Cancel and Restore defaults behavior, keeping at least one column visible.
+Keep Project ID or Project name visible. Both resources follow the
+[personal list column contract](List_Preferences.md) for order, widths, pinning,
+revision checks and defaults. Legacy PUT bodies containing only `columns` count
+as revision zero and must retain an identifier. After a save, an older client
+receives 409 and must reload the updated interface. Neither resource duplicates
+its data in the general list preferences column.
 Table and mobile rows use the same saved selection/order across browsers.
 Catalogue preferences do not change ticket columns, filters, sorting or page size.
 
@@ -555,6 +558,7 @@ All browser and SSR access goes through REST and the same-origin gateway.
 | `/v1/project-ticket-search-fields` | GET authorized ticket search definitions/options |
 | `/v1/personal-settings/project-ticket-columns` | GET personal ticket columns, PUT complete ordered selection |
 | `/v1/personal-settings/project-columns` | GET personal catalogue columns, PUT complete ordered selection |
+| `/v1/personal-settings/list-preferences/{screen}` | GET and PUT [member, candidate and child ticket layouts](List_Preferences.md) with the current projectId |
 | `/v1/project-reference-resolutions` | POST readable project/ticket reference resolution |
 | `/v1/project-markdown-images` and `/{key}` | POST private draft image; GET protected JSON image, DELETE own draft under current access checks |
 

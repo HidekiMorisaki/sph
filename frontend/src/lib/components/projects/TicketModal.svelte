@@ -3,6 +3,8 @@
  import CustomFieldControl from './CustomFieldControl.svelte';
  import {applies,customPayload,customValueLabel,type CustomValues} from '#lib/project-custom-fields.js';
  import {tick,untrack} from 'svelte';
+ import type {ListDetail} from '#lib/list-detail.svelte.js';
+ import {forgetDetailReturn} from '#lib/detail-modal-return.js';
  import TicketModal from './TicketModal.svelte';
  import TicketChildren from './TicketChildren.svelte';
  import {formatHours,hoursToMinutes,sumMinutes} from '#lib/project-time.js';
@@ -28,8 +30,8 @@
  import ProjectDate from './ProjectDate.svelte';
  import MarkdownBody from './MarkdownBody.svelte';
  import MarkdownEditor from './MarkdownEditor.svelte';
- let {project,ticket=null,tickets,relations,employeeId,parentId=null,fixedParent=null,oncreated,modalDepth=0,titleId="ticket-modal-title",onclose,onchanged,returnFocus=null}:{project:Project;ticket?:TicketDetail|null;tickets:Ticket[];relations:Relation[];employeeId:number;parentId?:number|null;fixedParent?:Pick<Ticket,'id'|'code'|'title'>|null;oncreated?:(t:TicketDetail)=>Promise<void>;modalDepth?:number;titleId?:string;onclose:()=>void;onchanged:(t:TicketDetail|null)=>Promise<void>;returnFocus?:HTMLElement|null}=$props();
- let childProject=$state<Project|null>(null),childTrigger=$state<HTMLElement|null>(null),openingChild=$state(false),pendingChild=$state<{ticket:Ticket;trigger:HTMLElement|null}|null>(null);
+ let {detailView,project,ticket=null,tickets,relations,employeeId,parentId=null,fixedParent=null,oncreated,modalDepth=0,titleId="ticket-modal-title",onclose,onchanged,returnFocus=null}:{detailView?:ListDetail;project:Project;ticket?:TicketDetail|null;tickets:Ticket[];relations:Relation[];employeeId:number;parentId?:number|null;fixedParent?:Pick<Ticket,'id'|'code'|'title'>|null;oncreated?:(t:TicketDetail)=>Promise<void>;modalDepth?:number;titleId?:string;onclose:()=>void;onchanged:(t:TicketDetail|null)=>Promise<void>;returnFocus?:HTMLElement|null}=$props();
+ let childProject=$state<Project|null>(null),childTrigger=$state<HTMLElement|null>(null),openingChild=$state(false);
  let childTicket=$state<TicketDetail|null>(null);
  let modalHost=$state<HTMLDivElement>();
  let childReturnScroll:{top:number;left:number}|null=null;
@@ -37,7 +39,8 @@
  const fieldId=(name:string)=>modalDepth?modalPrefix+'-'+name:name;
  let children=$state<TicketChildren>();
  let ja=$derived($localization.displayLanguage==='ja');const tr=(j:string,e:string)=>ja?j:e;
- let current=$state<TicketDetail|null>(untrack(()=>ticket)),editing=$state(!untrack(()=>ticket)),tab=$state('details'),busy=$state(false),error=$state(''),notice=$state(''),discard=$state(false),pendingEdit=$state(false);
+ let current=$state<TicketDetail|null>(untrack(()=>ticket)),editing=$state(!untrack(()=>ticket)),tab=$state('details'),busy=$state(false),error=$state(''),notice=$state(''),discard=$state(false);
+ let afterDiscard:(()=>void)|undefined;
  let title=$state(untrack(()=>ticket?.title??'')),description=$state(untrack(()=>ticket?.description??'')),typeId=$state(untrack(()=>String(ticket?.typeId??project.types[0]?.id??''))),statusId=$state(untrack(()=>String(ticket?.statusId??project.typeStatuses.find(l=>l.typeId===project.types[0]?.id&&l.initial)?.statusId??''))),parent=$state(untrack(()=>String(ticket?.parentId??parentId??''))),assignee=$state(untrack(()=>String(ticket?.assigneeId??''))),priority=$state(untrack(()=>ticket?.priority??'normal')),startsOn=$state(untrack(()=>day(ticket?.startsOn))),dueOn=$state(untrack(()=>day(ticket?.dueOn))),estimate=$state(untrack(()=>formatHours(ticket?.estimatedMinutes??0))),labels=$state(untrack(()=>ticket?.labels.join(', ')??'')),position=$state(untrack(()=>String(ticket?.position??0)));
  let custom=$state<CustomValues>(untrack(()=>JSON.parse(JSON.stringify(ticket?.customFields??Object.fromEntries((project.customFields??[]).filter(f=>applies(f,Number(typeId))).map(f=>[f.id,f.defaultValue??null]))))));
  let ticketMentions=$state<string[]>([]);
@@ -50,16 +53,39 @@
  let note=$state(''),commentId=$state<number|null>(null),mentions=$state<string[]>([]),check=$state(''),workDate=$state(new Date().toISOString().slice(0,10)),minutes=$state('1.00'),timeChanged=$state(false),workNote=$state(''),timeId=$state<number|null>(null),toId=$state(''),kind=$state('finish_start');
  let descriptionUploading=$state(false),commentUploading=$state(false);
  let commentDirty=$derived(mentions.length>0||note!==(commentId?current?.comments.find(c=>c.id===commentId)?.body??'':''));
+ const initialWorkDate=untrack(()=>workDate);
+ let timeEntry=$derived(current?.timeEntries.find(entry=>entry.id===timeId));
+ let extraDirty=$derived(Boolean(check||toId)||workDate!==(timeEntry?day(timeEntry.workDate):initialWorkDate)||
+  workNote!==(timeEntry?.note??'')||minutes!==(timeEntry?formatHours(timeEntry.minutes):'1.00'));
+ let unsaved=$derived(dirty||commentDirty||extraDirty);
+ let locked=$derived(busy||openingChild||!!childProject||descriptionUploading||commentUploading||discard);
+ export function canDismiss():boolean{return !locked&&!unsaved;}
+ export function requestLeave(next:()=>void):void{
+  if(locked)return;
+  if(unsaved){afterDiscard=next;discard=true;}
+  else next();
+ }
+ function discardChanges(){
+  const next=afterDiscard;
+  afterDiscard=undefined;discard=false;
+  next?.();
+ }
  let watching=$derived(current?.watchers.some(w=>w.employeeId===employeeId)??false);
  const priorityName=(value:string)=>({low:tr('低','Low'),normal:tr('通常','Normal'),high:tr('高','High'),urgent:tr('緊急','Urgent')} as Record<string,string>)[value]??value;
  const editable=(op:string)=>project.status!=='archived'&&canProject(project,op);
  function typeChange(v:string){typeId=v;if(!current)for(const f of project.customFields??[])if(applies(f,Number(v))&&!Object.hasOwn(custom,String(f.id)))custom[f.id]=f.defaultValue??null;if(!project.typeStatuses.some(l=>l.typeId===Number(v)&&String(l.statusId)===statusId))statusId='';}
- function close(){pendingChild=null;if(busy||descriptionUploading||commentUploading)return;if(dirty||commentDirty){pendingEdit=false;discard=true;}else onclose();}
- function cancelEdit(){pendingChild=null;if(dirty){pendingEdit=true;discard=true;}else editing=false;}
+ function close(){requestLeave(onclose);}
+ function cancelEdit(){
+  if(locked)return;
+  if(dirty&&current){
+   afterDiscard=()=>{if(current)reset(current);editing=false;};
+   discard=true;
+  }else editing=false;
+ }
  function reset(t:TicketDetail){ticketMentions=[];custom=JSON.parse(JSON.stringify(t.customFields??{}));title=t.title;description=t.description;typeId=String(t.typeId);statusId=String(t.statusId);parent=String(t.parentId??'');assignee=String(t.assigneeId??'');priority=t.priority;startsOn=day(t.startsOn);dueOn=day(t.dueOn);estimate=formatHours(t.estimatedMinutes);estimateChanged=false;position=String(t.position);labels=t.labels.join(', ');baseline=JSON.stringify(form());}
- beforeNavigate(n=>{if(!childProject&&(dirty||commentDirty)&&!confirm(tr('入力を破棄して移動しますか？','Discard changes and leave?')))n.cancel();});
+ beforeNavigate(n=>{if(!childProject&&unsaved&&!confirm(tr('入力を破棄して移動しますか？','Discard changes and leave?')))n.cancel();});
  async function save(){if(busy||descriptionUploading||commentUploading)return;if(estimateChanged&&hoursToMinutes(estimate,100000000)===null){error=tr('見積工数は0以上の時間を小数点以下2桁までで入力してください。','Enter a non-negative estimate in hours with at most two decimal places.');return;}busy=true;error='';try{const saved=await projectRequest<TicketDetail>(`/v1/projects/${project.id}/tickets`+(current?'/'+current.id:''),current?'PATCH':'POST',{...form(),mentionIds:ticketMentions.map(Number),...(current?{revision:current.revision}:{})});if(!current&&oncreated){ticketMentions=[];baseline=JSON.stringify(form());await oncreated(saved);return;}current=saved;reset(current);editing=false;notice=tr('保存しました。','Saved.');await onchanged(current);}catch(e){error=projectError(e,ja);}finally{busy=false;}}
- async function action(path:string,method:string,data:Record<string,unknown>={}){if(!current||dirty||descriptionUploading||commentUploading)return;busy=true;error='';try{const url=`/v1/projects/${project.id}/tickets/${current.id}`+path;current=await projectRequest<TicketDetail|null>(url+(method==='DELETE'?`?revision=${current.revision}`:''),method,method==='DELETE'?undefined:{...data,revision:current.revision});if(current)reset(current);await onchanged(current);notice=tr('更新しました。','Updated.');if(!current)onclose();}catch(e){error=projectError(e,ja);}finally{busy=false;}}
+ async function action(path:string,method:string,data:Record<string,unknown>={}){if(!current||dirty||descriptionUploading||commentUploading)return;busy=true;error='';try{const url=`/v1/projects/${project.id}/tickets/${current.id}`+path;current=await projectRequest<TicketDetail|null>(url+(method==='DELETE'?`?revision=${current.revision}`:''),method,method==='DELETE'?undefined:{...data,revision:current.revision});if(path==='/relations'&&method==='POST')toId='';if(current)reset(current);await onchanged(current);notice=tr('更新しました。','Updated.');if(!current)onclose();}catch(e){error=projectError(e,ja);}finally{busy=false;}}
  async function upload(file:File|undefined){if(!file||!current||dirty)return;busy=true;error='';try{const f=new FormData();f.set('file',file);current=await projectRequest<TicketDetail>(`/v1/projects/${project.id}/tickets/${current.id}/attachments?revision=${current.revision}`,'POST',f);await onchanged(current);notice=tr('添付しました。','Attached.');}catch(e){error=projectError(e,ja);}finally{busy=false;}}
  async function reorderChecklist(ids:number[]){for(const [position,id] of ids.entries()){await action('/checklists/'+id,'PATCH',{position});if(error)break;}}
  function rememberChildScroll(){const body=modalHost?.querySelector<HTMLElement>('.app-detail-body');childReturnScroll=body?{top:body.scrollTop,left:body.scrollLeft}:null;}
@@ -75,7 +101,15 @@
  async function childCreated(saved:TicketDetail){await closeChild();notice=tr('子チケットを追加しました：','Child ticket added: ')+saved.code;busy=true;try{if(current){current=await projectRequest<TicketDetail>(`/v1/projects/${project.id}/tickets/${current.id}`);await onchanged(current);await children?.refresh();}}catch(e){error=tr('追加は完了しましたが、表示の更新に失敗しました。再読み込みしてください。','The child ticket was created, but refreshing failed. Reload this view.');}finally{busy=false;}}
  async function openChild(ticket:Ticket,trigger:HTMLElement|null){
   if(!current||busy||openingChild||descriptionUploading||commentUploading)return;
-  if(dirty||commentDirty){pendingChild={ticket,trigger};pendingEdit=false;discard=true;return;}
+  if(unsaved){
+   requestLeave(()=>{
+    mentions=[];note='';commentId=null;check='';toId='';timeId=null;
+    workDate=initialWorkDate;minutes='1.00';timeChanged=false;workNote='';
+    if(current)reset(current);editing=false;
+    void openChild(ticket,trigger);
+   });
+   return;
+  }
   rememberChildScroll();openingChild=true;error='';
   try{
    const [fresh,detail]=await Promise.all([projectRequest<Project>(`/v1/projects/${project.id}`),projectRequest<TicketDetail>(`/v1/projects/${project.id}/tickets/${ticket.id}`)]);
@@ -93,14 +127,13 @@
    }
   }finally{busy=false;if(!updated){await tick();restoreChildFocus();}}
  }
- async function discardChanges(){discard=false;if(pendingChild){const target=pendingChild;pendingChild=null;mentions=[];note=commentId?current?.comments.find(c=>c.id===commentId)?.body??'':'';if(current)reset(current);editing=false;await openChild(target.ticket,target.trigger);}else if(pendingEdit&&current){reset(current);editing=false;}else onclose();}
  const stateName=(id:number)=>project.statuses.find(s=>s.id===id)?.name??'';
 </script>
 {#snippet watchAction()}
  <IconActionButton class={'ticket-watch-toggle'+(watching?' watching':'')} data-watch-toggle data-watch-action={watching?'stop':'start'} aria-pressed={watching} aria-label={watching?tr('ウォッチをやめる','Stop watching'):tr('ウォッチする','Watch ticket')} title={watching?tr('ウォッチをやめる','Stop watching'):tr('ウォッチする','Watch ticket')} disabled={busy||editing||dirty||!editable('tickets.update')} onclick={()=>void action('/watchers','PUT',{watching:!watching})}>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11.5 3 3 6.1 6.7 1-4.8 4.7 1.1 6.6-6-3.1-6 3.1 1.2-6.6-4.9-4.7 6.7-1Z" fill={watching?'currentColor':'none'}/><circle cx="19" cy="5" r="4.5" fill="var(--surface)" stroke="none"/><path d="M16.5 5h5"/>{#if !watching}<path d="M19 2.5v5"/>{/if}</svg>
  </IconActionButton>
- {#if !editing}<DetailActionButtons editLabel={tr('編集','Edit')} deleteLabel={tr('削除','Delete')} disabled={busy||dirty} onEdit={canEdit?()=>{initialEditorTab();if(current)reset(current);editing=true;}:undefined} onDelete={editable('tickets.delete')?()=>{if(confirm(tr('このチケットを削除しますか？','Delete this ticket?')))void action('','DELETE');}:undefined}/>{/if}
+ {#if !editing}<DetailActionButtons editLabel={tr('編集','Edit')} deleteLabel={tr('削除','Delete')} disabled={busy||dirty} onEdit={canEdit?()=>{forgetDetailReturn(returnFocus,titleId);initialEditorTab();if(current)reset(current);editing=true;}:undefined} onDelete={editable('tickets.delete')?()=>{if(confirm(tr('このチケットを削除しますか？','Delete this ticket?')))void action('','DELETE');}:undefined}/>{/if}
 {/snippet}
 {#snippet customDetails(inactive:boolean)}{#if current}<dl class="app-detail-grid">{#each (project.customFields??[]).filter(f=>applies(f,current!.typeId)!==inactive&&(inactive?Object.hasOwn(current!.customFields??{},String(f.id)):true)) as f}<div><dt>{f.name}</dt><dd>{customValueLabel(f,current.customFields?.[f.id],ja)}</dd></div>{/each}</dl>{/if}{/snippet}
 {#snippet overviewContent()}{#if current}
@@ -135,7 +168,7 @@
 {#snippet timeContent()}{#if current}
  <p>{tr('実績合計','Total actual')}: {formatHours(sumMinutes(current.timeEntries.map(entry=>entry.minutes)))} {tr('時間','hours')}</p>
  {#each current.timeEntries as entry}<article class="app-detail-section activity-card"><strong>{day(entry.workDate)} · {formatHours(entry.minutes)} {tr('時間','hours')}</strong><p>{personName(entry.employee)}</p><p class="text">{entry.note}</p>{#if editable('time.manage')&&(entry.employeeId===employeeId||project.role==='manager')}<div class="actions"><ActionButton label={tr('編集','Edit')} disabled={busy} onclick={()=>{timeId=entry.id;workDate=day(entry.workDate);minutes=formatHours(entry.minutes);timeChanged=false;workNote=entry.note;}}/><DeleteIconButton label={tr('削除','Delete')} disabled={busy} onclick={()=>{if(confirm(tr('工数を削除しますか？','Delete time entry?')))void action('/time-entries/'+entry.id,'DELETE');}}/></div>{/if}</article>{/each}
- {#if editable('time.manage')}<div class="grid"><ProjectDate label={tr('作業日','Work date')} field={fieldId("work-date")} value={workDate} onchange={v=>workDate=v}/><FormInput label={tr('作業時間（時間）','Time (hours)')} field={fieldId("work-hours")} disabled={busy} type="number" min="0.01" max="24" step="0.01" value={minutes} onValueChange={v=>{minutes=v;timeChanged=true;}} onCommit={()=>{const v=hoursToMinutes(minutes,1440,false);if(v!==null)minutes=formatHours(v);}}/></div><FormTextarea label={tr('作業内容','Work notes')} field={fieldId("work-note")} disabled={busy} value={workNote} maxlength={2000} onValueChange={v=>workNote=v}/><div class="actions"><ActionButton label={timeId?tr('更新','Update'):tr('工数を記録','Log time')} variant="primary" disabled={busy||(timeChanged||!timeId?hoursToMinutes(minutes,1440,false)===null:false)||!workDate} onclick={async()=>{await action('/time-entries'+(timeId?'/'+timeId:''),timeId?'PATCH':'POST',{workDate,minutes:timeId&&!timeChanged?current?.timeEntries.find(entry=>entry.id===timeId)?.minutes:hoursToMinutes(minutes,1440,false),note:workNote});if(!error){timeId=null;workNote='';timeChanged=false;minutes='1.00';}}}/>{#if timeId}<ActionButton label={tr('取消','Cancel')} onclick={()=>{timeId=null;workNote='';timeChanged=false;minutes='1.00';}}/>{/if}</div>{/if}
+ {#if editable('time.manage')}<div class="grid"><ProjectDate label={tr('作業日','Work date')} field={fieldId("work-date")} value={workDate} onchange={v=>workDate=v}/><FormInput label={tr('作業時間（時間）','Time (hours)')} field={fieldId("work-hours")} disabled={busy} type="number" min="0.01" max="24" step="0.01" value={minutes} onValueChange={v=>{minutes=v;timeChanged=true;}} onCommit={()=>{const v=hoursToMinutes(minutes,1440,false);if(v!==null)minutes=formatHours(v);}}/></div><FormTextarea label={tr('作業内容','Work notes')} field={fieldId("work-note")} disabled={busy} value={workNote} maxlength={2000} onValueChange={v=>workNote=v}/><div class="actions"><ActionButton label={timeId?tr('更新','Update'):tr('工数を記録','Log time')} variant="primary" disabled={busy||(timeChanged||!timeId?hoursToMinutes(minutes,1440,false)===null:false)||!workDate} onclick={async()=>{await action('/time-entries'+(timeId?'/'+timeId:''),timeId?'PATCH':'POST',{workDate,minutes:timeId&&!timeChanged?current?.timeEntries.find(entry=>entry.id===timeId)?.minutes:hoursToMinutes(minutes,1440,false),note:workNote});if(!error){timeId=null;workDate=initialWorkDate;workNote='';timeChanged=false;minutes='1.00';}}}/>{#if timeId}<ActionButton label={tr('取消','Cancel')} onclick={()=>{timeId=null;workDate=initialWorkDate;workNote='';timeChanged=false;minutes='1.00';}}/>{/if}</div>{/if}
 {/if}{/snippet}
 {#snippet filesContent()}{#if current}
  <p>{tr('画像・PDF・Office（docx/xlsx/pptx）・テキスト・ZIP。1件10MiB、20件・合計50MiBまで。','Images, PDF, Office (docx/xlsx/pptx), text and ZIP. Up to 10MiB each, 20 files and 50MiB total.')}</p>
@@ -153,7 +186,7 @@
 {#snippet estimateHelp()}<p>{tr('このチケット単体の見積工数を時間で入力します（小数点以下2桁）。子チケットの見積工数は含めません。','Enter this ticket’s own estimate in hours (two decimal places), excluding child tickets.')}</p>{/snippet}
 {#snippet orderHelp()}<p>{tr('同じ階層内の表示順です。0以上の整数で指定します。','The display order within the same hierarchy level. Enter a non-negative whole number.')}</p>{/snippet}
 <div bind:this={modalHost} hidden={!!childProject} inert={!!childProject}>
-<DetailModal dialogClass="ticket-detail-modal" title={current?`${current.code} · ${current.title}`:fixedParent?tr('子チケットを追加','Add child ticket'):tr('チケットを追加','Add ticket')} pretitle={current?'':project.code+' · '+project.name} {titleId} closeLabel={tr('閉じる','Close')} {returnFocus} headerActions={current?watchAction:undefined} onClose={close}>
+<DetailModal {detailView} dialogClass="ticket-detail-modal" title={current?`${current.code} · ${current.title}`:fixedParent?tr('子チケットを追加','Add child ticket'):tr('チケットを追加','Add ticket')} pretitle={current?'':project.code+' · '+project.name} {titleId} closeLabel={tr('閉じる','Close')} {returnFocus} headerActions={current?watchAction:undefined} onClose={close}>
  {#if error}<StatusNotice message={error} tone="error" onDismiss={()=>error=''}/>{/if}{#if notice}<StatusNotice message={notice} tone="success" onDismiss={()=>notice=''}/>{/if}
  {#if editing}
  <div class="fields">
@@ -191,8 +224,17 @@
  {#if childTicket}<TicketModal project={childProject} ticket={childTicket} {tickets} {relations} {employeeId} modalDepth={modalDepth+1} titleId={'ticket-child-'+(modalDepth+1)+'-title'} returnFocus={childTrigger} onclose={()=>void closeChild()} onchanged={childUpdated}/>
  {:else}<TicketModal project={childProject} tickets={[]} relations={[]} {employeeId} {modalDepth} parentId={current.id} fixedParent={current} titleId={modalDepth?modalPrefix+'-creation-title':'ticket-child-modal-title'} returnFocus={childTrigger} onclose={()=>void closeChild()} onchanged={async()=>{}} oncreated={childCreated}/>{/if}
 {/if}
-{#if discard}<DiscardChangesDialog onContinue={()=>{discard=false;pendingChild=null;}} onDiscard={()=>void discardChanges()}/>{/if}
+{#if discard}<DiscardChangesDialog onContinue={()=>{discard=false;afterDiscard=undefined;}} onDiscard={discardChanges}/>{/if}
 <style>
+ :global(.ticket-detail-modal[data-side-detail] .app-form-section-grid--2),
+ :global(.ticket-detail-modal[data-side-detail]) .grid{grid-template-columns:minmax(0,1fr)}
+ :global(.ticket-detail-modal[data-side-detail] .page-tabs){flex-wrap:wrap;row-gap:0}
+ :global(.ticket-detail-modal>header>div:first-child){min-width:0;overflow-wrap:anywhere}
+ :global(.ticket-detail-modal>header h2){max-height:4lh;overflow-y:auto}
+ @media(max-width:480px){
+  :global(.ticket-detail-modal>header){flex-wrap:wrap;gap:var(--sph-space-8px);padding:var(--sph-space-12px) var(--sph-space-16px)}
+  :global(.ticket-detail-modal>header .app-detail-header-actions){margin-inline-start:auto}
+ }
  @media(max-width:700px),(min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){:global(.ticket-detail-modal .app-detail-header-actions button){min-width:44px;min-height:44px}}
  .field-wide{grid-column:1/-1;min-width:0}.ticket-labels{display:flex;flex-wrap:wrap;gap:var(--sph-space-6px);margin-top:var(--sph-space-16px)}.ticket-labels span{padding:var(--sph-space-3px) var(--sph-space-10px);background:var(--surface-hover);border:1px solid var(--border);border-radius:var(--sph-radius-999px);font-size:var(--font-size-support);color:var(--text-secondary)}.ticket-status{display:inline-block;padding:var(--sph-space-2px) var(--sph-space-8px);border-radius:var(--sph-radius-4px);background:color-mix(in srgb,var(--action-primary) 10%,var(--surface));color:var(--action-primary-text)}:global(.ticket-watch-toggle.watching){color:var(--action-primary);background:color-mix(in srgb,var(--action-primary) 12%,var(--surface))}.activity-card{background:var(--surface)}
  .comment-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sph-space-8px);overflow-wrap:anywhere}

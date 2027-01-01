@@ -14,7 +14,7 @@ export function loadIsbnDecoder(): Promise<Quagga> {
 	if (loading) return loading;
 	loading = new Promise<Quagga>((resolve, reject) => {
 		const script = document.createElement('script');
-		script.src = '/vendor/quagga2-1.12.1/quagga.min.js';
+		script.src = '/vendor/quagga2-1.13.0/quagga.min.js';
 		script.async = true;
 		script.onload = () => {
 			const quagga = (window as Window & { Quagga?: Quagga }).Quagga;

@@ -1,5 +1,5 @@
 {
-  "description": "SPH deepmerge 4.3.1 prototype safety patch retained. Kit 2.70.3 prerender backport superseded by checked upstream Kit 3.2.0 source and a real malicious prerender regression. Leading // path guards remain in both application hooks.",
+  "description": "SPH deepmerge 4.3.1 prototype safety patch retained. Kit 2.70.3 prerender backport superseded by checked upstream Kit 3.4.1 source and a real malicious prerender regression. Leading // path guards remain in both application hooks.",
   "files": [
     {
       "path": "node_modules/deepmerge/index.js",
@@ -97,11 +97,38 @@
     {
       "path": "node_modules/@sveltejs/kit/src/runtime/server/page/render.js",
       "packageJson": "node_modules/@sveltejs/kit/package.json",
-      "version": "3.2.0",
-      "sha256": "bce25d55964811cbc0637e89e2b8dbb4aeb89eb5bbeaa311c215b120637f0129",
-      "source": "https://registry.npmjs.org/@sveltejs/kit/-/kit-3.2.0.tgz",
-      "integrity": "sha512-zhb8GTeFd/6BwfqaY4wKIF7eFACYOgn/KNppV6UHFBHk174B4d7xTtN7x0PxaPPlwnCTgbnpaYF6r9lirz0Biw==",
-      "reason": "Upstream escaped cache-control attribute; actual malicious prerender regression passed before removal of the Kit 2 backport."
+      "version": "3.4.1",
+      "sha256": "0c3b19e4cfa1cbb6ae982368d565dfcb3e16a78cca8ef635f894c56a3d2f6192",
+      "source": "https://registry.npmjs.org/@sveltejs/kit/-/kit-3.4.1.tgz",
+      "integrity": "sha512-AQwy6NVRJYPuMJdz27jehqD8o2u1wn3nyMV0+RqiZuLNSHqVkihfoHcjzI2295CUiAVJL8I1mK1bJxTWtTX1kg==",
+      "reason": "Escaped prerender cache-control attribute."
+    },
+    {
+      "path": "node_modules/@sveltejs/kit/src/runtime/server/csrf.js",
+      "packageJson": "node_modules/@sveltejs/kit/package.json",
+      "version": "3.4.1",
+      "sha256": "adcbcfaecc9a609437dff4c91ef471c520309d2204b9d7439a1b205d268768c0",
+      "source": "https://registry.npmjs.org/@sveltejs/kit/-/kit-3.4.1.tgz",
+      "integrity": "sha512-AQwy6NVRJYPuMJdz27jehqD8o2u1wn3nyMV0+RqiZuLNSHqVkihfoHcjzI2295CUiAVJL8I1mK1bJxTWtTX1kg==",
+      "reason": "Origin checks include requests without Content-Type and text/ping."
+    },
+    {
+      "path": "node_modules/@sveltejs/adapter-node/src/static.js",
+      "packageJson": "node_modules/@sveltejs/adapter-node/package.json",
+      "version": "6.0.6",
+      "sha256": "60e2bb595ea0e322adebb037d11f700247b12fec6445639682c68967bdab8819",
+      "source": "https://registry.npmjs.org/@sveltejs/adapter-node/-/adapter-node-6.0.6.tgz",
+      "integrity": "sha512-Jlmv6N83kES+Y+dLBq2hU7vPdsNGcCG0uQeEPiNAHZqjMQdV1sXSiU0WMXfuEFJAkOGF9YvafraavMrIXg6qGA==",
+      "reason": "Prerender redirects use trailingSlashLocation."
+    },
+    {
+      "path": "node_modules/@sveltejs/adapter-server/runtime.js",
+      "packageJson": "node_modules/@sveltejs/adapter-server/package.json",
+      "version": "0.2.1",
+      "sha256": "05834a731be29feabf802ef085406d00acf9e1be3e91e6cdf42eb9bbd8c5f33a",
+      "source": "https://registry.npmjs.org/@sveltejs/adapter-server/-/adapter-server-0.2.1.tgz",
+      "integrity": "sha512-tbn46NUQ7Dpnr8HrXHwu1+vg/1U7dNqbfqVVwrM1yNaX+wJ/VaIlXUpHSfnwIAuPN3snAOmx3vd3A+5QkM6EPQ==",
+      "reason": "Safe redirect location for decoded paths."
     }
   ]
 }

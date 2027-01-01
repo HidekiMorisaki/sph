@@ -1,3 +1,4 @@
+import { canOperate, type SessionUser } from '#lib/auth.js';
 import { localeMessages } from '#lib/locale-messages.js';
 import type { DisplayLanguage } from '#lib/localization.js';
 
@@ -44,6 +45,18 @@ export function localizedMenus(language: DisplayLanguage): MenuGroup[] {
 			{ id: 'widgets', text: text.items.widgets, icon: 'widgets', href: '/widget-editor' }
 		] }
 	];
+}
+
+export function sidebarGroups(language: DisplayLanguage, user: SessionUser | null): MenuGroup[] {
+	return localizedMenus(language).map((group) => group.id === 'dashboard'
+		? { ...group, items: group.items.filter(item => item.id !== 'assetOverview' || user?.capabilities.canReadAssets) }
+		: group.id === 'projects'
+        ? {...group,items:group.items.filter(item=>canOperate(user,'projects.read'))}
+        : group.id === 'general'
+		? { ...group, items: group.items.filter((item) => (item.id !== 'projects' || canOperate(user,'projects.read')) && (item.id !== 'workflows' || canOperate(user,'workflows.read')) && (item.id !== 'schedule' || canOperate(user,'schedule.read')) && (item.id !== 'workCalendars' || user?.capabilities.canReadCalendars) && (item.id !== 'teams' || user?.capabilities.canReadTeams) && (item.id !== 'skills' || user?.capabilities.canReadSkills) && (item.id !== 'clients' || user?.capabilities.canReadClients) && (item.id !== 'engagements' || user?.capabilities.canReadEngagements)) }
+		: group.id === 'assets'
+			? { ...group, items: group.items.filter((item) => item.id !== 'softwareLicenses' || user?.capabilities.canReadSoftware) }
+			: group);
 }
 
 export const menus = localizedMenus('en');

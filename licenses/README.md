@@ -12,8 +12,9 @@ runner described there, so no npm 12 candidate or npm runtime is introduced.
 The source-only distribution boundary remains in force.
 
 
-SvelteKit 3.2.0 supersedes the former Kit 2 backport with its original upstream
-escaped cache-policy implementation. Its exact source is checked. The retained
+SvelteKit 3.4.1 supersedes the former Kit 2 backport with its original upstream
+escaped cache-policy implementation. Checks cover that source, origin checks,
+and the redirect code in adapter-node 6.0.6 and adapter-server 0.2.1. The retained
 SPH deepmerge 4.3.1 backport preserves its original MIT notice and records every
 original/modified file hash in each
 project's `licenses/security-patches.json`. The complete changes and original
@@ -21,6 +22,16 @@ notices are in `licenses/dependency-security-patches.txt` (also served by the
 frontend under `/licenses/`). Preparation applies only the reviewed changes;
 build/check rejects unpatched or unknown code. Version-based npm audit warnings
 remain visible. These checks do not approve unrelated license residuals.
+
+The December 2026 update retains the original MIT grants for the Kit packages,
+Svelte 5.59.2, esrap 2.4.2, devalue 6.0.4 (nested under Svelte), ldapts 9.3.8,
+mysql2 3.27.0 and sql-escaper 1.10.6 in the generated npm notices. See each
+project's distribution manifest for source and license hashes and the vendor
+manifest for modified inputs. The Kit and Svelte embedded notices are appended
+to each project's `licenses/dependency-svelte.txt` and available in the browser
+at [svelte-embedded.txt](../frontend/static/licenses/svelte-embedded.txt).
+The [API overrides](api-dependency-overrides.md) include additional inherited
+mysql2 notices. The new mysql2 no longer installs named-placeholders.
 
 The Vite 8/Rolldown/esbuild build composition, exact native source notices,
 standard-library originals and supported platform boundaries are documented in

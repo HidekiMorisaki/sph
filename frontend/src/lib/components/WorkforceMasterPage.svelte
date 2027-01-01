@@ -38,19 +38,20 @@
 </script>
 {#snippet listActions()}{#if allowed('create')}<AddButton iconOnly label={text.add+' · '+text[kind]} onclick={event=>{formFocus=event.currentTarget as HTMLElement;editing=null;formOpen=true;}}/>{/if}{/snippet}
 {#snippet skillName(item:WorkforceMaster)}<strong>{item.name}</strong>{/snippet}
-{#snippet mobileSkill(item:WorkforceMaster)}
+{#snippet mobileSkill(item:WorkforceMaster, columns:string[], labels:Map<string,string>)}
  <div class="mobile-skill">
-  <strong>{item.name}</strong>
-  {#if kind==='skills' && item.category}<span class="mobile-skill-category">{item.category}</span>{/if}
-  {#if kind==='clients'}<span class="mobile-skill-category">{item.companyName || '-'}</span><span class="mobile-skill-category">{item.contactName || '-'}</span><span class="mobile-skill-category">{item.contactEmail || '-'}</span>{/if}
-  {#if kind==='engagements'}<span class="mobile-skill-category">{item.client?.name || '-'}</span><span class="mobile-skill-category">{formatDate(item.contractStartsOn,$localization) || '-'} – {formatDate(item.contractEndsOn,$localization) || '-'}</span>{/if}
-  {#if kind==='skills' && item.description}<p class="mobile-skill-description">{item.description}</p>{/if}
+  {#each columns as key}
+   {#if key==='name'}<strong data-column={key}>{item.name}</strong>
+   {:else if key==='description'}<p data-column={key} class="mobile-skill-description">{item.description ?? ''}</p>
+   {:else if key==='contractStartsOn'||key==='contractEndsOn'}<span data-column={key} class="mobile-skill-category">{labels.get(key)}: {formatDate(item[key],$localization) || '-'}</span>
+   {:else}<span data-column={key} class="mobile-skill-category">{key==='clientName'?item.client?.name:key==='category'?item.category:key==='companyName'?item.companyName:key==='contactName'?item.contactName:item.contactEmail}</span>{/if}
+  {/each}
  </div>
 {/snippet}
 <AssetManagementShell title={text[kind]}><ViewportListPage><MasterPageHeader title={text[kind]}/>
  {#if message}<StatusNotice message={message} tone={message===text.failed?'error':'success'} onDismiss={()=>message=''}/>{/if}
  {#if user}<SearchPanel target={kind} userId={user.id} bind:searchState onRestoreOptions={()=>{}} />{/if}
- <MasterList bind:searchState bind:this={list} mobileItem={mobileSkill} endpoint={'/v1/'+kind.slice(0,-1)+'-searches'} pageSizeStorageKey={'master-size:/v1/'+kind} title={text[kind]} listHeading={text[kind]} description="" headerActions={listActions} initialSortBy="name" minTableWidth={620} canDetail onDetail={(item,trigger)=>void open(item as WorkforceMaster,trigger)} columns={[
+ <MasterList screen={kind} bind:searchState bind:this={list} mobileItem={mobileSkill} endpoint={'/v1/'+kind.slice(0,-1)+'-searches'} pageSizeStorageKey={'master-size:/v1/'+kind} title={text[kind]} listHeading={text[kind]} description="" headerActions={listActions} initialSortBy="name" minTableWidth={620} canDetail onDetail={(item,trigger)=>void open(item as WorkforceMaster,trigger)} columns={[
   {key:'name',label:text.name,width:kind==='clients'?25:30,cell:kind==='skills'?skillName:undefined,value:(item:WorkforceMaster)=>item.name},
   ...(kind==='skills'?[{key:'category',label:text.category,width:'12rem',value:(item:WorkforceMaster)=>item.category}]:[]),
   ...(kind==='clients'?[{key:'companyName',label:text.companyName,width:30,value:(item:WorkforceMaster)=>item.companyName},{key:'contactName',label:text.contactName,width:20,value:(item:WorkforceMaster)=>item.contactName},{key:'contactEmail',label:text.contactEmail,width:25,value:(item:WorkforceMaster)=>item.contactEmail}]:kind==='engagements'?[{key:'clientName',label:text.clientId,width:30,sortable:false,value:(item:WorkforceMaster)=>item.client?.name},{key:'contractStartsOn',label:text.contractStartsOn,width:20,align:'right' as const,value:(item:WorkforceMaster)=>formatDate(item.contractStartsOn,$localization)},{key:'contractEndsOn',label:text.contractEndsOn,width:20,align:'right' as const,value:(item:WorkforceMaster)=>formatDate(item.contractEndsOn,$localization)}]:[{key:'description',label:text.description,width:'auto',value:(item:WorkforceMaster)=>item.description}])

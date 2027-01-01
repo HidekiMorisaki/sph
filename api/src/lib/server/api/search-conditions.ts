@@ -17,10 +17,23 @@ export const bookSorts = ['name','author','isbn','createdAt'] as const;
 export function invalidSearch(field = 'definition'): never { return throwApiError(422,'INVALID_SEARCH_CONDITION','One or more search conditions are invalid.',[{field,reason:'INVALID_VALUE'}]); }
 export function searchObject(value: unknown): Record<string, unknown> { if(!value||typeof value!=='object'||Array.isArray(value))invalidSearch(); return value as Record<string,unknown>; }
 function keys(body: Record<string,unknown>, allowed: string[]) { if(Object.keys(body).some(key=>!allowed.includes(key)))invalidSearch(); }
-export async function searchBody(request: Request) {
+export async function searchBody(request: Request, { drainOnOverflow = false } = {}) {
+ const byteLimit = 65536;
+ if(drainOnOverflow && Number(request.headers.get('content-length')) > byteLimit)invalidSearch('body');
  const reader = request.body?.getReader(); if(!reader)invalidSearch('body');
  const parts: Uint8Array[]=[]; let length=0;
- try { while(true) { const {done,value}=await reader.read(); if(done)break; length+=value.byteLength; if(length>65536){await reader.cancel();invalidSearch('body');}parts.push(value); } } finally {reader.releaseLock();}
+ try {
+  while(true) {
+   const {done,value}=await reader.read(); if(done)break;
+   length+=value.byteLength;
+   if(length>byteLimit) {
+    // Cancelling destroys the Node socket. The adapter can discard unread bytes after sending 422.
+    if(!drainOnOverflow)await reader.cancel();
+    invalidSearch('body');
+   }
+   parts.push(value);
+  }
+ } finally {reader.releaseLock();}
  const bytes=new Uint8Array(length); let offset=0; for(const part of parts){bytes.set(part,offset);offset+=part.length;}
  try{return searchObject(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));}catch{invalidSearch('body');}
 }

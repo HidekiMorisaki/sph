@@ -21,7 +21,7 @@ type Event={locals:App.Locals;params:Record<string,string|undefined>;request:Req
 function fail(code:string,status=422):never{return throwApiError(status,code,code);}
 function missing():never{return fail('NOT_FOUND',404);}
 const allowed=(a:Actor,op:string)=>a.permissionOperations.includes('projects.'+op);
-const administrator=(a:Actor)=>allowed(a,'admin')&&a.permissionOperations.includes('system.manage');
+export const administrator=(a:Actor)=>allowed(a,'admin')&&a.permissionOperations.includes('system.manage');
 export const projectSorts=['id','code','name','status','visibility','createdAt','updatedAt'] as const;
 const personSelect={id:true,employeeCode:true,firstName:true,lastName:true} as const;
 const activeEmployee={deletedAt:null,accountStatus:'active' as const,OR:[{retiredAt:null},{retiredAt:{gt:new Date()}}]};
@@ -110,7 +110,7 @@ async function configuration(tx:Tx,projectId:number){
  const [types,statuses,typeStatuses]=await Promise.all([tx.projectTicketType.findMany({where:{projectId,deletedAt:null},orderBy:[{position:'asc'},{id:'asc'}]}),tx.projectTicketStatus.findMany({where:{projectId,deletedAt:null},orderBy:[{position:'asc'},{id:'asc'}]}),tx.projectTypeStatus.findMany({where:{projectId,deletedAt:null},orderBy:[{position:'asc'},{id:'asc'}]})]);
  return {types,statuses,typeStatuses};
 }
-export async function detail(tx:Tx,a:Actor,projectId:number){
+export async function detail(tx:Tx,a:Actor,projectId:number,enabledFieldsOnly=false){
  const {p,role}=await access(tx,a,projectId),config=await configuration(tx,projectId);
  const members=await tx.projectMember.findMany({where:{projectId,deletedAt:null},include:{employee:{select:personSelect}},orderBy:{id:'asc'}});
  const eligible=new Set((await tx.employee.findMany({where:{id:{in:members.map(m=>m.employeeId)},...activeEmployee},select:{id:true}})).map(e=>e.id));
@@ -119,7 +119,7 @@ export async function detail(tx:Tx,a:Actor,projectId:number){
  const estimate=await tx.projectTicket.aggregate({where:{projectId,deletedAt:null},_sum:{estimatedMinutes:true}});
  const engagement=p.engagementId&&a.permissionOperations.includes('engagements.read')?await tx.engagement.findFirst({where:{id:p.engagementId,deletedAt:null},select:{id:true,name:true,code:true,contractStartsOn:true,contractEndsOn:true}}):null;
  const {engagementId:unused,nextTicketNumber:counter,...safe}=p;void unused;void counter;
- return {...safe,customFields:await customFieldDefinitions(tx,projectId),role,engagement,...config,members:members.map(m=>({...m,canReceiveNotifications:eligible.has(m.employeeId)})),counts,actualMinutes:minutes._sum.minutes??0,estimatedMinutes:estimate._sum.estimatedMinutes??0,operations:a.permissionOperations.filter(op=>op.startsWith('projects.'))};
+ return {...safe,customFields:await customFieldDefinitions(tx,projectId,enabledFieldsOnly),role,engagement,...config,members:members.map(m=>({...m,canReceiveNotifications:eligible.has(m.employeeId)})),counts,actualMinutes:minutes._sum.minutes??0,estimatedMinutes:estimate._sum.estimatedMinutes??0,operations:a.permissionOperations.filter(op=>op.startsWith('projects.'))};
 }
 async function createProject(tx:Tx,a:Actor,b:Body,locals:App.Locals){
  keys(b,['code','name','description','visibility','engagementId']);
@@ -367,8 +367,8 @@ async function saveSettings(tx:Tx,a:Actor,p:Project,b:Body){
 }
 
 export const projectNotificationTypes=['project.assigned','project.comment','project.ticket.created','project.ticket.updated','project.comment.updated'];
-export async function resolveProjectNotification(key:string,a:Actor){
+export async function resolveProjectNotification(key:string,a:Actor,db:Tx=getPrisma()){
  if(!/^\d+$/.test(key)||!allowed(a,'read'))return {title:null,href:null,available:false};
- const t=await getPrisma().projectTicket.findFirst({where:{id:Number(key),deletedAt:null,project:{deletedAt:null,OR:administrator(a)?undefined:[{visibility:'internal'},{projectMemberprojectId:{some:{employeeId:a.id,deletedAt:null}}}]}},select:{id:true,title:true,number:true,project:{select:{code:true}}}});
+ const t=await db.projectTicket.findFirst({where:{id:Number(key),deletedAt:null,project:{deletedAt:null,OR:administrator(a)?undefined:[{visibility:'internal'},{projectMemberprojectId:{some:{employeeId:a.id,deletedAt:null}}}]}},select:{id:true,title:true,number:true,project:{select:{code:true}}}});
  return t?{title:ticketCode(t.project.code,t.number)+' · '+t.title,href:`/projects/tickets?ticket=${ticketCode(t.project.code,t.number)}`,available:true}:{title:null,href:null,available:false};
 }

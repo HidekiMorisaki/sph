@@ -9,8 +9,8 @@ export type Ticket={customFields?:CustomValues;code:string;parentCode?:string|nu
 export type TicketDetail=Ticket&{comments:Array<{id:number;authorId:number;body:string;createdAt:string;author:Person}>;checklists:Array<{id:number;text:string;completed:boolean;position:number}>;timeEntries:Array<{id:number;employeeId:number;workDate:string;minutes:number;note:string;employee:Person}>;attachments:Array<{id:number;name:string;mime:string;size:number}>;watchers:Array<{employeeId:number}>};
 export type History={ticketCode:string|null;id:number;kind:string;ticketId:number|null;createdAt:string;detail:unknown;actor:Person};
 export class ProjectError extends Error{constructor(public code:string,public httpStatus:number){super(code);}}
-export async function projectRequest<T>(url:string,method='GET',body?:unknown):Promise<T>{
- const r=await fetch(url,{method,headers:body instanceof FormData?{}:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})});
+export async function projectRequest<T>(url:string,method='GET',body?:unknown,signal?:AbortSignal):Promise<T>{
+ const r=await fetch(url,{method,signal,headers:body instanceof FormData?{}:body===undefined?{}:{'content-type':'application/json'},...(body===undefined?{}:{body:body instanceof FormData?body:JSON.stringify(body)})});
  const payload=await r.json().catch(()=>null);if(!r.ok)throw new ProjectError(payload?.error?.code??'FAILED',r.status);return payload.data as T;
 }
 export const personName=(p:Person)=>`${p.lastName} ${p.firstName} (${p.employeeCode})`;

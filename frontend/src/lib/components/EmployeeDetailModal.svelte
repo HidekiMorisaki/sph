@@ -8,6 +8,7 @@
 	import { modalTabs } from '#lib/modal-tabs.js';
 	import ChangeHistorySection from '#lib/components/ChangeHistorySection.svelte';
 	import DetailModal from '#lib/components/DetailModal.svelte';
+	import type { ListDetail } from '#lib/list-detail.svelte.js';
 	import DetailActionButtons from '#lib/components/DetailActionButtons.svelte';
 	import PageTabs from '#lib/components/PageTabs.svelte';
 	import { employeeDetailSize } from '#lib/employee-detail-size.js';
@@ -24,7 +25,8 @@
 	let commonText = $derived(localeMessages[$localization.displayLanguage].common);
 	let text = $derived(localeMessages[$localization.displayLanguage].employees);
 
-	let { employee, activeTab = $bindable('basic'), activeHistoryTab = $bindable('employee'), titleId = 'employee-detail-title', returnFocus = null, footer, onEdit, onDelete, onClose, onUpdated }: {
+	let { employee, detailView, activeTab = $bindable('basic'), activeHistoryTab = $bindable('employee'), titleId = 'employee-detail-title', returnFocus = null, footer, onEdit, onDelete, onClose, onUpdated }: {
+		detailView?: ListDetail;
 		employee: Employee;
 		activeTab?: string;
 		activeHistoryTab?: string;
@@ -120,7 +122,7 @@
  </div>
 {/snippet}
 <div use:employeeDetailSize aria-busy={historyLoading} hidden={Boolean(linkedTeam || workforceContext)} inert={Boolean(linkedTeam || workforceContext)}>
-<DetailModal title={text.detail} {titleId} dialogClass="employee-detail-modal" closeLabel={text.closeDetail} {returnFocus} actions={footer} {onClose}>
+<DetailModal {detailView} title={text.detail} {titleId} dialogClass="employee-detail-modal" closeLabel={text.closeDetail} {returnFocus} actions={footer} {onClose}>
 	{#if teamRefreshFailed}<StatusNotice message={localeMessages[$localization.displayLanguage].teams.failed} tone="error" onDismiss={() => teamRefreshFailed = false} />{/if}
 	{#snippet headerActions()}{#if onEdit || onDelete}<DetailActionButtons editing={false} editLabel={commonText.edit} deleteLabel={commonText.delete} onEdit={onEdit ? () => onEdit() : undefined} onDelete={onDelete ? () => onDelete() : undefined} />{/if}{/snippet}
  <div class="employee-detail-card" use:stickyTabBackdrop>

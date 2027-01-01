@@ -11,7 +11,7 @@ declare global {
 			initialLocalization?: import('#lib/localization.js').LocalizationSettings;
 		}
 		// interface PageData {}
-		interface PageState { employeeSearch?: import('#lib/search.js').SearchDefinition }
+		interface PageState { command?: 'addEmployee' | 'request' | 'pending' | 'appearance'; employeeSearch?: import('#lib/search.js').SearchDefinition; employeeSearchOwner?: number }
 		// interface Platform {}
 	}
 }

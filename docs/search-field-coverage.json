@@ -7669,6 +7669,18 @@
       "classification": "Personal display preference excluded from business searches."
     },
     {
+      "source": "EmployeeSettings.listPreferences",
+      "classification": "Private per-screen column preferences are not business search criteria."
+    },
+    {
+      "source": "EmployeeSettings.navigationPreferences",
+      "classification": "Personal favorites and recent screens are private to the signed-in employee."
+    },
+    {
+      "source": "EmployeeSettings.myPagePreferences",
+      "classification": "Work card order and suggestions are private to the signed-in employee."
+    },
+    {
       "source": "EmployeeSettings.projectColumns",
       "classification": "Private Projects catalogue column preferences; no employee search field is exposed."
     },

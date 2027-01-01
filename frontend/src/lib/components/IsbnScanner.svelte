@@ -90,7 +90,7 @@
 	function close() { stop(); onClose(); }
 	function suspend() { if (document.hidden && phase !== 'error') fail('interrupted'); }
 	onMount(() => {
-		void tick().then(() => closeButton?.focus());
+		void tick().then(() => closeButton?.focus({ preventScroll: true }));
 		void start();
 		document.addEventListener('visibilitychange', suspend);
 		return () => { disposed = true; stop(); document.removeEventListener('visibilitychange', suspend); };
@@ -114,4 +114,11 @@
 	:global(button[data-button-scope="button-f28ad15111"]){justify-self:start;min-height:44px;padding:var(--sph-space-8px) var(--sph-space-12px);border:1px solid var(--border);border-radius:var(--sph-radius-4px);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}:global(.scan-close[data-button-scope="button-f28ad15111"]){flex:none}
 	:global(button:hover[data-button-scope="button-f28ad15111"]){background:var(--surface-hover,var(--surface-secondary))}:global(button:focus-visible[data-button-scope="button-f28ad15111"]){outline:2px solid var(--primary);outline-offset:2px}
 	@media(max-width:480px){header{align-items:start;flex-direction:column}}
+	@media(min-width:701px) and (max-height:420px){
+		.isbn-scanner{grid-template-columns:auto minmax(0,1fr)}
+		.isbn-scanner > :global(:not(header,video,[role=alert])){grid-column:1/-1}
+		header{grid-column:1;flex-direction:column;align-items:start;justify-content:start}
+		video,p[role=alert]{grid-area:1/2}
+		video{max-height:30dvh}
+	}
 </style>

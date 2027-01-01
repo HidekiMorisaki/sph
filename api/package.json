@@ -16,12 +16,12 @@
 		"check": "node ../vendor/npm/verify.mjs && node scripts/apply-dependency-security-patches.mjs --check && node scripts/verify-project-licenses.mjs && svelte-kit sync && prisma generate && tsc --noEmit && node scripts/prepare-book-samples.mjs --check"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-node": "6.0.2",
-		"@sveltejs/kit": "3.2.0",
+		"@sveltejs/adapter-node": "6.0.6",
+		"@sveltejs/kit": "3.4.1",
 		"@sveltejs/vite-plugin-svelte": "7.3.1",
 		"@types/luxon": "3.7.1",
 		"prisma": "file:../vendor/npm/generated/prisma-7.10.1",
-		"svelte": "file:../vendor/npm/generated/svelte-5.57.2",
+		"svelte": "file:../vendor/npm/generated/svelte-5.59.2",
 		"svelte-check": "file:../vendor/npm/generated/svelte-check-4.7.6",
 		"typescript": "6.0.3",
 		"vite": "file:../vendor/npm/generated/vite-8.3.8",
@@ -32,7 +32,7 @@
 		"@prisma/client": "^7.10.1",
 		"fflate": "0.8.3",
 		"jpeg-js": "0.4.4",
-		"ldapts": "file:../vendor/npm/generated/ldapts-9.2.0",
+		"ldapts": "file:../vendor/npm/generated/ldapts-9.3.8",
 		"luxon": "3.7.2",
 		"marked": "18.1.2",
 		"pg": "^8.23.1",
@@ -45,7 +45,7 @@
 		},
 		"fast-uri": "3.1.9",
 		"deepmerge-ts": "8.0.2",
-		"mysql2": "3.24.6",
+		"mysql2": "3.27.0",
 		"svelte": "$svelte"
 	},
 	"imports": {

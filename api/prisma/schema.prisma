@@ -471,6 +471,9 @@ model EmployeeSettings {
   displayCurrency    String    @default("USD") @map("display_currency") @db.VarChar(3)
   themeId            String    @default("slate") @map("theme_id") @db.VarChar(32)
   listDensity        String   @default("standard") @map("list_density") @db.VarChar(16)
+  listPreferences    Json?    @map("list_preferences") @db.JsonB
+  navigationPreferences Json? @map("navigation_preferences") @db.JsonB
+  myPagePreferences Json? @map("my_page_preferences") @db.JsonB
   projectColumns     Json? @map("project_columns") @db.JsonB
   projectTicketColumns Json? @map("project_ticket_columns") @db.JsonB
   analyticsSelection Json?     @map("analytics_selection") @db.JsonB

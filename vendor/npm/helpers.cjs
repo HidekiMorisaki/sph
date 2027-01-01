@@ -38,4 +38,9 @@ function getLocator(text, options = {}) {
   };
 }
 function locate(text, needle, options) { return getLocator(text, options)(needle, options?.startIndex); }
-module.exports = { reference, getLocator, locate };
+// Only invalid compiler inputs need spelling suggestions. Both build projects
+// already pin TypeScript, so valid inputs do not need to load it here.
+function suggest(name, names) {
+  return require('typescript').getSpellingSuggestion(name, names, candidate => candidate) ?? null;
+}
+module.exports = { reference, getLocator, locate, suggest };

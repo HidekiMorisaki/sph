@@ -7,7 +7,7 @@ import { resolveScheduleNotification,scheduleNotificationTypes } from '#lib/serv
 // The producer never stores HTML, arbitrary URLs or private message snapshots.
 import {resolveWorkflowNotification,workflowTypes} from '#lib/server/workflow/service.js';
 import {resolveProjectNotification,projectNotificationTypes} from '#lib/server/projects/service.js';
-const resolvers={
+export const resolvers={
  'project-ticket':{types:projectNotificationTypes,canRead:(actor:AuthenticatedUser)=>actor.permissionOperations.includes('projects.read'),resolve:resolveProjectNotification},
  'workflow-action':{types:workflowTypes,canRead:(actor:AuthenticatedUser)=>actor.permissionOperations.includes('workflows.read'),resolve:resolveWorkflowNotification},
  'schedule-occurrence':{types:scheduleNotificationTypes,canRead:(actor:AuthenticatedUser)=>actor.permissionOperations.includes('schedule.read'),resolve:resolveScheduleNotification}

@@ -1,4 +1,6 @@
 <script lang="ts">
+ import {personalNavigation} from '#lib/navigation-preferences.svelte.js';
+ const navigation=personalNavigation();
  import EvmDashboard from './EvmDashboard.svelte';
  import {formatHours} from '#lib/project-time.js';
  import {onMount,tick} from 'svelte';
@@ -35,6 +37,10 @@
  $effect(()=>{void tab;deleteProjectCode='';});
  const root=()=>'/v1/projects/'+page.params.id;
  let tabs=$derived([{id:'overview',label:tr('概要','Overview')},{id:'tickets',label:tr('チケット','Tickets')},{id:'ticket-panel',label:tr('チケットパネル','Ticket panel')},{id:'gantt',label:tr('ガントチャート','Gantt chart')},...(canOperate(user,'projects.financial.read')?[{id:'evm',label:'EVM'}]:[]),{id:'history',label:tr('履歴','History')},{id:'members',label:tr('参加者','Members')},...(project&&(canProject(project,'update',true)||canProject(project,'settings.manage',true)||canProject(project,'delete',true))?[{id:'settings',label:tr('設定','Settings')}]:[])]);
+ $effect(()=>{
+  if(!loading && project && !error && project.code===page.params.id && tabs.some(item=>item.id===tab))
+   navigation.projectReady('/projects/'+project.code+'/'+tab,project.id);
+ });
  $effect(()=>{if(tab==='history'&&project)void loadHistory();});
  beforeNavigate(n=>{if(settingsDirty&&!confirm(tr('設定変更を破棄しますか？','Discard settings changes?')))n.cancel();});
  async function load(){project=await projectRequest<Project>(root());}

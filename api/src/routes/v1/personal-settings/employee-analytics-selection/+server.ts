@@ -4,6 +4,7 @@ import { parseAnalyticsSelection } from '#lib/server/api/analytics-selection.js'
 import { employeeReferenceDate } from '#lib/server/api/employee-derived.js';
 import { failure, success } from '#lib/server/api/response.js';
 import { getPrisma } from '#lib/server/prisma.js';
+import { lockSettings } from '#lib/server/api/settings-row.js';
 
 const today = () => employeeReferenceDate().toISOString().slice(0, 10);
 
@@ -28,10 +29,10 @@ export const PATCH: RequestHandler = async ({ request, locals, setHeaders }) => 
 	if (request.headers.get('x-settings-owner') !== String(actor.id)) return failure(409, 'SETTINGS_OWNER_CHANGED', 'The signed-in employee has changed.');
 	const selection = parseAnalyticsSelection(await request.json().catch(() => null), today());
 	await getPrisma().$transaction(async (tx) => {
-		const item = await tx.employeeSettings.upsert({
+		await lockSettings(tx, actor.id);
+		const item = await tx.employeeSettings.update({
 			where: { employeeId: actor.id },
-			create: { employeeId: actor.id, analyticsSelection: selection },
-			update: { analyticsSelection: selection, deletedAt: null }, select: { id: true }
+			data: { analyticsSelection: selection }, select: { id: true }
 		});
 		await writeAuditLog(tx, actor.id, 'update_employee_analysis_settings', 'employee_settings', item.id);
 	});

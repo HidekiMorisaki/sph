@@ -12,9 +12,9 @@ changing the distributed image.
 
 ## ISBN camera scanning
 
-The frontend includes the unchanged Quagga2 1.12.1 browser bundle and all of its
+The frontend includes the unchanged Quagga2 1.13.0 browser bundle and all of its
 applicable MIT license texts and copyright notices in
-`frontend/static/vendor/quagga2-1.12.1/`. The bundled modules and source hashes,
+`frontend/static/vendor/quagga2-1.13.0/`. The bundled modules and source hashes,
 redistribution handling and browser verification are documented in
 [ISBN camera scanning](../ISBN_Scanner.md). Review the actual browser bundle
 and its embedded code whenever updating it.

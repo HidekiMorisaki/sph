@@ -1,5 +1,112 @@
 # Advanced search and personal saved filters
 
+## Global search
+
+`POST /v1/global-searches` accepts a same-origin browser session. API keys are
+not supported. Send `keyword` (1–500 characters after trimming) in the JSON
+body only. Use no query parameters. The body limit is 65,536 bytes. Matching
+is case-insensitive and treats percent signs, underscores and backslashes
+literally. Search text must stay out of URLs, logs and persistent preferences.
+
+Optional `targets` selects distinct groups from the following list. With no
+selection the server searches all readable groups. Mixed requests omit denied
+groups and their counts. No readable group returns 403. Invalid input, including
+an empty array or unknown target, returns 422.
+
+| Target | Access | Searchable result fields |
+|---|---|---|
+| employees | employees.read, scoped by employee branch, excluding retired employees as of today in Japan | Employee code and full name |
+| assets | assets.read, scoped by storage branch | Asset tag, type and model number |
+| books | books.read | Catalog code, title, author and ISBN |
+| projects | projects.read and project visibility | Code and name |
+| projectTickets | projects.read and parent project visibility | Ticket code, title and project name |
+
+Internal projects and active memberships qualify. Non-member private reads
+require both projects.admin and system.manage. Each such project returned in
+either group is audited once per request as `project.admin_read`. Notes,
+descriptions and credentials cannot contribute to matches or counts.
+
+Each permitted group includes `target`, `total` before paging, `offset` (default
+0), `limit` (1–500, default 100) and `items`. The command palette requests 5 per
+group. Counts and items share a database snapshot. Each row has a navigation
+`id`, `code`, `name`, optional `subtitle` and, for tickets only, `projectCode`.
+Sort each group by `code` (default) or `name` with `sortOrder` of `asc` (default)
+or `desc`. Ticket code ordering uses project code and numeric ticket number.
+Ties use ascending ID. See the [REST contract](../api/openapi/openapi.yaml).
+
+## Favorites and recent screens
+
+The header star saves the current screen. A star beside a personal saved
+filter remembers its ID and destination. The sidebar lists favorites in
+registration order, newest first. Reopening the menu or selecting a favorite
+checks the current session and permissions again. A filter selection fetches
+the current definition from `GET /v1/search-filters/{id}` before searching
+from the first page. An explicit choice takes precedence over list restoration.
+If it fails, retry the selection. The page must not substitute an unfiltered
+search. Navigation preferences stay on the server and are shared across devices.
+
+`GET /v1/personal-settings/favorites` accepts a browser session without a query
+or request body. Its data contains `employeeId`, `schemaVersion` (1), `revision`,
+`historyGeneration`, `favorites` and `recent`. Initial counters are zero and the
+lists are empty. A favorite includes its `screenId` and any applicable IDs and
+view selectors. Only filter references include a current `filterName`. Only
+individual projects include a current `projectCode`. Missing, invalid or
+inaccessible entries are omitted without modifying the stored references.
+No search terms, definitions, result rows or permission details are returned.
+
+| Screen IDs | Current access and saved-filter target |
+|---|---|
+| myPage, settings, financialTrends | Signed-in employee. Financial information keeps its published scope. |
+| employees, employeeAnalytics | employees.read within the employee's scope. Only employees supports filters. |
+| itAssets, assetOverview | assets.read within storage scope. Only itAssets supports filters, with target assets. |
+| schedule, workCalendars, softwareLicenses | schedule.read, calendars.read and software.read respectively. |
+| workflows, teams, skills, clients, engagements, books, projects | Corresponding read operation and existing record visibility. Filter target matches the screen ID. |
+| projectTickets, projectTicketPanel, projectGantt | projects.read and project visibility. All use projectTickets. |
+| systemInformation, systemSettings, widgets | system.manage. Widgets also requires widgets.read and widgets.drafts.read. |
+| project | Requires a numeric projectId and a view listed below. Excluded from recent screens. |
+
+Project favorites support overview, tickets, ticket-panel, gantt, evm, history,
+members and settings. Each requires projects.read and an active project record
+with internal visibility, active membership or the administrator exception
+described above. EVM requires projects.financial.read. Settings requires manager
+access and one of projects.update, projects.settings.manage or projects.delete.
+The three ticket views use projectTickets. A projectMembers filter for the
+members view requires `memberView` of members or candidates. Candidates also
+requires manager access, projects.members.manage and an unarchived project.
+Private administrator exceptions are audited once per returned project.
+
+All filter references require search_filters.read, an active personal filter
+with the matching target, and accessible fields and options. The server shares
+reference checks across definitions within a request. It does not execute the
+list searches. Changing a favorite never modifies the underlying filter.
+
+`PATCH /v1/personal-settings/favorites` requires the same origin and
+`x-settings-owner` containing the decimal employee ID from GET. Send one JSON
+operation (maximum 65,536 bytes) with no query parameters or extra properties.
+
+| op | Other required fields | Behavior |
+|---|---|---|
+| add, remove | revision, favorite | Change one screen or filter reference. Only a changed list advances revision. Repeating the current state with the current revision is harmless. |
+| visit | historyGeneration, screenId | Move one fixed screen to the front. Keep the latest ten distinct screens. Individual project visits use the matching cross-project ticket screen or projects. |
+| clear | historyGeneration | Remove all recent screens, including hidden entries, across devices. Advance the generation to reject delayed visits. |
+
+For example, `{"op":"add","revision":0,"favorite":{"screenId":"books","filterId":12}}`
+adds a books filter. Both methods return HTTP 200 and private, no-store
+responses. PATCH returns the GET fields except favorites. Refresh with GET
+after changing favorites. Both methods use the standard JSON error envelope.
+Mixed authentication returns 400, missing authentication 401 and insufficient
+permissions, API key access or invalid write origin 403. Unknown screens and
+unavailable references return 404. A missing or different owner, stale counter
+or unsupported stored version returns 409. Reload before a new action and
+never replay a previous visit automatically. Invalid input returns 422.
+
+Migration m0064 adds nullable `employee_settings.navigation_preferences`.
+The settings row lock protects concurrent initial saves and updates. The JSON
+stores version, counters, references and recent IDs only. Add, remove and
+clear record the employee, operation and settings row in the same transaction.
+Audit failure rolls back the change. Visits do not create a separate audit trail.
+See the [request and response schemas](../api/openapi/openapi.yaml).
+
 ## Optional date values
 
 Advanced search date ranges expose a Not set checkbox for existing optional date
@@ -21,7 +128,19 @@ The employee, book, IT asset, workflow and business-management catalogs have a s
 registration actions, columns, sort controls, page sizes, and pagination remain in
 the data card. IT asset specifics are documented in [IT asset search](IT_Asset_Search.md).
 
+[Personal list columns](List_Preferences.md) control rendering. The server
+enforces read access independently of those choices. Without `teams.read`,
+`GET /v1/employees` and `POST /v1/employee-searches` skip the team relation
+and return empty team arrays and an empty team-name string. Filtering or
+sorting by team still requires the operation.
+
 ## Projects
+
+`POST /v1/project-ticket-searches` limits project metadata to enabled custom
+field definitions in visible projects. Each ticket's `customFields` includes
+only stored values that apply to its project and ticket type. This filter
+also applies to panel and Gantt searches. Ticket detail and history retain
+their existing values for maintenance.
 
 The dedicated Projects-group catalogue also uses SearchPanel/SearchFields/MasterList.
 `POST /v1/project-searches` and `GET /v1/project-search-fields` support code, name,
@@ -250,7 +369,7 @@ then fetches current results. Selecting a saved filter replaces the current cont
 
 Logical deletion retains confirmation before deletion. The shared save dialog returns focus to its trigger.
 Opening employee/book details preserves the originating search and page.
-Employee and book CSV exports use the applied search and its ordering across all
+Full employee and book CSV exports use the applied search and its ordering across all
 pages, even if the input controls have subsequently been edited. Requests use
 500-row pages and freeze the search definition, visible-column search and sort at
 export start. Later edits cannot change subsequent export requests. A failed or
@@ -265,6 +384,26 @@ Book CSV columns are catalog code, title, author, publisher, edition, ISBN, note
 copy count and rental availability. Headers and availability values use the display
 language at export start. The filename is books-YYYY-MM-DD.csv. Empty results export
 only the header; cover images and internal database IDs are excluded.
+
+Managers who can export employees and readers who can export books can also
+select individual rows or toggle the whole current page. The count, copy button
+and selected-row CSV button refer only to that page. Refreshing the results,
+including applying a search, sorting or changing pages, clears the selection and
+cancels pending reads. Selections are never saved with a filter or navigation
+history. The compact layout supports selection and copy and hides CSV downloads.
+
+Both selection actions check the session owner and scope before and after
+repeating the applied search at the displayed offset and page size. The search
+API enforces access, including employee management for `includeColumns: true`
+on any page. If the page's row IDs or order differ, the action fails without
+output. Otherwise it uses the fresh values in page order and the full export's
+column set, regardless of which columns are visible. Selected files use
+`employees-selected-YYYY-MM-DD.csv` or `books-selected-YYYY-MM-DD.csv`.
+Copy writes tab-separated text with headers, replacing control characters and
+line separators inside fields with spaces and protecting leading double quotes.
+Both formats prefix formula-like values with an apostrophe, including full-width
+operators and operators following whitespace or invisible formatting characters.
+
 The purchase-request checkbox sits on the same row as the keyword input when space
 permits, aligned with the input itself in both Simple search and Keyword and quick
 filters. It wraps on narrow screens.
@@ -281,8 +420,8 @@ separately for each signed-in employee and search target in that browser. Creati
 or updating a saved filter also remembers its selection. A normal revisit or reload
 fetches the current definition through the existing personal-filter API before the
 first list search; selection highlighting and search controls are restored together.
-Only the ID is stored locally. Unsaved edits, result rows and page offsets are not
-remembered. Other browsers and devices do not share the selection.
+Only the ID is stored as a persistent preference. Other browsers and devices
+do not share the selection.
 
 Clear and deletion of the selected filter remove this preference. A deleted,
 unavailable or invalid filter also clears it on restoration and shows a notice.
@@ -297,6 +436,22 @@ A 409 response with `error.code: FILTER_LIMIT_REACHED` displays the dedicated
 localized filter-limit message explaining that deleting a saved filter permits a new save.
 The save dialog preserves the entered name and conditions and clears this notice
 on close. Revision conflicts use a separate message.
+
+## Returning to a list
+
+Back and Forward within the app restore the applied search, selected filter,
+sort, page size, page and position for that history entry in the current tab.
+The list checks the employee, access scope and screen before reuse. It reads
+the selected filter again. A changed revision takes precedence over the old
+query. The browser snapshot holds only an opaque reference to a bounded
+in-memory collection. A reload or sign-out discards these references' contents.
+No result rows are cached for restoration.
+
+When a refresh replaces the original row after an edit, the list waits for
+the dialog to close before focusing the same row in the new result. If that
+row no longer appears on the page, focus moves to the nearest available row.
+An empty last page returns to the last available page. On compact displays,
+the fixed page size still applies. A new search starts on the first page.
 
 ## Shared frontend components
 

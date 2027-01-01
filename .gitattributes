@@ -2,6 +2,8 @@
 api/prisma/migrations/**/*.sql text eol=lf
 *.bat text eol=crlf
 frontend/vendor/highlightjs-11.12.0/** -text
+frontend/static/vendor/quagga2-*/quagga.min.js -text
+frontend/static/vendor/quagga2-*/LICENSES.txt -text
 api/licenses/marked-18.1.2.txt -text
 frontend/licenses/marked-18.1.2.txt -text
 frontend/static/licenses/marked-18.1.2.txt -text

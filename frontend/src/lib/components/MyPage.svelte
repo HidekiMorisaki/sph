@@ -1,4 +1,6 @@
 <script lang="ts">
+ import MyPageCards from './MyPageCards.svelte';
+ let workCards=$state<MyPageCards>();
  import ReorderActions from "./ReorderActions.svelte";
  let reorderActions: ReorderActions;
  import InfoIconButton from './InfoIconButton.svelte';
@@ -19,7 +21,7 @@
  import WidgetSettingsModal from './widgets/WidgetSettingsModal.svelte';
  import WidgetInformationModal from './widgets/WidgetInformationModal.svelte';
  import WidgetCard from './widgets/WidgetCard.svelte';import WidgetContent from './widgets/WidgetContent.svelte';
- let {user}:{user:SessionUser}=$props();let lang:'ja'|'en'=$derived($localization.displayLanguage==='ja'?'ja':'en');let t=$derived(widgetText[lang]);
+ let {user,onExpire}:{user:SessionUser;onExpire:()=>void}=$props();let lang:'ja'|'en'=$derived($localization.displayLanguage==='ja'?'ja':'en');let t=$derived(widgetText[lang]);
  let saved=$state<WidgetLayout>({revision:0,instances:[]});let instances=$state<WidgetInstance[]>([]);let releases=$state<WidgetRelease[]>([]);
  // Moving an existing card's DOM reloads its sandbox iframe. Keep mounted cards
  // in insertion order; layout positions and CSS order follow the saved/preview order.
@@ -183,6 +185,7 @@
  {#if informationInstance}<WidgetInformationModal instance={informationInstance} returnFocus={informationFocus} onClose={()=>informationInstance=null}/>{/if}
  {#if settingsInstance}<WidgetSettingsModal instance={settingsInstance} returnFocus={settingsFocus} busy={saving} {error} onRemove={()=>removeWidget(settingsInstance!.instanceKey)} onClose={closeSettings} onApply={applySettings} onDismissError={()=>error=''} {columns} {cellSize}/>{/if}
  <MasterPageHeader title={localeMessages[$localization.displayLanguage].myPage.title} titleId="my-page-title"/>
+ <MyPageCards bind:this={workCards} owner={user.id} {onExpire}/>
  {#if orderDirty&&error}<section class="widget-toolbar panel"><div class="actions"><ActionButton disabled={saving} onclick={cancel} variant="secondary" data-button-scope="button-8145c43cc6">{t.cancel}</ActionButton><ActionButton class="primary" disabled={saving} onclick={()=>void persistOrder()} variant="primary" data-button-scope="button-8145c43cc6">{t.retry}</ActionButton></div></section>{/if}
  {#if error&&!adding&&!settingsInstance}<StatusNotice message={error} tone="error" onDismiss={()=>error=''}/><ActionButton onclick={()=>{if(!orderDirty||confirm(t.unsaved))void load();}} variant="secondary" data-button-scope="button-8145c43cc6">{t.reload}</ActionButton>{/if}
  {#if adding}<DetailModal dialogClass="widget-add-dialog" title={t.add} titleId="widget-add-title" closeLabel={t.cancel} {returnFocus} onClose={closeAdd}><section class="catalogue">{#if error}<StatusNotice message={error} tone="error" onDismiss={()=>error=''}/>{/if}{#if instances.length>=40}<p role="status">{t.max}</p>{/if}{#if !releases.length}<p>{t.catalogueEmpty}</p>{:else}
@@ -206,11 +209,17 @@
  <div class="widget-body" role="region" aria-label={instance.definition.name[lang]}>
  <WidgetCard {instance} scale={contentScale}/>
  </div></article>{/if}{/each}
- {#if !loading}<div class="add-card" class:empty={!instances.length&&!error} style={position(visible.length)} role="listitem" aria-posinset={visible.length+1} aria-setsize={visible.length+1}><ControlButton class="add-widget" aria-label={t.add} title={t.add} disabled={saving || !allowedOperation('widgets.layout.update')} onclick={openAdd} data-button-scope="button-8145c43cc6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{#if !instances.length&&!error}<span>{t.add}</span>{/if}</ControlButton></div>{/if}
+ {#if !loading}<div class="add-card" class:empty={!instances.length&&!error} style={position(visible.length)} role="listitem" aria-posinset={visible.length+1} aria-setsize={visible.length+1}><ControlButton class="add-widget" aria-label={t.add} title={t.add} disabled={saving || !allowedOperation('widgets.layout.update')} onclick={openAdd} data-button-scope="button-8145c43cc6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{#if !instances.length&&!error}<span>{t.add}</span>{/if}</ControlButton>
+ {#if workCards?.canConfigure()}<ActionButton data-work-settings aria-haspopup="dialog" onclick={event=>workCards?.open(event.currentTarget)}>{localeMessages[lang].myPage.workCards}</ActionButton>{/if}
+ </div>{/if}
  {#if dragSurface}<div class="drag-surface" aria-hidden="true"></div>{/if}
  {#if dropMarker}<div class="drop-marker" class:invalid={!dropMarker.valid} style={markerStyle(dropMarker)} aria-hidden="true"></div>{/if}</div>
 </div>
 <style>
+ .add-card{display:flex;flex-direction:column;gap:var(--sph-space-8px)}
+ .add-card :global(.add-widget){flex:1;min-height:0}
+ .add-card :global([data-work-settings]){flex:none}
+
 
  .preview h3{overflow-wrap:anywhere}
  .cards{position:relative}.drag-surface{position:absolute;inset:0;z-index:3}.drop-marker{position:absolute;z-index:4;pointer-events:none;box-sizing:border-box;border:2px dashed var(--action-primary);border-radius:var(--sph-radius-7px);background:color-mix(in srgb,var(--action-primary) 12%,transparent)}.drop-marker.invalid{border-color:var(--danger,var(--sph-color-danger-strong));background:color-mix(in srgb,var(--danger,var(--sph-color-danger-strong)) 12%,transparent)}.cards.dragging :global(.add-widget[data-button-scope="button-8145c43cc6"]){pointer-events:none}

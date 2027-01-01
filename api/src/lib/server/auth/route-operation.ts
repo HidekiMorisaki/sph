@@ -64,6 +64,8 @@ export const routes: Record<string, Partial<Record<string, string>>> = {
  "/v1/widget-sources/[id]": {"DELETE": "system.widgets.sources.update"},
  "/v1/widget-sources/[id]/catalogue-revisions": {"POST": "system.widgets.sources.update"},
  "/v1/widget-releases/[id]/approval": {"PUT": "system.widgets.approvals.update"},
+ "/v1/my-page-summaries/[kind]": {GET:"widgets.read"},
+ "/v1/personal-settings/my-page": {GET:"widgets.read",PUT:"widgets.layout.update"},
  "/v1/employees/me/widget-layout": {"GET": "widgets.read", "PUT": "widgets.layout.update"},
  "/v1/employees/me/widget-instances/[key]/data": {"GET": "widgets.read"},
  '/v1/it-asset-searches': { POST: 'assets.read' },

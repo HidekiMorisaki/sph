@@ -12,9 +12,9 @@ SME Portal Hub ( 略称：SPH ) は、中小企業が社内向けのポータル
 > SPH は現在、開発中です。
 インストールして評価できますが、一部の機能は未完成です。既存機能も今後のアップデートで大幅に変更される可能性があります。
 
-v0.11.0 では、一覧の表示密度を「コンパクト」「標準」「ゆったり」から選べます。検索中でも条件を変更しやすくなり、スマートフォンではキーボードに合わせて候補の表示位置が変わります。ダイアログの移動やガントチャートの列幅の調整には、ドラッグ以外の操作も使えます。
+v0.12.0 では、コマンドパレットから画面や操作を探したり、従業員、IT 資産、書籍、プロジェクト、チケットをまとめて検索したりできます。一覧の列やマイページの業務カードも、自分の使い方に合わせて選べます。
 
-[v0.11.0 の変更内容](./CHANGELOG_JA.md#v0110---2026-12-22)
+[v0.12.0 の変更内容](./CHANGELOG_JA.md#v0120---2027-01-01)
 
 ## 主要機能一覧
 
@@ -276,7 +276,7 @@ UI デザインは、[Gentelella v4 - Free Admin Dashboard Template](https://git
 
 バーコード読み取り、PDF 帳票、画像処理に利用している、次のライブラリ・フォントの貢献者の皆様にも感謝します。
 
-- [Quagga2](https://github.com/ericblade/quagga2)：ブラウザーのカメラで ISBN バーコードを読み取ります。ブラウザー配布版と同梱モジュールの表示は[同梱ライセンス](./frontend/static/vendor/quagga2-1.12.1/LICENSES.txt)に保持しています。入手元・採用版は [ISBN カメラ読み取りの資料](./docs/ISBN_Scanner.md)を参照してください。
+- [Quagga2](https://github.com/ericblade/quagga2)：ブラウザーのカメラで ISBN バーコードを読み取ります。ブラウザー配布版と同梱モジュールの表示は[同梱ライセンス](./frontend/static/vendor/quagga2-1.13.0/LICENSES.txt)に保持しています。入手元・採用版は [ISBN カメラ読み取りの資料](./docs/ISBN_Scanner.md)を参照してください。
 - [jsPDF](https://github.com/parallax/jsPDF)：ブラウザーで PDF 帳票を生成します。
 - [Noto Sans JP](https://github.com/notofonts/noto-cjk)：英語・日本語の PDF 帳票に埋め込むフォントです。[入手元・加工内容](./frontend/static/fonts/README.md)と [SIL Open Font License](./frontend/static/fonts/OFL.txt)を参照してください。
 - [pngjs](https://github.com/pngjs/pngjs)・[jpeg-js](https://github.com/jpeg-js/jpeg-js)：アバター画像や書影を処理します。ライセンス本文・著作権表示は[画像処理のライセンス資料](./docs/licenses/README.md)から参照できます。

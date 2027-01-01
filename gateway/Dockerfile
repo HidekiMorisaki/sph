@@ -17,7 +17,14 @@ COPY gateway/main.go ./
 RUN go build -mod=readonly -trimpath -tags nobadger,nomysql,nopgx -ldflags '-w -s' -o /out/caddy . \
  && go version -m /out/caddy > /tmp/caddy-modules \
  && grep -Eq '^[[:space:]]+dep[[:space:]]+github.com/go-jose/go-jose/v4[[:space:]]+v4[.]1[.]9[[:space:]]' /tmp/caddy-modules \
- && ! grep -F 'github.com/go-jose/go-jose/v3' /tmp/caddy-modules
+ && ! grep -F 'github.com/go-jose/go-jose/v3' /tmp/caddy-modules \
+ && for signal in log metric trace; do \
+      version=v1.48.0; if [ "$signal" = log ]; then version=v0.24.0; fi; \
+      for transport in grpc http; do \
+        module="go.opentelemetry.io/otel/exporters/otlp/otlp${signal}/otlp${signal}${transport}"; \
+        awk -v mod="$module" -v ver="$version" '$1 == "dep" && $2 == mod && $3 == ver { found = 1 } END { exit !found }' /tmp/caddy-modules || exit 1; \
+      done; \
+    done
 
 FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS certificates
 RUN apk add --no-cache ca-certificates-bundle=20261020-r0

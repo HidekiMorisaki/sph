@@ -1,7 +1,8 @@
 <script lang="ts">
  import ActionButton from '#lib/components/ActionButton.svelte';
  import ModalActionButton from '#lib/components/ModalActionButton.svelte';
-	import { onMount } from 'svelte';
+	import { getContext, onMount } from 'svelte';
+	import type { SessionUser } from '#lib/auth.js';
 	import { goto } from '$app/navigation';
 	import { localization, formatDate } from '#lib/localization.js';
 	import { initialSearch, emptyGroup, type SearchGroup } from '#lib/search.js';
@@ -12,6 +13,7 @@
 	let data = $state<Summary | null>(null), loading = $state(true), error = $state(false), forbidden = $state(false);
 	let errorDismissed=$state(false);
 	let mounted = false;
+	const viewer = getContext<() => SessionUser | null>('list-viewer');
 	let ja = $derived($localization.displayLanguage === 'ja');
 	const number = (value:number) => new Intl.NumberFormat($localization.displayLanguage).format(value);
 	async function load() {
@@ -39,7 +41,7 @@
 			conditions.children.push({kind:'group',context:'departments',match:item.id === null?'none':'some',mode:'all',children:item.id === null?[]:[{kind:'rule',field:'selection',operator:'eq',value:String(item.id)}]});
 		}
 		definition.conditions = conditions;
-		void goto('/employees', { state: { employeeSearch: definition } });
+		void goto('/employees', { state: { employeeSearch: definition, employeeSearchOwner: viewer()?.id } });
 	}
 	onMount(() => { mounted = true; void load(); return () => { mounted = false; }; });
 </script>

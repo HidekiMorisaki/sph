@@ -4,6 +4,27 @@
 
 User-facing changes to SME Portal Hub are documented below by release.
 
+## [v0.12.0] - 2027-01-01
+
+### New features
+
+- Open the command palette from the top bar or press Ctrl+K or Command+K to find pages and actions in English or Japanese.
+- Search the command palette for employees, IT assets, books, projects and tickets you can view. Open a result to see details or select “Show more” to browse all matches in a category.
+- Choose which columns to show and in what order on lists such as employees, IT assets and books. Your settings carry over when you change browsers or switch languages.
+- Resize list columns by dragging, using the keyboard or entering a width. Pin the first column to keep it in view as you scroll horizontally.
+- When you return to a list after viewing or editing an item, your search and position are restored. If the original row is gone, focus moves to a nearby row.
+- Select employees or books on the current page to copy their CSV fields or export just those rows to CSV.
+- Star pages and saved filters to open them from the sidebar. You can also revisit your 10 most recent pages or clear your history across devices.
+- In employee, IT asset and ticket lists, you can open details on the right and select another row to compare records without leaving the list.
+- On My Page, use Work cards to choose and arrange today’s schedule, pending approvals, assigned tickets, recent pages, assets to review and unread notifications.
+
+### Bug fixes
+
+- Updated dependencies to include security fixes. The ISBN camera scanner now uses Quagga2 1.13.0, which bundles Lodash 4.18.1.
+- Updated SvelteKit, its Node.js adapter, Svelte, the LDAP client and a migration tool dependency to address security issues.
+- Updated the OpenTelemetry exporters in the gateway to fix issues with sensitive data in error logs, lost telemetry and stalled retries.
+- Fixed a problem on short screens where tabs covered the Close scanner button or the scanned ISBN in the Add book form. Use the info button beside ISBN for lookup instructions.
+
 ## [v0.11.0] - 2026-12-22
 
 ### Existing feature improvements

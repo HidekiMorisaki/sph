@@ -16,17 +16,17 @@ export function workflowVisibility(user:AuthenticatedUser):Prisma.Sql{
 }
 function from(history:boolean){return Prisma.sql`workflow_requests workflow JOIN workflow_template_versions version ON version.id=workflow.template_version_id JOIN employees applicant ON applicant.id=workflow.applicant_id CROSS JOIN (SELECT ${history}::boolean AS include_history) search_options`;}
 const name="concat_ws(' ',person.last_name,NULLIF(person.middle_name,''),person.first_name)";
-export async function workflowOptions(kind:string,user:AuthenticatedUser){
+export async function workflowOptions(kind:string,user:AuthenticatedUser,tx:Prisma.TransactionClient=getPrisma()){
  workflowRead({...user,activeOperation:undefined});
  const role=kind.replace('workflow_','');
  let source:Prisma.Sql;
  if(role==='template'){
-  return getPrisma().$queryRaw<{value:string;label:string}[]>(Prisma.sql`SELECT value,label FROM (SELECT DISTINCT ON (version.template_id) version.template_id::text AS value,version.name AS label FROM ${from(true)} WHERE workflow.deleted_at IS NULL AND ${workflowVisibility(user)} ORDER BY version.template_id,version.version DESC) choices ORDER BY label,value`);
+  return tx.$queryRaw<{value:string;label:string}[]>(Prisma.sql`SELECT value,label FROM (SELECT DISTINCT ON (version.template_id) version.template_id::text AS value,version.name AS label FROM ${from(true)} WHERE workflow.deleted_at IS NULL AND ${workflowVisibility(user)} ORDER BY version.template_id,version.version DESC) choices ORDER BY label,value`);
  }
  if(role==='applicant')source=Prisma.sql`LATERAL (SELECT applicant.id AS employee_id) candidate`;
  else if(['approver','finalApprover','currentAssignee'].includes(role))source=Prisma.sql`LATERAL (${Prisma.raw(workflowPeople(role as 'approver'|'finalApprover'|'currentAssignee'))}) candidate`;
  else invalidSearch('selection');
- return getPrisma().$queryRaw<{value:string;label:string}[]>(Prisma.sql`SELECT DISTINCT person.id::text AS value,(${Prisma.raw(name)} || ' · ' || person.employee_code) AS label FROM ${from(true)} CROSS JOIN ${source} JOIN employees person ON person.id=candidate.employee_id WHERE workflow.deleted_at IS NULL AND ${workflowVisibility(user)} ORDER BY label,value`);
+ return tx.$queryRaw<{value:string;label:string}[]>(Prisma.sql`SELECT DISTINCT person.id::text AS value,(${Prisma.raw(name)} || ' · ' || person.employee_code) AS label FROM ${from(true)} CROSS JOIN ${source} JOIN employees person ON person.id=candidate.employee_id WHERE workflow.deleted_at IS NULL AND ${workflowVisibility(user)} ORDER BY label,value`);
 }
 export async function workflowSearchResults(user:AuthenticatedUser,definition:SearchDefinition,conditions:Prisma.Sql,offset=0){
  workflowRead({...user,activeOperation:undefined});

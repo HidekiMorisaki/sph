@@ -1,4 +1,38 @@
 {
+	"shortcuts": {
+		"favorites": "Favorites",
+		"recent": "Recently used",
+		"emptyFavorites": "No favorites yet.",
+		"emptyRecent": "No history yet.",
+		"add": "Add to favorites",
+		"remove": "Remove from favorites",
+		"clear": "Clear history",
+		"confirm": "Clear your recent history on all devices, including hidden entries (up to 10 in total)? This cannot be undone.",
+		"candidates": "Employees to add",
+		"conflict": "Your favorites or history changed elsewhere. Review the latest entries and try again.",
+		"failed": "Unable to update favorites and history. Reopen the menu to try again.",
+		"unavailable": "This item is no longer available.",
+		"filterFailed": "Unable to apply the saved filter. Please try again."
+	},
+	"palette": {
+		"title": "Command palette",
+		"search": "Search pages, actions and records",
+		"targets": {
+			"employees": "Employees",
+			"assets": "IT assets",
+			"books": "Books",
+			"projects": "Projects",
+			"projectTickets": "Tickets"
+		},
+		"more": "Show more",
+		"back": "Back to all results",
+		"tooLong": "Enter up to 500 characters.",
+		"failed": "Unable to search records. Please try again.",
+		"addEmployee": "Add employee",
+		"request": "New request",
+		"pending": "Awaiting my approval",
+		"appearance": "Appearance"
+	},
 	"groups": {
 		"development": "Development",
 		"dashboard": "DASHBOARD",

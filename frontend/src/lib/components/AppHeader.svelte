@@ -1,4 +1,6 @@
 <script lang="ts">
+	import FavoriteButton from './FavoriteButton.svelte';
+	import CommandPalette from './CommandPalette.svelte';
 	import NotificationBell from './NotificationBell.svelte';
 	import AccountMenu from './AccountMenu.svelte';
  import type { SessionUser } from '#lib/auth.js';
@@ -46,7 +48,7 @@
 			{/each}
 		</nav>
 	</div>
- <div class="header-actions"><NotificationBell {user}/>
+ <div class="header-actions">{#if user}<FavoriteButton/><CommandPalette {user}/>{/if}<NotificationBell {user}/>
 	<button
 		class="theme"
 		title={navigationText.switchTheme}
@@ -84,4 +86,8 @@
 	:global(html[data-asset-sidebar-collapsed='true']) .app-header{left:64px}
 	:global(html[data-asset-sidebar-collapsed='true']) .menu svg{transform:rotate(180deg)}
 	@media (max-width:760px), (min-width:701px) and (max-width:1024px) and (max-height:500px) and (any-pointer:coarse){.app-header,.app-header.collapsed,:global(html[data-asset-sidebar-collapsed='true']) .app-header{left:0;padding:0 var(--sph-space-16px)}.head-left{gap:var(--sph-space-8px)}.crumb{font-size:var(--font-size-support)}.crumb-ancestor{display:none}}
+	@media(max-width:420px){
+		.app-header{padding:0 var(--sph-space-8px);gap:var(--sph-space-4px)}
+		.head-left,.header-actions{gap:var(--sph-space-4px)}
+	}
 </style>
